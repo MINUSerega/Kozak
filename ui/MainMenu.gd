@@ -8,8 +8,7 @@ func _ready():
 
 func _on_play_pressed():
 	# Завантажуємо сцену зі світом гри
-	# ЗМІНИ ЦЕЙ ШЛЯХ на шлях до твоєї сцени World.tscn!
-	get_tree().change_scene_to_file("res://World.tscn")
+	get_tree().change_scene_to_file("res://world.tscn")
 
 func _on_settings_pressed():
 	print("Тут будуть налаштування...")

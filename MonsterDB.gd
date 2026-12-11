@@ -1,104 +1,118 @@
 extends Node
 
 const ITEMS_PATH: String = "res://items/loot/"
-const MONSTERS_PATH: String = "res://data/monsters/"
+const CSV_PATH: String = "res://data/source/monsters.csv"
 
-var _loaded_monsters: Dictionary = {}
+# Кеш бази даних у пам'яті: { mob_id: Dictionary }
+var MOBS: Dictionary = {}
 
 func _ready() -> void:
-	_cache_all_monsters()
+	_load_database_from_csv()
 
-## Сканує папку і безпечно завантажує файли в ОЗП
-func _cache_all_monsters() -> void:
-	if not DirAccess.dir_exists_absolute(MONSTERS_PATH):
-		DirAccess.make_dir_recursive_absolute(MONSTERS_PATH)
-		push_error("MonsterDB: Папки не існувало! Натисни Ctrl+Shift+X у csv_importer.gd")
+## Читання CSV та генерація внутрішнього словника бази даних
+func _load_database_from_csv() -> void:
+	if not FileAccess.file_exists(CSV_PATH):
+		push_error("MonsterDB: Файл бази даних не знайдено -> " + CSV_PATH)
 		return
 		
-	var files: PackedStringArray = DirAccess.get_files_at(MONSTERS_PATH)
-	for file_name: String in files:
-		if file_name.ends_with(".tres") or file_name.ends_with(".res") or file_name.ends_with(".remap"):
-			var clean_name: String = file_name.replace(".remap", "")
-			var full_path: String = MONSTERS_PATH + clean_name
-			var res: Resource = load(full_path)
+	var file: FileAccess = FileAccess.open(CSV_PATH, FileAccess.READ)
+	var headers: PackedStringArray = file.get_csv_line() # Пропускаємо заголовки
+	
+	while not file.eof_reached():
+		var line: PackedStringArray = file.get_csv_line()
+		# Перевіряємо, чи має рядок усі 15 стовпців з нашого CSV
+		if line.size() < 15:
+			continue
 			
-			# [ОБХІД БАГА GODOT] "is MonsterData" в Autoload часто хибно видає false.
-			# Перевіряємо наявність властивості "id" безпосередньо (Duck Typing).
-			if res != null and res.get("id") != null:
-				var actual_id: String = str(res.get("id"))
-				if actual_id.is_empty():
-					actual_id = clean_name.get_basename()
-				_loaded_monsters[actual_id] = res
-				
-	if _loaded_monsters.is_empty():
-		push_error("MonsterDB: ❌ КРИТИЧНА ПОМИЛКА! БАЗА ПОРОЖНЯ! Вороги будуть сліпі і без дропу!")
-	else:
-		print("MonsterDB: ✅ Успішно завантажено мобів: ", _loaded_monsters.size())
+		var mob_id: String = line[0].strip_edges()
+		if mob_id.is_empty():
+			continue
+			
+		MOBS[mob_id] = {
+			"name": line[1].strip_edges(),
+			"level": line[2].to_int(),
+			"is_aggressive": line[3].strip_edges().to_lower() == "true",
+			"xp_reward": line[4].to_int(),
+			"stats": {
+				"strength": line[5].to_float(),
+				"max_health": line[6].to_float(),
+				"armor": line[7].to_float(),
+				"movement_speed": line[8].to_float(),
+				"detection_radius": line[9].to_float(),
+				"chase_limit": line[10].to_float(),
+				"attack_range": line[11].to_float(),
+				"attack_speed": line[12].to_float(),
+				"respawn_time": line[13].to_float()
+			},
+			"drops_raw": line[14].strip_edges()
+		}
 
-## Отримання характеристик моба
+## Отримання базових характеристик для моба за його ID
 func get_attributes(mob_id: String) -> AttributeData:
-	if not _loaded_monsters.has(mob_id):
+	if not MOBS.has(mob_id):
+		push_error("MonsterDB: ID моба не знайдено -> " + mob_id)
 		return AttributeData.new()
-		
-	var data: Resource = _loaded_monsters[mob_id]
-	var attrs: Variant = data.get("base_attributes")
-	if attrs != null and attrs is AttributeData:
-		return attrs.duplicate() as AttributeData
-		
-	return AttributeData.new()
 
-## Отримання інформації для UI та логіки
+	var data: Dictionary = MOBS[mob_id] as Dictionary
+	var stats_data: Dictionary = data.get("stats", {}) as Dictionary
+
+	var attrs: AttributeData = AttributeData.new()
+	
+	attrs.strength = float(stats_data.get("strength", 10.0))
+	attrs.max_health = float(stats_data.get("max_health", 100.0))
+	attrs.armor = float(stats_data.get("armor", 0.0))
+	attrs.movement_speed = float(stats_data.get("movement_speed", 150.0))
+	attrs.detection_radius = float(stats_data.get("detection_radius", 200.0))
+	attrs.chase_limit = float(stats_data.get("chase_limit", 400.0))
+	attrs.attack_range = float(stats_data.get("attack_range", 40.0))
+	attrs.attack_speed = float(stats_data.get("attack_speed", 1.0))
+	attrs.respawn_time = float(stats_data.get("respawn_time", 15.0))
+	attrs.xp_reward = int(data.get("xp_reward", 10))
+	
+	# Фізична шкода моба напряму залежить від його сили (як в Lineage 2)
+	attrs.physical_damage = attrs.strength * 2.0
+	
+	return attrs
+
+## Отримання загальної інформації (ім'я, рівень, агресивність)
 func get_mob_info(mob_id: String) -> Dictionary:
-	if not _loaded_monsters.has(mob_id):
-		return {}
-		
-	var data: Resource = _loaded_monsters[mob_id]
-	return {
-		"name": str(data.get("monster_name")),
-		"level": int(data.get("level")),
-		"is_aggressive": bool(data.get("is_aggressive")),
-		"xp_reward": int(data.get("xp_reward"))
-	}
-
-## Безпечний розрахунок луту з обходом кешу ResourceLoader
+	return MOBS.get(mob_id, {}) as Dictionary
+	
+## Парсинг рядка дропу (наприклад, "res_0001:0.9:1:5|wpn_0001:0.2:1:1")
 func calculate_loot(mob_id: String) -> Array[ItemData]:
 	var dropped_items: Array[ItemData] = []
 	
-	if not _loaded_monsters.has(mob_id):
+	if not MOBS.has(mob_id): 
+		return dropped_items
+	
+	var mob_data: Dictionary = MOBS[mob_id] as Dictionary
+	var drops_string: String = str(mob_data.get("drops_raw", ""))
+	
+	if drops_string.is_empty() or drops_string.to_lower() == "none":
 		return dropped_items
 		
-	var data: Resource = _loaded_monsters[mob_id]
-	var drop_table: Variant = data.get("drops")
+	var drop_entries: PackedStringArray = drops_string.split("|")
 	
-	if drop_table == null or typeof(drop_table) != TYPE_DICTIONARY:
-		return dropped_items
-		
-	var drops_dict: Dictionary = drop_table as Dictionary
-	
-	for item_key: Variant in drops_dict.keys():
-		var item_id: String = str(item_key)
-		var entry: Variant = drops_dict[item_id]
-		
-		var chance: float = 0.0
-		var min_qty: int = 1
-		var max_qty: int = 1
-		
-		if entry is Dictionary:
-			var entry_dict: Dictionary = entry as Dictionary
-			chance = float(entry_dict.get("chance", 0.0))
-			min_qty = int(entry_dict.get("min", 1))
-			max_qty = int(entry_dict.get("max", 1))
+	for entry: String in drop_entries:
+		var parts: PackedStringArray = entry.split(":")
+		if parts.size() < 4:
+			continue
 			
+		var item_id: String = parts[0]
+		var chance: float = parts[1].to_float()
+		var min_qty: int = parts[2].to_int()
+		var max_qty: int = parts[3].to_int()
+		
+		# Перевірка шансу випадіння
 		if randf() <= chance:
 			var path: String = ITEMS_PATH + item_id + ".tres"
-			
-			# [ОБХІД БАГА GODOT] Пряме завантаження замість ResourceLoader.exists()
-			var item_res: Resource = load(path)
-			if item_res != null and item_res is ItemData:
-				var new_item: ItemData = item_res.duplicate() as ItemData
-				new_item.quantity = randi_range(min_qty, max_qty)
-				dropped_items.append(new_item)
+			if ResourceLoader.exists(path):
+				var item_res: Resource = load(path)
+				if item_res is ItemData:
+					var new_item: ItemData = item_res.duplicate() as ItemData
+					new_item.quantity = randi_range(min_qty, max_qty)
+					dropped_items.append(new_item)
 			else:
-				push_error("MonsterDB: ❌ ПОМИЛКА ДРОПУ! Не знайдено предмет: " + path)
+				push_warning("MonsterDB: Не знайдено файл предмета луту -> " + path)
 				
 	return dropped_items

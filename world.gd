@@ -1,8 +1,200 @@
+@tool
 extends Node2D
+class_name WorldManager
 
-@onready var player = $Player
+## Сигнал зміни поточного чанку та біому (для UI, музики та освітлення)
+signal chunk_and_biome_changed(chunk_index: int, biome_index: int)
 
-func _ready():
-	# Тепер world.gd не керує інтерфейсом!
-	# Уся магія з ХП, кнопками та меню відбувається всередині нової сцени GameUI.
-	pass
+@export_category("Автоматичне налаштування Сцени")
+## Натисни цю галочку в Інспекторі один раз, щоб скрипт автоматично створив усі 11 шарів Parallax2D
+@export var build_parallax_layers: bool = false:
+	set(value):
+		if value and Engine.is_editor_hint():
+			_create_11_layers_in_editor()
+		build_parallax_layers = false
+
+@export_category("Параметри Чанків та Біомів")
+## Ширина одного віртуального монітора (чанку) у пікселях
+@export var chunk_width: float = 4000.0
+## Кількість моніторів (чанків) в одному біомі (10 моніторів = 40 000 пікселів)
+@export var chunks_per_biome: int = 10
+## Радіус активних чанків навколо камери (1 = поточний + 1 зліва + 1 справа, тобто 3 монітори)
+@export var active_chunk_radius: int = 1
+
+@export_category("Авто-рух Хмар (Вітер)")
+## Швидкість постійного руху нижніх хмар (пікселів за секунду)
+@export var wind_speed_clouds_near: float = -15.0
+## Швидкість постійного руху далеких хмар
+@export var wind_speed_clouds_far: float = -6.0
+
+# Посилання на гравця
+@onready var player: CharacterBody2D = get_node_or_null("Player") as CharacterBody2D
+
+# Конфігурація всіх 11 шарів світу: назва вузла, множник швидкості паралаксу, Z-Index
+const LAYER_CONFIGS: Array[Dictionary] = [
+	{"name": "Layer03_ForegroundGrass", "scale": 1.15, "z": 10},
+	{"name": "Layer01_Ground",          "scale": 1.00, "z": -5},
+	{"name": "Layer02_BuildingsProps",  "scale": 1.00, "z": -10},
+	{"name": "Layer04_TreesBG",         "scale": 0.80, "z": -20},
+	{"name": "Layer05_FieldsNear",      "scale": 0.60, "z": -30},
+	{"name": "Layer06_FieldsMid",       "scale": 0.40, "z": -40},
+	{"name": "Layer07_FieldsFar",       "scale": 0.25, "z": -50},
+	{"name": "Layer08_MountainsNear",   "scale": 0.15, "z": -60},
+	{"name": "Layer09_MountainsFar",    "scale": 0.08, "z": -70},
+	{"name": "Layer10_CloudsNear",      "scale": 0.04, "z": -80},
+	{"name": "Layer11_CloudsFarSky",    "scale": 0.01, "z": -90}
+]
+
+# Внутрішній реєстр об'єктів по шарах і чанках для миттєвого увімкнення/вимкнення під час гри:
+# Структура: { layer_name (String): { chunk_idx (int): Array[CanvasItem] } }
+var _ChunkRegistry: Dictionary = {}
+# Збережений стан поточного чанку для кожного шару: { layer_name (String): int }
+var _ActiveLayerChunks: Dictionary = {}
+
+var _current_world_chunk: int = -999999
+var _current_biome_index: int = -999999
+
+func _ready() -> void:
+	# У режимі редактора не ховаємо жодних об'єктів, щоб розробник міг вільно будувати сцену
+	if Engine.is_editor_hint():
+		return
+		
+	if player == null:
+		var found_player: Node = get_tree().get_first_node_in_group("Player")
+		if found_player is CharacterBody2D:
+			player = found_player as CharacterBody2D
+			
+	_apply_wind_to_clouds()
+	_index_all_layer_objects()
+	_update_streaming(true)
+
+func _process(_delta: float) -> void:
+	if Engine.is_editor_hint() or player == null:
+		return
+	_update_streaming(false)
+
+## Створює всі 11 вузлів Parallax2D прямо в редакторі Godot одним кліком
+func _create_11_layers_in_editor() -> void:
+	var scene_root: Node = get_tree().edited_scene_root
+	if scene_root == null:
+		return
+		
+	var container: Node2D = get_node_or_null("ParallaxWorld") as Node2D
+	if container == null:
+		container = Node2D.new()
+		container.name = "ParallaxWorld"
+		add_child(container)
+		container.owner = scene_root
+		move_child(container, 0)
+		
+	for cfg: Dictionary in LAYER_CONFIGS:
+		var layer_name: String = str(cfg["name"])
+		var scale_x: float = float(cfg["scale"])
+		var z_idx: int = int(cfg["z"])
+		
+		var parallax_layer: Parallax2D = container.get_node_or_null(layer_name) as Parallax2D
+		if parallax_layer == null:
+			parallax_layer = Parallax2D.new()
+			parallax_layer.name = layer_name
+			container.add_child(parallax_layer)
+			parallax_layer.owner = scene_root
+			
+		# Вимикаємо вертикальний паралакс (1.0), бо гравець ходить по рівній землі Y = 0
+		parallax_layer.scroll_scale = Vector2(scale_x, 1.0)
+		parallax_layer.z_index = z_idx
+		
+	print("WorldManager: Усі 11 шарів Parallax2D успішно створено та налаштовано!")
+
+## Налаштовує автоматичний рух хмар від вітру під час гри
+func _apply_wind_to_clouds() -> void:
+	var container: Node2D = get_node_or_null("ParallaxWorld") as Node2D
+	if container == null:
+		return
+		
+	var clouds_near: Parallax2D = container.get_node_or_null("Layer10_CloudsNear") as Parallax2D
+	if clouds_near != null:
+		clouds_near.autoscroll = Vector2(wind_speed_clouds_near, 0.0)
+		
+	var clouds_far: Parallax2D = container.get_node_or_null("Layer11_CloudsFarSky") as Parallax2D
+	if clouds_far != null:
+		clouds_far.autoscroll = Vector2(wind_speed_clouds_far, 0.0)
+
+## Індексує всі розставлені тобою спрайти (дерева, гори, будинки) у сектори по 4000 пікселів
+func _index_all_layer_objects() -> void:
+	_ChunkRegistry.clear()
+	_ActiveLayerChunks.clear()
+	
+	var container: Node2D = get_node_or_null("ParallaxWorld") as Node2D
+	if container == null:
+		return
+		
+	for cfg: Dictionary in LAYER_CONFIGS:
+		var layer_name: String = str(cfg["name"])
+		var parallax_layer: Parallax2D = container.get_node_or_null(layer_name) as Parallax2D
+		if parallax_layer == null:
+			continue
+			
+		# Хмари з автоскролом не вимикаємо по координатах X, бо вони постійно пливуть
+		if layer_name == "Layer10_CloudsNear" or layer_name == "Layer11_CloudsFarSky":
+			continue
+			
+		var layer_buckets: Dictionary = {}
+		for child: Node in parallax_layer.get_children():
+			if child is Node2D:
+				var node_2d: Node2D = child as Node2D
+				var item_chunk: int = _pos_to_chunk(node_2d.position.x)
+				if not layer_buckets.has(item_chunk):
+					var empty_list: Array[CanvasItem] = []
+					layer_buckets[item_chunk] = empty_list
+				var bucket: Array[CanvasItem] = layer_buckets[item_chunk] as Array[CanvasItem]
+				bucket.append(node_2d)
+				# Спочатку ховаємо всі об'єкти, щоб увімкнути тільки видимі 3 чанки
+				node_2d.visible = false
+				
+		_ChunkRegistry[layer_name] = layer_buckets
+		_ActiveLayerChunks[layer_name] = -999999
+
+## Перевіряє позицію гравця та вмикає лише ті 3 чанки на кожному шарі, які зараз в полі зору
+func _update_streaming(force_update: bool) -> void:
+	var player_x: float = player.global_position.x
+	var world_chunk: int = _pos_to_chunk(player_x)
+	var biome_idx: int = int(floor(float(world_chunk) / float(maxi(1, chunks_per_biome))))
+	
+	if world_chunk != _current_world_chunk or biome_idx != _current_biome_index or force_update:
+		_current_world_chunk = world_chunk
+		_current_biome_index = biome_idx
+		chunk_and_biome_changed.emit(_current_world_chunk, _current_biome_index)
+		
+	var container: Node2D = get_node_or_null("ParallaxWorld") as Node2D
+	if container == null:
+		return
+		
+	for cfg: Dictionary in LAYER_CONFIGS:
+		var layer_name: String = str(cfg["name"])
+		if not _ChunkRegistry.has(layer_name):
+			continue
+			
+		var scale_x: float = float(cfg["scale"])
+		# Визначаємо координату центра екрана у локальній системі координат цього шару паралаксу
+		var layer_focus_x: float = player_x * scale_x
+		var layer_chunk: int = _pos_to_chunk(layer_focus_x)
+		
+		var previous_chunk: int = int(_ActiveLayerChunks.get(layer_name, -999999))
+		if layer_chunk == previous_chunk and not force_update:
+			continue
+			
+		_ActiveLayerChunks[layer_name] = layer_chunk
+		var layer_buckets: Dictionary = _ChunkRegistry[layer_name] as Dictionary
+		
+		# Вимикаємо старі чанки і вмикаємо активні (поточний - 1, поточний, поточний + 1)
+		for chunk_key: Variant in layer_buckets.keys():
+			var c_idx: int = int(chunk_key)
+			var is_visible_now: bool = abs(c_idx - layer_chunk) <= active_chunk_radius
+			var objects_in_chunk: Array[CanvasItem] = layer_buckets[c_idx] as Array[CanvasItem]
+			for item: CanvasItem in objects_in_chunk:
+				if is_instance_valid(item):
+					item.visible = is_visible_now
+
+## Переводить координату X у номер чанку (Чанк 0: від -2000 до +2000)
+func _pos_to_chunk(x_pos: float) -> int:
+	return int(floor((x_pos + (chunk_width * 0.5)) / chunk_width))

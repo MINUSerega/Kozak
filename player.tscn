@@ -639,11 +639,10 @@ position = Vector2(120, 288)
 position = Vector2(-120, 288)
 
 [node name="Camera2D" type="Camera2D" parent="." unique_id=320888050]
-position = Vector2(0, -388)
 limit_left = 0
-limit_top = 0
+limit_top = -870
 limit_right = 6000
-limit_bottom = 1080
+limit_bottom = 210
 drag_vertical_enabled = true
 
 [node name="SwordArea" type="Area2D" parent="." unique_id=841544456]
