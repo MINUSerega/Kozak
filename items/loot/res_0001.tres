@@ -5,7 +5,7 @@
 
 [resource]
 script = ExtResource("1_6rxjy")
-id = "skin"
+id = "res_0001"
 name = "Вовча Шкура"
 type = 3
 description = "Шматок старої шкіри. Можна продати."

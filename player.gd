@@ -6,18 +6,29 @@ signal health_changed(new_value: float)
 signal player_died
 signal inventory_updated
 signal equipment_changed
+signal gold_changed(new_gold: int)
+signal level_changed(new_level: int)
+signal experience_changed(current_xp: int, xp_to_next: int)
 
 # --- ДАНІ ---
 @export var player_data: PlayerData
+## Сцена мішечка луту при викиданні предмета з інвентарю (опціонально)
+@export var loot_bag_scene: PackedScene
 
-# --- ІНВЕНТАР ТА ЕКІПІРУВАННЯ ---
+const FALLBACK_LOOT_BAG_PATH: String = "res://items/loot_bag.tscn"
+
+# --- ІНВЕНТАР, ВАЛЮТА ТА ЕКІПІРУВАННЯ ---
 var inventory: Array[ItemData] = []
 # Словник одягнених речей: { EquipmentData.EquipmentSlot: EquipmentData }
 var equipped_items: Dictionary = {}
+var gold: int = 0
 
 # --- КОМПОНЕНТИ ---
 @onready var stats: StatsComponent = $StatsComponent as StatsComponent
 @onready var health: HealthComponent = $HealthComponent as HealthComponent
+var experience: ExperienceComponent = null
+var equipment_visuals: EquipmentVisuals = null
+var codex: CodexComponent = null
 
 # --- ВУЗЛИ ГРАВЦЯ (Збережено структуру player.tscn) ---
 @onready var visuals: Node2D = $Visuals as Node2D
@@ -39,6 +50,8 @@ const ANIMATION_BASE_SPEED: float = 200.0
 var is_attacking: bool = false
 var is_dead: bool = false
 var spawn_point: Vector2 = Vector2.ZERO
+var _default_weapon_texture: Texture2D = null
+var _touch_move_axis: float = 0.0
 
 func _ready() -> void:
 	add_to_group("Player")
@@ -54,11 +67,23 @@ func _ready() -> void:
 
 	if health != null:
 		health.health_changed.connect(_on_health_updated)
+		health.damage_taken.connect(_on_player_damage_taken)
+		health.evaded.connect(_on_player_evaded)
+		health.healed.connect(_on_player_healed)
 		health.died.connect(_on_death)
+
+	if stats != null:
+		stats.stats_recalculated.connect(_on_stats_recalculated)
+
+	_setup_experience_component()
+	_setup_equipment_visuals()
+	_setup_codex_component()
+	_bind_ui_settings()
 	
 	spawn_point = global_position
 	
 	if weapon_sprite != null:
+		_default_weapon_texture = weapon_sprite.texture
 		weapon_sprite.hide()
 	if sword_collision != null:
 		sword_collision.disabled = true
@@ -66,6 +91,265 @@ func _ready() -> void:
 	if overhead_health_bar != null and stats != null and health != null:
 		overhead_health_bar.max_value = stats.get_stat("max_health")
 		overhead_health_bar.value = health.current_health
+
+## Підключення або автоматичне створення компонента досвіду та рівнів
+func _setup_experience_component() -> void:
+	experience = get_node_or_null("ExperienceComponent") as ExperienceComponent
+	if experience == null:
+		experience = ExperienceComponent.new()
+		experience.name = "ExperienceComponent"
+		experience.stats_component = stats
+		experience.health_component = health
+		add_child(experience)
+	else:
+		if experience.stats_component == null:
+			experience.stats_component = stats
+		if experience.health_component == null:
+			experience.health_component = health
+
+	experience.experience_changed.connect(_on_experience_updated)
+	experience.level_up.connect(_on_level_up)
+
+func _on_experience_updated(current_xp: int, xp_to_next: int) -> void:
+	experience_changed.emit(current_xp, xp_to_next)
+
+func _on_level_up(new_level: int, _unspent_points: int) -> void:
+	level_changed.emit(new_level)
+
+## Підключення або автоматичне створення компонента візуалізації екіпірування на Skeleton2D
+func _setup_equipment_visuals() -> void:
+	equipment_visuals = get_node_or_null("EquipmentVisuals") as EquipmentVisuals
+	if equipment_visuals == null:
+		equipment_visuals = EquipmentVisuals.new()
+		equipment_visuals.name = "EquipmentVisuals"
+		add_child(equipment_visuals)
+	equipment_changed.connect(_on_equipment_visuals_sync)
+	equipment_visuals.sync_equipment(equipped_items)
+
+func _on_equipment_visuals_sync() -> void:
+	if equipment_visuals != null and is_instance_valid(equipment_visuals):
+		equipment_visuals.sync_equipment(equipped_items)
+
+## Підключення або автоматичне створення компонента Кодексу / Колекції
+func _setup_codex_component() -> void:
+	codex = get_node_or_null("CodexComponent") as CodexComponent
+	if codex == null:
+		codex = CodexComponent.new()
+		codex.name = "CodexComponent"
+		codex.stats_component = stats
+		add_child(codex)
+	elif codex.stats_component == null:
+		codex.stats_component = stats
+	codex.collection_completed.connect(_on_codex_collection_completed)
+
+func _on_codex_collection_completed(_codex_id: String, _title: String, bonus_label: String) -> void:
+	var settings: GameSettings = GameSettings.get_instance()
+	if settings != null:
+		settings.rumble_gamepad(0.40, 0.35, 0.18)
+	if get_tree().current_scene != null and (settings == null or not settings.hud_hidden):
+		DamageNumber.spawn(
+			get_tree().current_scene,
+			global_position + Vector2(0.0, -240.0),
+			"КОДЕКС: " + bonus_label,
+			Color(1.0, 0.86, 0.28),
+			true
+		)
+
+func _bind_ui_settings() -> void:
+	var settings: GameSettings = GameSettings.get_instance()
+	if settings != null:
+		settings.settings_changed.connect(_apply_player_ui_settings)
+		settings.hud_hidden_changed.connect(_on_hud_hidden_changed)
+	_apply_player_ui_settings()
+
+func _exit_tree() -> void:
+	var settings: GameSettings = GameSettings.get_instance()
+	if settings != null:
+		if settings.settings_changed.is_connected(_apply_player_ui_settings):
+			settings.settings_changed.disconnect(_apply_player_ui_settings)
+		if settings.hud_hidden_changed.is_connected(_on_hud_hidden_changed):
+			settings.hud_hidden_changed.disconnect(_on_hud_hidden_changed)
+
+func _on_hud_hidden_changed(_hidden: bool) -> void:
+	_apply_player_ui_settings()
+
+func _apply_player_ui_settings() -> void:
+	if overhead_health_bar == null:
+		return
+	var settings: GameSettings = GameSettings.get_instance()
+	if settings == null:
+		overhead_health_bar.visible = true
+		return
+	overhead_health_bar.visible = (not settings.hud_hidden) and settings.show_overhead_health_bar
+
+func _on_player_damage_taken(final_amount: int, is_critical: bool) -> void:
+	var settings: GameSettings = GameSettings.get_instance()
+	if settings != null:
+		settings.rumble_gamepad(0.25, 0.45, 0.12)
+	var can_show: bool = settings == null or (not settings.hud_hidden and settings.show_damage_taken)
+	if can_show and get_tree().current_scene != null:
+		DamageNumber.spawn_damage(get_tree().current_scene, global_position + Vector2(0.0, -210.0), final_amount, is_critical, true)
+
+func _on_player_evaded() -> void:
+	var settings: GameSettings = GameSettings.get_instance()
+	var can_show: bool = settings == null or (not settings.hud_hidden and settings.show_evade_text)
+	if can_show and get_tree().current_scene != null:
+		DamageNumber.spawn_evade(get_tree().current_scene, global_position + Vector2(0.0, -210.0))
+
+func _on_player_healed(actual_amount: int) -> void:
+	var settings: GameSettings = GameSettings.get_instance()
+	var can_show: bool = settings == null or (not settings.hud_hidden and settings.show_heal_numbers)
+	if can_show and not is_dead and get_tree().current_scene != null:
+		DamageNumber.spawn_heal(get_tree().current_scene, global_position + Vector2(0.0, -225.0), actual_amount)
+
+## Нарахування досвіду гравцю
+func add_experience(amount: int) -> void:
+	if experience != null:
+		experience.add_experience(amount)
+
+## Додавання золота гравцю
+func add_gold(amount: int) -> void:
+	if amount <= 0:
+		return
+	gold += amount
+	gold_changed.emit(gold)
+
+## Списання золота гравця (повертає false, якщо коштів недостатньо)
+func spend_gold(amount: int) -> bool:
+	if amount <= 0 or gold < amount:
+		return false
+	gold -= amount
+	gold_changed.emit(gold)
+	return true
+
+## Підрахунок загальної кількості предмета в інвентарі за його ID
+func count_item_by_id(item_id: String) -> int:
+	var total: int = 0
+	for item: ItemData in inventory:
+		if item != null and item.id == item_id:
+			total += maxi(1, item.quantity)
+	return total
+
+## Видалення заданої кількості предмета з інвентарю за його ID
+func remove_item_by_id(item_id: String, quantity: int = 1) -> bool:
+	if item_id.is_empty() or quantity <= 0:
+		return false
+
+	var available: int = 0
+	for item: ItemData in inventory:
+		if item.id == item_id:
+			available += item.quantity
+
+	if available < quantity:
+		return false
+
+	var remaining: int = quantity
+	for i: int in range(inventory.size() - 1, -1, -1):
+		var item: ItemData = inventory[i]
+		if item.id != item_id:
+			continue
+		if item.quantity > remaining:
+			item.quantity -= remaining
+			remaining = 0
+			break
+		else:
+			remaining -= item.quantity
+			inventory.remove_at(i)
+			if remaining <= 0:
+				break
+
+	inventory_updated.emit()
+	return true
+
+## Серіалізація стану гравця для SaveManager та Steam Cloud
+func to_dict() -> Dictionary:
+	var inv_array: Array[Dictionary] = []
+	for item: ItemData in inventory:
+		if item != null:
+			var item_entry: Dictionary = {
+				"id": item.id,
+				"quantity": item.quantity
+			}
+			if item is EquipmentData:
+				var eq_item: EquipmentData = item as EquipmentData
+				if eq_item.enchant_level > 0:
+					item_entry["enchant_level"] = eq_item.enchant_level
+			inv_array.append(item_entry)
+
+	var equip_dict: Dictionary = {}
+	for slot_key: Variant in equipped_items.keys():
+		var eq: EquipmentData = equipped_items[slot_key] as EquipmentData
+		if eq != null:
+			equip_dict[str(slot_key)] = {
+				"id": eq.id,
+				"enchant_level": eq.enchant_level
+			}
+
+	return {
+		"position_x": global_position.x,
+		"position_y": global_position.y,
+		"gold": gold,
+		"experience": experience.to_dict() if experience != null else {},
+		"codex": codex.to_dict() if codex != null else {},
+		"inventory": inv_array,
+		"equipped_items": equip_dict
+	}
+
+## Відновлення стану гравця зі збереження
+func from_dict(data: Dictionary) -> void:
+	global_position = Vector2(
+		float(data.get("position_x", spawn_point.x)),
+		float(data.get("position_y", spawn_point.y))
+	)
+	gold = maxi(0, int(data.get("gold", 0)))
+	gold_changed.emit(gold)
+
+	var exp_data: Variant = data.get("experience", {})
+	if experience != null and exp_data is Dictionary:
+		experience.from_dict(exp_data as Dictionary)
+
+	var codex_data: Variant = data.get("codex", {})
+	if codex != null and codex_data is Dictionary:
+		codex.from_dict(codex_data as Dictionary)
+
+	var item_db: Node = get_node_or_null("/root/ItemDB")
+	inventory.clear()
+	var saved_inv: Variant = data.get("inventory", [])
+	if saved_inv is Array and item_db != null and item_db.has_method("create_item"):
+		for entry: Variant in saved_inv as Array:
+			if entry is Dictionary:
+				var entry_dict: Dictionary = entry as Dictionary
+				var item_id: String = str(entry_dict.get("id", ""))
+				var qty: int = maxi(1, int(entry_dict.get("quantity", 1)))
+				var created: Variant = item_db.call("create_item", item_id, qty)
+				if created is ItemData:
+					var item_obj: ItemData = created as ItemData
+					if item_obj is EquipmentData:
+						(item_obj as EquipmentData).enchant_level = clampi(int(entry_dict.get("enchant_level", 0)), 0, EquipmentData.MAX_ENCHANT_LEVEL)
+					inventory.append(item_obj)
+	inventory_updated.emit()
+
+	for slot_key: Variant in equipped_items.keys().duplicate():
+		unequip_slot(int(slot_key))
+
+	var saved_eq: Variant = data.get("equipped_items", {})
+	if saved_eq is Dictionary and item_db != null and item_db.has_method("create_item"):
+		var eq_dict: Dictionary = saved_eq as Dictionary
+		for slot_key: Variant in eq_dict.keys():
+			var raw_eq: Variant = eq_dict[slot_key]
+			var item_id: String = ""
+			var ench_lvl: int = 0
+			if raw_eq is Dictionary:
+				var raw_dict: Dictionary = raw_eq as Dictionary
+				item_id = str(raw_dict.get("id", ""))
+				ench_lvl = clampi(int(raw_dict.get("enchant_level", 0)), 0, EquipmentData.MAX_ENCHANT_LEVEL)
+			else:
+				item_id = str(raw_eq)
+			var created: Variant = item_db.call("create_item", item_id, 1)
+			if created is EquipmentData:
+				var eq_inst: EquipmentData = created as EquipmentData
+				eq_inst.enchant_level = ench_lvl
+				equip_item(eq_inst)
 
 ## Програмна прив'язка клавіш A та D до стандартних дій руху вліво/вправо
 func _ensure_movement_inputs() -> void:
@@ -102,6 +386,110 @@ func add_item(new_item: ItemData) -> void:
 	inventory.append(item_copy)
 	inventory_updated.emit()
 
+## Синхронізація максимального ХП при зміні екіпірування або характеристик
+func _on_stats_recalculated() -> void:
+	if stats == null or health == null:
+		return
+	var max_hp: float = maxf(1.0, stats.get_stat("max_health"))
+	if health.current_health > max_hp:
+		health.current_health = max_hp
+	if overhead_health_bar != null:
+		overhead_health_bar.max_value = max_hp
+		overhead_health_bar.value = health.current_health
+	health_changed.emit(health.current_health)
+
+## Задає горизонтальний напрямок руху від сенсорного керування (Android / iOS)
+func set_touch_move_axis(axis: float) -> void:
+	_touch_move_axis = clampf(axis, -1.0, 1.0)
+
+## Одягання предмета з інвентарю зі зворотним перенесенням попереднього у сумку
+func equip_from_inventory(inventory_index: int) -> bool:
+	if inventory_index < 0 or inventory_index >= inventory.size():
+		return false
+
+	var item: ItemData = inventory[inventory_index]
+	if not (item is EquipmentData):
+		return false
+
+	var equip_data: EquipmentData = item as EquipmentData
+	var slot: int = equip_data.slot_type
+	var previous_equip: EquipmentData = null
+	if equipped_items.has(slot) and equipped_items[slot] is EquipmentData:
+		previous_equip = equipped_items[slot] as EquipmentData
+
+	inventory.remove_at(inventory_index)
+	equip_item(equip_data)
+
+	if previous_equip != null:
+		inventory.append(previous_equip)
+
+	inventory_updated.emit()
+	return true
+
+## Зняття одягненого предмета зі слота назад у інвентар
+func unequip_to_inventory(slot: int) -> bool:
+	if not equipped_items.has(slot):
+		return false
+
+	var removed_equip: EquipmentData = equipped_items[slot] as EquipmentData
+	unequip_slot(slot)
+	if removed_equip != null:
+		inventory.append(removed_equip)
+		inventory_updated.emit()
+	return true
+
+## Використання витратного предмета з інвентарю (зілля здоров'я, їжа тощо)
+func use_consumable_from_inventory(inventory_index: int) -> bool:
+	if inventory_index < 0 or inventory_index >= inventory.size():
+		return false
+
+	var item: ItemData = inventory[inventory_index]
+	if item == null or item.type != ItemData.ItemType.CONSUMABLE:
+		return false
+
+	if health == null or stats == null or is_dead:
+		return false
+
+	var max_hp: float = maxf(1.0, stats.get_stat("max_health"))
+	if health.current_health >= max_hp:
+		return false
+
+	# Базове лікування для зілля (35% макс. ХП, мінімум 50 ХП)
+	var heal_amount: float = maxf(50.0, max_hp * 0.35)
+	health.heal(heal_amount)
+
+	item.quantity -= 1
+	if item.quantity <= 0:
+		inventory.remove_at(inventory_index)
+
+	inventory_updated.emit()
+	return true
+
+## Викидання предмета з інвентарю на землю у вигляді мішечка луту
+func drop_from_inventory(inventory_index: int) -> bool:
+	if inventory_index < 0 or inventory_index >= inventory.size():
+		return false
+
+	var dropped_item: ItemData = inventory[inventory_index]
+	inventory.remove_at(inventory_index)
+	inventory_updated.emit()
+
+	var bag_packed: PackedScene = loot_bag_scene
+	if bag_packed == null and ResourceLoader.exists(FALLBACK_LOOT_BAG_PATH):
+		bag_packed = load(FALLBACK_LOOT_BAG_PATH) as PackedScene
+
+	if bag_packed != null and get_tree().current_scene != null:
+		var bag_node: Node = bag_packed.instantiate()
+		if bag_node is Node2D:
+			var bag_2d: Node2D = bag_node as Node2D
+			var drop_dir: float = 1.0 if visuals == null or visuals.scale.x >= 0.0 else -1.0
+			bag_2d.global_position = Vector2(global_position.x + (drop_dir * 48.0), 0.0)
+			var drop_list: Array[ItemData] = [dropped_item]
+			bag_2d.set("items_inside", drop_list)
+			get_tree().current_scene.add_child(bag_2d)
+
+	return true
+
 ## Одягання екіпірування з автоматичним нарахуванням бонусів характеристик
 func equip_item(equip_data: EquipmentData) -> void:
 	if equip_data == null or stats == null:
@@ -114,20 +502,28 @@ func equip_item(equip_data: EquipmentData) -> void:
 	equipped_items[slot] = equip_data
 	var source_key: String = "equip_slot_" + str(slot)
 	
-	if equip_data.damage > 0.0:
-		stats.add_modifier("physical_damage", source_key, equip_data.damage)
-	if equip_data.defense > 0.0:
-		stats.add_modifier("armor", source_key, equip_data.defense)
-	if equip_data.bonus_strength != 0.0:
-		stats.add_modifier("strength", source_key, equip_data.bonus_strength)
-	if equip_data.bonus_dexterity != 0.0:
-		stats.add_modifier("dexterity", source_key, equip_data.bonus_dexterity)
-	if equip_data.bonus_intelligence != 0.0:
-		stats.add_modifier("intelligence", source_key, equip_data.bonus_intelligence)
-	if equip_data.bonus_constitution != 0.0:
-		stats.add_modifier("constitution", source_key, equip_data.bonus_constitution)
-	if equip_data.bonus_speed != 0.0:
-		stats.add_modifier("movement_speed", source_key, equip_data.bonus_speed)
+	var eff_damage: float = equip_data.get_effective_damage()
+	var eff_defense: float = equip_data.get_effective_defense()
+	var eff_str: float = equip_data.get_effective_bonus_stat(equip_data.bonus_strength)
+	var eff_dex: float = equip_data.get_effective_bonus_stat(equip_data.bonus_dexterity)
+	var eff_int: float = equip_data.get_effective_bonus_stat(equip_data.bonus_intelligence)
+	var eff_con: float = equip_data.get_effective_bonus_stat(equip_data.bonus_constitution)
+	var eff_spd: float = equip_data.get_effective_bonus_stat(equip_data.bonus_speed)
+
+	if eff_damage > 0.0:
+		stats.add_modifier("physical_damage", source_key, eff_damage)
+	if eff_defense > 0.0:
+		stats.add_modifier("armor", source_key, eff_defense)
+	if eff_str != 0.0:
+		stats.add_modifier("strength", source_key, eff_str)
+	if eff_dex != 0.0:
+		stats.add_modifier("dexterity", source_key, eff_dex)
+	if eff_int != 0.0:
+		stats.add_modifier("intelligence", source_key, eff_int)
+	if eff_con != 0.0:
+		stats.add_modifier("constitution", source_key, eff_con)
+	if eff_spd != 0.0:
+		stats.add_modifier("movement_speed", source_key, eff_spd)
 		
 	if equip_data.equipment_texture != null and weapon_sprite != null and slot == EquipmentData.EquipmentSlot.WEAPON:
 		weapon_sprite.texture = equip_data.equipment_texture
@@ -141,6 +537,8 @@ func unequip_slot(slot: int) -> void:
 	var source_key: String = "equip_slot_" + str(slot)
 	stats.remove_all_modifiers_from_source(source_key)
 	equipped_items.erase(slot)
+	if slot == EquipmentData.EquipmentSlot.WEAPON and weapon_sprite != null:
+		weapon_sprite.texture = _default_weapon_texture
 	equipment_changed.emit()
 
 # --- ФІЗИКА І РУХ (Без стрибків, суворо по лінії землі) ---
@@ -157,7 +555,10 @@ func _physics_process(delta: float) -> void:
 	else:
 		velocity.y = 0.0
 
-	var direction: float = Input.get_axis("ui_left", "ui_right")
+	# Якщо фокус у текстовому полі (напр. консоль F1 або пошук) — не рухаємось і не атакуємо
+	var is_typing: bool = get_viewport().gui_get_focus_owner() is LineEdit
+	var keyboard_axis: float = 0.0 if is_typing else Input.get_axis("ui_left", "ui_right")
+	var direction: float = _touch_move_axis if not is_zero_approx(_touch_move_axis) else keyboard_axis
 	var target_speed: float = 0.0
 	
 	if direction != 0.0:
@@ -183,11 +584,19 @@ func _physics_process(delta: float) -> void:
 	velocity.x = move_toward(velocity.x, target_speed, accel * delta)
 
 	move_and_slide()
-	
-	if Input.is_action_just_pressed("attack") and not is_attacking:
-		perform_attack()
-		
 	_update_animation_state()
+
+## Обробка атаки лише коли клік/кнопка не перехоплені інтерфейсом (UI)
+func _unhandled_input(event: InputEvent) -> void:
+	if is_dead or is_attacking:
+		return
+	if get_viewport().gui_get_focus_owner() is LineEdit:
+		return
+	if event.is_action_pressed("attack"):
+		# Додатковий захист: якщо курсор миші зараз над будь-яким UI-елементом — атаку блокуємо
+		if event is InputEventMouseButton and get_viewport().gui_get_hovered_control() != null:
+			return
+		perform_attack()
 
 ## Корекція згину кісток інверсної кінематики Skeleton2D
 func update_ik_flip(should_flip: bool) -> void:
@@ -261,30 +670,60 @@ func _on_health_updated(current: float, max_hp: float) -> void:
 	health_changed.emit(current)
 
 func perform_attack() -> void:
-	if is_dead:
+	if is_dead or is_attacking:
 		return
 	is_attacking = true
+
+	var atk_speed: float = maxf(0.25, stats.get_stat("attack_speed")) if stats != null else 1.0
+	var windup_time: float = clampf(0.1 / atk_speed, 0.04, 0.25)
+	var recovery_time: float = clampf(0.3 / atk_speed, 0.10, 0.60)
+
 	if weapon_sprite != null:
 		weapon_sprite.show()
-	
+
 	if animation_player != null and animation_player.has_animation("attack"):
+		animation_player.speed_scale = clampf(atk_speed, 0.5, 3.0)
 		animation_player.play("attack")
 
 	if sword_collision != null:
 		sword_collision.disabled = false
-	await get_tree().create_timer(0.1).timeout
-	
-	var damage_amount: float = stats.get_stat("physical_damage") if stats != null else 10.0
+	await get_tree().create_timer(windup_time).timeout
+	if not is_instance_valid(self):
+		return
+
+	var base_damage: float = stats.get_stat("physical_damage") if stats != null else 10.0
+	var crit_chance: float = stats.get_stat("critical_chance") if stats != null else 0.05
+	var crit_mult: float = stats.get_stat("critical_multiplier") if stats != null else 1.5
+	var life_steal: float = stats.get_stat("life_steal") if stats != null else 0.0
+
 	if sword_area != null:
+		var settings: GameSettings = GameSettings.get_instance()
+		var hit_any: bool = false
+		var crit_any: bool = false
 		var bodies: Array[Node2D] = sword_area.get_overlapping_bodies()
 		for body: Node2D in bodies:
-			if body != self and body.has_method("take_damage"):
-				var data: DamageData = DamageData.new(damage_amount, self, GameEnums.DamageType.PHYSICAL)
+			if body != self and is_instance_valid(body) and body.has_method("take_damage"):
+				var is_crit: bool = randf() < crit_chance
+				var final_dmg: float = base_damage * crit_mult if is_crit else base_damage
+				var data: DamageData = DamageData.new(final_dmg, self, GameEnums.DamageType.PHYSICAL)
+				data.is_critical = is_crit
 				body.call("take_damage", data)
-	
+				hit_any = true
+				if is_crit:
+					crit_any = true
+
+				if life_steal > 0.0 and health != null:
+					health.heal(final_dmg * life_steal)
+		if hit_any and settings != null:
+			if crit_any:
+				settings.rumble_gamepad(0.55, 0.45, 0.14)
+			else:
+				settings.rumble_gamepad(0.22, 0.12, 0.08)
+
 	if sword_collision != null:
 		sword_collision.disabled = true
 	if weapon_sprite != null:
 		weapon_sprite.hide()
-	await get_tree().create_timer(0.3).timeout
-	is_attacking = false
+	await get_tree().create_timer(recovery_time).timeout
+	if is_instance_valid(self):
+		is_attacking = false

@@ -47,6 +47,8 @@ func _ready() -> void:
 	
 	if health != null:
 		health.health_changed.connect(_on_health_updated)
+		health.damage_taken.connect(_on_damage_taken)
+		health.evaded.connect(_on_evaded)
 		health.died.connect(_on_death)
 		
 	if hp_bar != null:
@@ -54,6 +56,7 @@ func _ready() -> void:
 	
 	_setup_monster_from_db()
 	_pick_new_wander_target()
+	_bind_ui_settings()
 
 func _physics_process(delta: float) -> void:
 	if is_dead: 
@@ -65,10 +68,16 @@ func _physics_process(delta: float) -> void:
 	if current_attack_cooldown > 0.0:
 		current_attack_cooldown -= delta
 
+	# Якщо гравця не знайдено на старті — шукаємо його один раз, доки не з'явиться
+	if player == null or not is_instance_valid(player):
+		var p_node: Node = get_tree().get_first_node_in_group("Player")
+		if p_node is CharacterBody2D:
+			player = p_node as CharacterBody2D
+
 	# Якщо гравець мертвий — ворог повертається на базу
-	if player != null and player.has_method("is_dead") and player.get("is_dead") == true:
+	if _is_player_dead():
 		if current_state == State.CHASE or current_state == State.ATTACK:
-			current_state = State.RETURN 
+			current_state = State.RETURN
 
 	match current_state:
 		State.IDLE:
@@ -87,7 +96,7 @@ func _physics_process(delta: float) -> void:
 				_pick_new_wander_target()
 		
 		State.CHASE:
-			if player != null and (not player.has_method("is_dead") or not player.get("is_dead")):
+			if not _is_player_dead():
 				_move_to_x(player.global_position.x)
 				var dist: float = global_position.distance_to(player.global_position)
 				# Якщо гравець втік за межі ліміту переслідування
@@ -101,7 +110,7 @@ func _physics_process(delta: float) -> void:
 		
 		State.ATTACK:
 			velocity.x = 0.0
-			if player != null and (not player.has_method("is_dead") or not player.get("is_dead")):
+			if not _is_player_dead():
 				if current_attack_cooldown <= 0.0:
 					_perform_attack()
 				# Якщо гравець відійшов, знову переслідуємо
@@ -124,12 +133,20 @@ func _physics_process(delta: float) -> void:
 	_flip_sprite()
 
 # --- БОЙОВА ЛОГІКА ТА АГРО ---
+func _is_player_dead() -> bool:
+	if player == null or not is_instance_valid(player):
+		return true
+	var dead_flag: Variant = player.get("is_dead")
+	if dead_flag is bool:
+		return dead_flag as bool
+	return false
+
 func take_damage(data: DamageData) -> void:
 	if is_dead: 
 		return
 		
 	# Навіть якщо моб мирний, після удару він починає переслідування
-	if player != null and (not player.has_method("is_dead") or not player.get("is_dead")):
+	if not _is_player_dead():
 		current_state = State.CHASE
 		
 	if health != null:
@@ -138,19 +155,19 @@ func take_damage(data: DamageData) -> void:
 	if sprite != null and is_instance_valid(sprite):
 		sprite.modulate = Color.RED
 		await get_tree().create_timer(0.1).timeout
-		if is_instance_valid(sprite): 
+		if is_instance_valid(self) and is_instance_valid(sprite): 
 			sprite.modulate = Color.WHITE
 
 func _perform_attack() -> void:
 	current_attack_cooldown = 1.0 / maxf(0.1, attack_speed) 
-	if player != null and player.has_method("take_damage") and (not player.has_method("is_dead") or not player.get("is_dead")):
+	if not _is_player_dead() and player.has_method("take_damage"):
 		var dmg_amount: float = stats.get_stat("physical_damage") if stats != null else 5.0
 		var dmg_data: DamageData = DamageData.new(dmg_amount, self, GameEnums.DamageType.PHYSICAL)
 		player.call("take_damage", dmg_data)
 
 ## Перевірка відстані до гравця для агресивних мобів
 func _check_aggro_logic() -> void:
-	if player == null or (player.has_method("is_dead") and player.get("is_dead")): 
+	if _is_player_dead(): 
 		return
 	
 	if is_aggressive:
@@ -190,17 +207,65 @@ func _setup_monster_from_db() -> void:
 		name_label.modulate = Color(1.0, 0.4, 0.4, 1.0) if is_aggressive else Color(1.0, 1.0, 1.0, 1.0)
 		name_label.text = display_name
 
+func _bind_ui_settings() -> void:
+	var settings: GameSettings = GameSettings.get_instance()
+	if settings != null:
+		settings.settings_changed.connect(_apply_enemy_ui_settings)
+		settings.hud_hidden_changed.connect(_on_hud_hidden_changed)
+	_apply_enemy_ui_settings()
+
+func _exit_tree() -> void:
+	var settings: GameSettings = GameSettings.get_instance()
+	if settings != null:
+		if settings.settings_changed.is_connected(_apply_enemy_ui_settings):
+			settings.settings_changed.disconnect(_apply_enemy_ui_settings)
+		if settings.hud_hidden_changed.is_connected(_on_hud_hidden_changed):
+			settings.hud_hidden_changed.disconnect(_on_hud_hidden_changed)
+
+func _on_hud_hidden_changed(_hidden: bool) -> void:
+	_apply_enemy_ui_settings()
+
+func _apply_enemy_ui_settings() -> void:
+	if is_dead:
+		return
+	var settings: GameSettings = GameSettings.get_instance()
+	var can_show_bars: bool = settings == null or (not settings.hud_hidden and settings.show_enemy_bars)
+	if name_label != null:
+		name_label.visible = can_show_bars
+	if hp_bar != null and not can_show_bars:
+		hp_bar.hide()
+
 func _on_health_updated(current_hp: float, max_hp: float) -> void:
 	if hp_bar != null:
 		hp_bar.max_value = max_hp
 		hp_bar.value = current_hp
-		hp_bar.show()
+		var settings: GameSettings = GameSettings.get_instance()
+		var can_show_bars: bool = settings == null or (not settings.hud_hidden and settings.show_enemy_bars)
+		if can_show_bars and current_hp < max_hp:
+			hp_bar.show()
+		elif not can_show_bars:
+			hp_bar.hide()
+
+func _on_damage_taken(final_amount: int, is_critical: bool) -> void:
+	var settings: GameSettings = GameSettings.get_instance()
+	var can_show: bool = settings == null or (not settings.hud_hidden and settings.show_damage_dealt)
+	if can_show and get_tree().current_scene != null:
+		DamageNumber.spawn_damage(get_tree().current_scene, global_position + Vector2(0.0, -160.0), final_amount, is_critical, false)
+
+func _on_evaded() -> void:
+	var settings: GameSettings = GameSettings.get_instance()
+	var can_show: bool = settings == null or (not settings.hud_hidden and settings.show_evade_text)
+	if can_show and get_tree().current_scene != null:
+		DamageNumber.spawn_evade(get_tree().current_scene, global_position + Vector2(0.0, -160.0))
 
 func _on_death() -> void:
 	is_dead = true
 	
-	if player != null and player.has_node("ExperienceComponent"):
-		player.get_node("ExperienceComponent").call("add_experience", xp_reward)
+	if player != null and is_instance_valid(player):
+		if player.has_method("add_experience"):
+			player.call("add_experience", xp_reward)
+		elif player.has_node("ExperienceComponent"):
+			player.get_node("ExperienceComponent").call("add_experience", xp_reward)
 		
 	var drops: Array[ItemData] = MonsterDB.calculate_loot(monster_id)
 	
@@ -219,7 +284,8 @@ func _on_death() -> void:
 		hp_bar.hide()
 		
 	await get_tree().create_timer(respawn_time).timeout
-	_respawn()
+	if is_instance_valid(self):
+		_respawn()
 
 func _respawn() -> void:
 	global_position = spawn_position
@@ -227,8 +293,7 @@ func _respawn() -> void:
 		health.heal(99999.0) 
 	current_state = State.IDLE
 	show()
-	if name_label != null:
-		name_label.show()
+	_apply_enemy_ui_settings()
 	if collision != null:
 		collision.set_deferred("disabled", false)
 	is_dead = false

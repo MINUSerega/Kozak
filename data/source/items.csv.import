@@ -1,0 +1,19 @@
+[remap]
+
+importer="csv_translation"
+type="Translation"
+uid="uid://bbipio6eqxcyj"
+
+[deps]
+
+files=["res://data/source/items.name.translation", "res://data/source/items.type.translation", "res://data/source/items.rarity.translation", "res://data/source/items.description.translation", "res://data/source/items.icon.translation", "res://data/source/items.price.translation", "res://data/source/items.is.translation", "res://data/source/items.max.translation", "res://data/source/items.slot.translation", "res://data/source/items.damage.translation", "res://data/source/items.defense.translation", "res://data/source/items.attack.translation", "res://data/source/items.attack.translation", "res://data/source/items.bonus.translation", "res://data/source/items.bonus.translation", "res://data/source/items.bonus.translation", "res://data/source/items.bonus.translation", "res://data/source/items.bonus.translation", "res://data/source/items.equipment.translation"]
+
+source_file="res://data/source/items.csv"
+dest_files=["res://data/source/items.name.translation", "res://data/source/items.type.translation", "res://data/source/items.rarity.translation", "res://data/source/items.description.translation", "res://data/source/items.icon.translation", "res://data/source/items.price.translation", "res://data/source/items.is.translation", "res://data/source/items.max.translation", "res://data/source/items.slot.translation", "res://data/source/items.damage.translation", "res://data/source/items.defense.translation", "res://data/source/items.attack.translation", "res://data/source/items.attack.translation", "res://data/source/items.bonus.translation", "res://data/source/items.bonus.translation", "res://data/source/items.bonus.translation", "res://data/source/items.bonus.translation", "res://data/source/items.bonus.translation", "res://data/source/items.equipment.translation"]
+
+[params]
+
+compress=1
+delimiter=0
+unescape_keys=false
+unescape_translations=true

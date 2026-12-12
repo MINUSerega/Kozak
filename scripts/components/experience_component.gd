@@ -1,0 +1,153 @@
+extends Node
+class_name ExperienceComponent
+
+## Сигнал зміни поточного досвіду (для смужки XP у HUD)
+signal experience_changed(current_xp: int, xp_to_next_level: int)
+## Сигнал підвищення рівня персонажа
+signal level_up(new_level: int, unspent_stat_points: int)
+## Сигнал зміни вільних очок характеристик
+signal stat_points_changed(unspent_stat_points: int)
+
+@export_category("Налаштування прогресії")
+## Максимально можливий рівень персонажа
+@export var max_level: int = 100
+## Кількість досвіду для переходу з 1-го на 2-й рівень
+@export var base_xp_required: int = 100
+## Множник зростання необхідного досвіду на кожен наступний рівень
+@export var xp_growth_multiplier: float = 1.35
+## Кількість вільних очок характеристик за кожен новий рівень
+@export var stat_points_per_level: int = 3
+
+@export_category("Посилання на компоненти (опціонально)")
+@export var stats_component: StatsComponent
+@export var health_component: HealthComponent
+
+var current_level: int = 1
+var current_xp: int = 0
+var unspent_stat_points: int = 0
+
+# Розподілені гравцем очки первинних атрибутів: { stat_name (String): int }
+var allocated_stats: Dictionary = {
+	"strength": 0,
+	"dexterity": 0,
+	"intelligence": 0,
+	"constitution": 0,
+	"luck": 0
+}
+
+func _ready() -> void:
+	var parent_node: Node = get_parent()
+	if parent_node != null:
+		if stats_component == null:
+			stats_component = parent_node.get_node_or_null("StatsComponent") as StatsComponent
+		if health_component == null:
+			health_component = parent_node.get_node_or_null("HealthComponent") as HealthComponent
+
+	experience_changed.emit(current_xp, get_xp_for_next_level())
+	stat_points_changed.emit(unspent_stat_points)
+
+## Розрахунок необхідного досвіду для переходу на наступний рівень
+func get_xp_for_next_level() -> int:
+	if current_level >= max_level:
+		return 0
+	var scaled: float = float(base_xp_required) * pow(xp_growth_multiplier, float(current_level - 1))
+	return maxi(1, int(roundf(scaled)))
+
+## Нарахування досвіду з автоматичною обробкою одного або кількох рівнів підряд
+func add_experience(amount: int) -> void:
+	if amount <= 0 or current_level >= max_level:
+		return
+
+	current_xp += amount
+	var leveled_up: bool = false
+
+	while current_level < max_level:
+		var required_xp: int = get_xp_for_next_level()
+		if current_xp < required_xp:
+			break
+		current_xp -= required_xp
+		current_level += 1
+		unspent_stat_points += stat_points_per_level
+		leveled_up = true
+
+	if current_level >= max_level:
+		current_xp = 0
+
+	if leveled_up:
+		if health_component != null and is_instance_valid(health_component):
+			health_component.initialize_health()
+		level_up.emit(current_level, unspent_stat_points)
+		stat_points_changed.emit(unspent_stat_points)
+
+	experience_changed.emit(current_xp, get_xp_for_next_level())
+
+## Примусове встановлення рівня (використовується Адмін-панеллю та завантаженням збережень)
+func set_level(target_level: int) -> void:
+	var clamped_level: int = clampi(target_level, 1, max_level)
+	var delta_levels: int = clamped_level - current_level
+	current_level = clamped_level
+	current_xp = 0
+
+	if delta_levels > 0:
+		unspent_stat_points += delta_levels * stat_points_per_level
+
+	if health_component != null and is_instance_valid(health_component):
+		health_component.initialize_health()
+
+	level_up.emit(current_level, unspent_stat_points)
+	stat_points_changed.emit(unspent_stat_points)
+	experience_changed.emit(current_xp, get_xp_for_next_level())
+
+## Вкладання очок характеристик у вибраний первинний атрибут
+func allocate_stat_point(stat_name: String, amount: int = 1) -> bool:
+	if amount <= 0 or unspent_stat_points < amount:
+		return false
+	if not allocated_stats.has(stat_name):
+		push_warning("ExperienceComponent: Невідомий атрибут для прокачки -> " + stat_name)
+		return false
+
+	unspent_stat_points -= amount
+	allocated_stats[stat_name] = int(allocated_stats[stat_name]) + amount
+	_apply_allocated_stats_to_component()
+	stat_points_changed.emit(unspent_stat_points)
+	return true
+
+## Синхронізація розподілених очок із StatsComponent через модифікатори
+func _apply_allocated_stats_to_component() -> void:
+	if stats_component == null or not is_instance_valid(stats_component):
+		return
+
+	for key: Variant in allocated_stats.keys():
+		var stat_name: String = str(key)
+		var points: int = maxi(0, int(allocated_stats[stat_name]))
+		var source_id: String = "level_alloc_" + stat_name
+		if points > 0:
+			stats_component.add_modifier(stat_name, source_id, float(points))
+		else:
+			stats_component.remove_modifier(stat_name, source_id)
+
+## Серіалізація стану прогресії для SaveManager / Steam Cloud
+func to_dict() -> Dictionary:
+	return {
+		"level": current_level,
+		"xp": current_xp,
+		"unspent_stat_points": unspent_stat_points,
+		"allocated_stats": allocated_stats.duplicate(true)
+	}
+
+## Відновлення стану прогресії зі збереження
+func from_dict(data: Dictionary) -> void:
+	current_level = clampi(int(data.get("level", 1)), 1, max_level)
+	current_xp = maxi(0, int(data.get("xp", 0)))
+	unspent_stat_points = maxi(0, int(data.get("unspent_stat_points", 0)))
+
+	var saved_alloc: Variant = data.get("allocated_stats", {})
+	if saved_alloc is Dictionary:
+		var saved_dict: Dictionary = saved_alloc as Dictionary
+		for key: Variant in allocated_stats.keys():
+			var stat_name: String = str(key)
+			allocated_stats[stat_name] = maxi(0, int(saved_dict.get(stat_name, 0)))
+
+	_apply_allocated_stats_to_component()
+	experience_changed.emit(current_xp, get_xp_for_next_level())
+	stat_points_changed.emit(unspent_stat_points)

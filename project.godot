@@ -19,6 +19,8 @@ config/icon="res://icon.svg"
 
 MonsterDB="*res://MonsterDB.gd"
 DisplayManager="*uid://dkwjdbcsfk3vn"
+ItemDB="*uid://c6ph5u8klc50y"
+AdminPanel="*uid://cukuvs0483epj"
 
 [display]
 

@@ -1,48 +1,55 @@
 extends Area2D
+class_name LootBag
 
-# Сюди ми передамо список предметів, які випали (масив ресурсів ItemData)
+## Час життя мішечка з лутом у секундах до автоматичного зникнення
+@export var lifetime_seconds: float = 1200.0
+
+# Список предметів усередині мішечка
 var items_inside: Array[ItemData] = []
-var player_in_range = null
+var player_in_range: Node2D = null
 
-@onready var label = $Label
+@onready var label: Label = $Label as Label
 
-func _ready():
-	label.hide()
-	# Підключаємо сигнали входу/виходу з зони
+func _ready() -> void:
+	if label != null:
+		label.hide()
+
 	body_entered.connect(_on_body_entered)
 	body_exited.connect(_on_body_exited)
-	
-	# Таймер: через 10 хвилин (600 сек) мішок зникне сам
-	get_tree().create_timer(1200.0).timeout.connect(queue_free)
 
-func _on_body_entered(body):
+	# Автоматичне очищення мішка через заданий час
+	var despawn_timer: SceneTreeTimer = get_tree().create_timer(lifetime_seconds)
+	despawn_timer.timeout.connect(_on_despawn_timeout)
+
+func _on_despawn_timeout() -> void:
+	if is_instance_valid(self):
+		queue_free()
+
+func _on_body_entered(body: Node2D) -> void:
 	if body.is_in_group("Player"):
 		player_in_range = body
-		label.show() # Показуємо "E"
+		if label != null:
+			label.show()
 
-func _on_body_exited(body):
+func _on_body_exited(body: Node2D) -> void:
 	if body == player_in_range:
 		player_in_range = null
-		label.hide() # Ховаємо "E"
+		if label != null:
+			label.hide()
 
-func _input(event):
-	# Якщо натиснули "E" і гравець поруч
-	if event.is_action_pressed("interact") and player_in_range:
+func _input(event: InputEvent) -> void:
+	if event.is_action_pressed("interact") and player_in_range != null and is_instance_valid(player_in_range):
 		loot_items()
 
-func loot_items():
+## Передача всіх предметів із мішечка в інвентар гравця
+func loot_items() -> void:
 	if items_inside.is_empty():
 		queue_free()
 		return
-		
-	print("Підібрано мішок!")
-	
-	# Перевіряємо, чи вміє гравець приймати предмети
-	if player_in_range and player_in_range.has_method("add_item"):
-		for item in items_inside:
-			# Викликаємо нову функцію гравця!
-			player_in_range.add_item(item)
-			print(" + Отримано: ", item.name)
-		
-	# Знищуємо мішечок, бо ми все забрали
+
+	if player_in_range != null and is_instance_valid(player_in_range) and player_in_range.has_method("add_item"):
+		for item: ItemData in items_inside:
+			if item != null:
+				player_in_range.call("add_item", item)
+
 	queue_free()

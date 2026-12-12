@@ -27,6 +27,12 @@ signal chunk_and_biome_changed(chunk_index: int, biome_index: int)
 ## Швидкість постійного руху далеких хмар
 @export var wind_speed_clouds_far: float = -6.0
 
+@export_category("Безпечна зона (Стартові NPC та Ресурси)")
+## Якщо в world.tscn ще не розставлено NPC вручну — автоматично створить стартових мешканців села
+@export var spawn_default_village_npcs: bool = true
+## Якщо в world.tscn ще не розставлено вузли збору ресурсів — створить тестові дерево, руду й траву
+@export var spawn_default_resource_nodes: bool = true
+
 # Посилання на гравця
 @onready var player: CharacterBody2D = get_node_or_null("Player") as CharacterBody2D
 
@@ -67,6 +73,65 @@ func _ready() -> void:
 	_apply_wind_to_clouds()
 	_index_all_layer_objects()
 	_update_streaming(true)
+	_spawn_default_safe_zone_npcs()
+	_spawn_default_resource_nodes()
+	_apply_pending_save_load()
+
+## Створює базових NPC у безпечній зоні зліва, якщо розробник ще не додав власних NPC у world.tscn
+func _spawn_default_safe_zone_npcs() -> void:
+	if not spawn_default_village_npcs:
+		return
+	if not get_tree().get_nodes_in_group("NPC").is_empty():
+		return
+
+	var starter_npcs: Array[Dictionary] = [
+		{"id": "npc_0003", "x": 760.0, "home_offset": -140.0},  # Коваль Богдан
+		{"id": "npc_0001", "x": 1080.0, "home_offset": -150.0}, # Торговець Остап
+		{"id": "npc_0002", "x": 1820.0, "home_offset": 0.0}     # Вартовий Тарас (нічний патруль)
+	]
+
+	for entry: Dictionary in starter_npcs:
+		var npc: NpcBase = NpcBase.new()
+		npc.name = "NPC_" + str(entry["id"])
+		npc.npc_id = str(entry["id"])
+		npc.home_offset_x = float(entry["home_offset"])
+		npc.global_position = Vector2(float(entry["x"]), 0.0)
+		npc.z_index = 2
+		add_child(npc)
+
+## Створює стартові точки збору ресурсів (дерево, залізна жила, трава), якщо вони ще не розставлені вручну
+func _spawn_default_resource_nodes() -> void:
+	if not spawn_default_resource_nodes:
+		return
+	if not get_tree().get_nodes_in_group("ResourceNode").is_empty():
+		return
+
+	var starter_nodes: Array[Dictionary] = [
+		{"type": ResourceNode.ResourceType.TREE, "x": 2040.0},
+		{"type": ResourceNode.ResourceType.ORE,  "x": 2260.0},
+		{"type": ResourceNode.ResourceType.HERB, "x": 2440.0}
+	]
+
+	for idx: int in range(starter_nodes.size()):
+		var cfg: Dictionary = starter_nodes[idx]
+		var res_node: ResourceNode = ResourceNode.new()
+		res_node.name = "ResourceNode_" + str(idx + 1)
+		res_node.resource_type = cfg["type"] as ResourceNode.ResourceType
+		res_node.global_position = Vector2(float(cfg["x"]), 0.0)
+		res_node.z_index = 1
+		add_child(res_node)
+
+## Застосовує очікуване збереження та підключає MMO-автозбереження для активного світу
+func _apply_pending_save_load() -> void:
+	await get_tree().process_frame
+	var save_mgr: SaveManager = SaveManager.get_instance()
+	if save_mgr == null:
+		return
+	if save_mgr.pending_load_slot > 0:
+		save_mgr.consume_pending_load()
+		_update_streaming(true)
+	if player is Player:
+		save_mgr.bind_active_world(player as Player, self)
 
 func _process(_delta: float) -> void:
 	if Engine.is_editor_hint() or player == null:

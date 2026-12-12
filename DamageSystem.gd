@@ -1,35 +1,25 @@
 class_name DamageSystem
 extends RefCounted
 
-# Цей скрипт - "Бухгалтерія війни".
-# Він рахує, скільки шкоди пройде крізь броню.
+# Коефіцієнт зменшення фізичної шкоди бронею (нелінійна формула захисту)
+# Наприклад: 10 броні ≈ 37.5% зменшення, 50 броні ≈ 75% зменшення шкоди
+const ARMOR_COEFFICIENT: float = 0.06
 
-# Формула захисту (схожа на Warcraft 3 / Dota / LoL)
-# 50 броні = зменшення шкоди десь на 23%
-const ARMOR_COEFFICIENT: float = 0.06 
-
+## Розрахунок фінальної шкоди з урахуванням броні та магічного опору захисника
 static func apply_defense(data: DamageData, defender_stats: StatsComponent) -> int:
-	var final_damage = data.amount
-	
-	# 1. Якщо це фізична атака -> враховуємо Броню (Armor)
-	if data.damage_type == GameEnums.DamageType.PHYSICAL:
-		if defender_stats:
-			var armor = defender_stats.get_stat("armor")
-			
-			# Формула зменшення шкоди
-			# Якщо броня 0 -> множник 1.0 (повна шкода)
-			# Якщо броня велика -> множник менший (шкода зменшується)
-			var reduction_multiplier = 1.0 - ( (armor * ARMOR_COEFFICIENT) / (1.0 + armor * ARMOR_COEFFICIENT) )
-			
+	if data == null:
+		return 0
+
+	var final_damage: float = maxf(0.0, data.amount)
+
+	if defender_stats != null:
+		if data.damage_type == GameEnums.DamageType.PHYSICAL:
+			var armor: float = maxf(0.0, defender_stats.get_stat("armor"))
+			var reduction_multiplier: float = 1.0 - ((armor * ARMOR_COEFFICIENT) / (1.0 + armor * ARMOR_COEFFICIENT))
 			final_damage *= reduction_multiplier
-			
-			# (Для налагодження)
-			if armor > 0:
-				print("Броня ", armor, " зменшила шкоду з ", data.amount, " до ", int(final_damage))
-	
-	# 2. Тут можна додати магічні резисти (Fire Resist і т.д.)
-	# if data.damage_type == GameEnums.DamageType.FIRE:
-	#    ...
-	
-	# Шкода не може бути меншою за 1 (щоб було видно, що вдарив)
-	return max(1, int(final_damage))
+		else:
+			var magic_resist: float = clampf(defender_stats.get_stat("magic_resistance"), 0.0, 0.95)
+			final_damage *= (1.0 - magic_resist)
+
+	# Мінімальна шкода — 1, щоб гравець завжди бачив факт влучання
+	return maxi(1, int(roundf(final_damage)))

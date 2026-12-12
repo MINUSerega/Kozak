@@ -1,0 +1,19 @@
+[remap]
+
+importer="csv_translation"
+type="Translation"
+uid="uid://d3a1ipnlrv0p1"
+
+[deps]
+
+files=["res://data/source/npcs.npc.translation", "res://data/source/npcs.role.translation", "res://data/source/npcs.schedule.translation", "res://data/source/npcs.greeting.translation", "res://data/source/npcs.greeting.translation", "res://data/source/npcs.talk.translation", "res://data/source/npcs.shop.translation", "res://data/source/npcs.buy.translation", "res://data/source/npcs.sell.translation", "res://data/source/npcs.move.translation", "res://data/source/npcs.patrol.translation"]
+
+source_file="res://data/source/npcs.csv"
+dest_files=["res://data/source/npcs.npc.translation", "res://data/source/npcs.role.translation", "res://data/source/npcs.schedule.translation", "res://data/source/npcs.greeting.translation", "res://data/source/npcs.greeting.translation", "res://data/source/npcs.talk.translation", "res://data/source/npcs.shop.translation", "res://data/source/npcs.buy.translation", "res://data/source/npcs.sell.translation", "res://data/source/npcs.move.translation", "res://data/source/npcs.patrol.translation"]
+
+[params]
+
+compress=1
+delimiter=0
+unescape_keys=false
+unescape_translations=true

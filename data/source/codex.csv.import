@@ -1,0 +1,19 @@
+[remap]
+
+importer="csv_translation"
+type="Translation"
+uid="uid://buikdxnodt7pg"
+
+[deps]
+
+files=["res://data/source/codex.title.translation", "res://data/source/codex.category.translation", "res://data/source/codex.required.translation", "res://data/source/codex.bonus.translation", "res://data/source/codex.bonus.translation", "res://data/source/codex.bonus.translation"]
+
+source_file="res://data/source/codex.csv"
+dest_files=["res://data/source/codex.title.translation", "res://data/source/codex.category.translation", "res://data/source/codex.required.translation", "res://data/source/codex.bonus.translation", "res://data/source/codex.bonus.translation", "res://data/source/codex.bonus.translation"]
+
+[params]
+
+compress=1
+delimiter=0
+unescape_keys=false
+unescape_translations=true

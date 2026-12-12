@@ -5,7 +5,7 @@
 
 [resource]
 script = ExtResource("1_ag72d")
-id = "rusty_sword"
+id = "wpn_0001"
 name = "Іржавий Меч"
 type = 0
 description = "Іржавий Меч"
