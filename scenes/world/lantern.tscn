@@ -1,0 +1,57 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/world/night_light.gd" id="1_light"]
+
+[sub_resource type="CanvasItemMaterial" id="CanvasItemMaterial_unshaded"]
+light_mode = 1
+
+[sub_resource type="Gradient" id="Gradient_light"]
+colors = PackedColorArray(1, 1, 1, 1, 1, 1, 1, 0)
+
+[sub_resource type="GradientTexture2D" id="GradientTexture2D_light"]
+gradient = SubResource("Gradient_light")
+width = 256
+height = 256
+fill = 1
+fill_from = Vector2(0.5, 0.5)
+fill_to = Vector2(0.5, 0)
+
+[node name="Lantern" type="Node2D" node_paths=PackedStringArray("point_light", "glow_sprite")]
+z_index = 1
+script = ExtResource("1_light")
+point_light = NodePath("PointLight2D")
+glow_sprite = NodePath("GlowFlame")
+night_energy = 0.72
+fade_duration = 1.4
+flicker_amplitude = 0.07
+flicker_speed = 5.5
+
+[node name="Visuals" type="Node2D" parent="."]
+
+[node name="Post" type="Polygon2D" parent="Visuals"]
+color = Color(0.24, 0.17, 0.12, 1)
+polygon = PackedVector2Array(-9, 0, -6, -196, 6, -196, 6, -186, 42, -186, 42, -178, 6, -178, 9, 0)
+
+[node name="Brace" type="Polygon2D" parent="Visuals"]
+color = Color(0.2, 0.14, 0.1, 1)
+polygon = PackedVector2Array(5, -152, 24, -178, 30, -178, 5, -142)
+
+[node name="LanternBody" type="Polygon2D" parent="Visuals"]
+color = Color(0.14, 0.13, 0.14, 1)
+polygon = PackedVector2Array(30, -178, 34, -178, 34, -170, 44, -166, 41, -142, 23, -142, 20, -166, 30, -170)
+
+[node name="LanternCap" type="Polygon2D" parent="Visuals"]
+color = Color(0.1, 0.09, 0.1, 1)
+polygon = PackedVector2Array(17, -165, 32, -176, 47, -165)
+
+[node name="GlowFlame" type="Polygon2D" parent="."]
+material = SubResource("CanvasItemMaterial_unshaded")
+color = Color(1, 0.85, 0.46, 1)
+polygon = PackedVector2Array(25, -163, 39, -163, 37, -146, 27, -146)
+
+[node name="PointLight2D" type="PointLight2D" parent="."]
+position = Vector2(32, -155)
+color = Color(1, 0.72, 0.36, 1)
+energy = 0.72
+texture = SubResource("GradientTexture2D_light")
+texture_scale = 2.1

@@ -144,6 +144,13 @@ func _ensure_structure() -> void:
 	if _visual_root == null:
 		_visual_root = _build_placeholder_visual()
 		add_child(_visual_root)
+	else:
+		# Якщо в шаблоні .tscn лишився лише редакторний маркер без фінального арту — підставляємо силует за роллю NPC
+		var editor_marker: Node = _visual_root.get_node_or_null("EditorPlaceholder")
+		if _visual_root.get_child_count() == 0 or (_visual_root.get_child_count() == 1 and editor_marker != null):
+			if editor_marker != null:
+				editor_marker.queue_free()
+			_populate_placeholder_visual(_visual_root)
 
 	# Ім'я та роль над головою NPC
 	_name_label = get_node_or_null("NameLabel") as Label
@@ -198,31 +205,36 @@ func _ensure_structure() -> void:
 
 	# Смолоскип / ліхтар для нічного патрульного NPC
 	if schedule_mode == ScheduleMode.PATROL_AT_NIGHT:
-		_night_torch_light = PointLight2D.new()
-		_night_torch_light.name = "NightTorchLight"
-		_night_torch_light.position = Vector2(0.0, -110.0)
-		_night_torch_light.color = Color(1.0, 0.78, 0.42)
-		_night_torch_light.energy = 1.1
-		_night_torch_light.texture_scale = 2.6
-		var grad: Gradient = Gradient.new()
-		grad.set_color(0, Color(1.0, 1.0, 1.0, 1.0))
-		grad.set_color(1, Color(1.0, 1.0, 1.0, 0.0))
-		var grad_tex: GradientTexture2D = GradientTexture2D.new()
-		grad_tex.gradient = grad
-		grad_tex.fill = GradientTexture2D.FILL_RADIAL
-		grad_tex.fill_from = Vector2(0.5, 0.5)
-		grad_tex.fill_to = Vector2(0.5, 0.0)
-		grad_tex.width = 256
-		grad_tex.height = 256
-		_night_torch_light.texture = grad_tex
-		_night_torch_light.enabled = false
-		add_child(_night_torch_light)
+		_night_torch_light = get_node_or_null("NightTorchLight") as PointLight2D
+		if _night_torch_light == null:
+			_night_torch_light = PointLight2D.new()
+			_night_torch_light.name = "NightTorchLight"
+			_night_torch_light.position = Vector2(0.0, -110.0)
+			_night_torch_light.color = Color(1.0, 0.78, 0.42)
+			_night_torch_light.energy = 1.1
+			_night_torch_light.texture_scale = 2.6
+			var grad: Gradient = Gradient.new()
+			grad.set_color(0, Color(1.0, 1.0, 1.0, 1.0))
+			grad.set_color(1, Color(1.0, 1.0, 1.0, 0.0))
+			var grad_tex: GradientTexture2D = GradientTexture2D.new()
+			grad_tex.gradient = grad
+			grad_tex.fill = GradientTexture2D.FILL_RADIAL
+			grad_tex.fill_from = Vector2(0.5, 0.5)
+			grad_tex.fill_to = Vector2(0.5, 0.0)
+			grad_tex.width = 256
+			grad_tex.height = 256
+			_night_torch_light.texture = grad_tex
+			_night_torch_light.enabled = false
+			add_child(_night_torch_light)
 
 ## Стилізований силует-прототип NPC (використовується, поки в редакторі не призначено власний Skeleton2D/Sprite2D)
 func _build_placeholder_visual() -> Node2D:
 	var root: Node2D = Node2D.new()
 	root.name = "Visuals"
+	_populate_placeholder_visual(root)
+	return root
 
+func _populate_placeholder_visual(root: Node2D) -> void:
 	var cloak_color: Color = Color(0.22, 0.45, 0.68)
 	if role_title == "Вартовий":
 		cloak_color = Color(0.62, 0.18, 0.18)
@@ -268,8 +280,6 @@ func _build_placeholder_visual() -> Node2D:
 	])
 	hat.color = Color(0.16, 0.15, 0.17)
 	root.add_child(hat)
-
-	return root
 
 func _bind_managers() -> void:
 	var tm: TimeManager = TimeManager.get_instance()

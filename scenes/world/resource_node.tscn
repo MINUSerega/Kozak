@@ -1,0 +1,45 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/world/resource_node.gd" id="1_res"]
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_gather"]
+radius = 125.0
+
+[node name="ResourceNode" type="Area2D"]
+z_index = 1
+collision_layer = 0
+collision_mask = 2
+script = ExtResource("1_res")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+position = Vector2(0, -55)
+shape = SubResource("CircleShape2D_gather")
+
+[node name="Visuals" type="Node2D" parent="."]
+
+[node name="EditorPlaceholder" type="Polygon2D" parent="Visuals"]
+color = Color(0.24, 0.56, 0.3, 0.85)
+polygon = PackedVector2Array(-26, 0, -48, -82, 0, -148, 48, -82, 26, 0)
+
+[node name="PromptLabel" type="Label" parent="."]
+visible = false
+offset_left = -110.0
+offset_top = -170.0
+offset_right = 110.0
+offset_bottom = -142.0
+theme_override_colors/font_color = Color(0.65, 1, 0.72, 1)
+theme_override_colors/font_outline_color = Color(0.04, 0.04, 0.04, 1)
+theme_override_constants/outline_size = 4
+theme_override_font_sizes/font_size = 15
+text = "[E] Зібрати"
+horizontal_alignment = 1
+
+[node name="GatherProgress" type="ProgressBar" parent="."]
+visible = false
+offset_left = -46.0
+offset_top = -140.0
+offset_right = 46.0
+offset_bottom = -126.0
+max_value = 3.0
+value = 3.0
+show_percentage = false

@@ -87,6 +87,13 @@ func _ensure_structure() -> void:
 	if _visual_root == null:
 		_visual_root = _build_placeholder_visual()
 		add_child(_visual_root)
+	else:
+		# Якщо в шаблоні .tscn лишився лише редакторний маркер — підставляємо силует за типом ресурсу (дерево/руда/трава)
+		var editor_marker: Node = _visual_root.get_node_or_null("EditorPlaceholder")
+		if _visual_root.get_child_count() == 0 or (_visual_root.get_child_count() == 1 and editor_marker != null):
+			if editor_marker != null:
+				editor_marker.queue_free()
+			_populate_placeholder_visual(_visual_root)
 
 	_prompt_label = get_node_or_null("PromptLabel") as Label
 	if _prompt_label == null:
@@ -100,24 +107,33 @@ func _ensure_structure() -> void:
 		_prompt_label.add_theme_color_override("font_outline_color", Color(0.04, 0.04, 0.04))
 		_prompt_label.add_theme_constant_override("outline_size", 4)
 		add_child(_prompt_label)
+	else:
+		_prompt_label.position.y = -210.0 if resource_type == ResourceType.TREE else -125.0
 	_prompt_label.text = _get_action_prompt()
 	_prompt_label.hide()
 
-	_progress_bar = ProgressBar.new()
-	_progress_bar.name = "GatherProgress"
-	_progress_bar.position = Vector2(-46.0, -176.0 if resource_type == ResourceType.TREE else -92.0)
-	_progress_bar.custom_minimum_size = Vector2(92.0, 12.0)
-	_progress_bar.show_percentage = false
+	_progress_bar = get_node_or_null("GatherProgress") as ProgressBar
+	if _progress_bar == null:
+		_progress_bar = ProgressBar.new()
+		_progress_bar.name = "GatherProgress"
+		_progress_bar.position = Vector2(-46.0, -176.0 if resource_type == ResourceType.TREE else -92.0)
+		_progress_bar.custom_minimum_size = Vector2(92.0, 12.0)
+		_progress_bar.show_percentage = false
+		add_child(_progress_bar)
+	else:
+		_progress_bar.position.y = -176.0 if resource_type == ResourceType.TREE else -92.0
 	_progress_bar.max_value = float(hits_required)
 	_progress_bar.value = float(_hits_left)
 	_progress_bar.hide()
-	add_child(_progress_bar)
 
 ## Стилізований прототип дерева / рудної жили / трави (поки в редакторі не призначено власний спрайт)
 func _build_placeholder_visual() -> Node2D:
 	var root: Node2D = Node2D.new()
 	root.name = "Visuals"
+	_populate_placeholder_visual(root)
+	return root
 
+func _populate_placeholder_visual(root: Node2D) -> void:
 	match resource_type:
 		ResourceType.TREE:
 			var trunk: Polygon2D = Polygon2D.new()
@@ -163,8 +179,6 @@ func _build_placeholder_visual() -> Node2D:
 			])
 			blossom.color = Color(0.95, 0.85, 0.25)
 			root.add_child(blossom)
-
-	return root
 
 func _bind_settings() -> void:
 	var settings: GameSettings = GameSettings.get_instance()
