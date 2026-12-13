@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+  <defs>
+    <radialGradient id="sl2_bg" cx="50%" cy="45%" r="68%">
+      <stop offset="0%" stop-color="#22242A" stop-opacity="0.92"/>
+      <stop offset="100%" stop-color="#15161A" stop-opacity="0.96"/>
+    </radialGradient>
+  </defs>
+  <rect x="7" y="7" width="114" height="114" fill="url(#sl2_bg)"/>
+  <rect x="7" y="7" width="114" height="114" fill="none" stroke="#D2B681" stroke-opacity="0.72" stroke-width="1.4"/>
+  <rect x="11" y="11" width="106" height="106" fill="none" stroke="#D2B681" stroke-opacity="0.2" stroke-width="0.8"/>
+
+  <!-- Геометричні кутові квадрати (єдиний стиль із рамками вікон) -->
+  <rect x="3" y="3" width="8" height="8" fill="none" stroke="#E4D6BB" stroke-width="1.3"/>
+  <rect x="117" y="3" width="8" height="8" fill="none" stroke="#E4D6BB" stroke-width="1.3"/>
+  <rect x="3" y="117" width="8" height="8" fill="none" stroke="#E4D6BB" stroke-width="1.3"/>
+  <rect x="117" y="117" width="8" height="8" fill="none" stroke="#E4D6BB" stroke-width="1.3"/>
+</svg>

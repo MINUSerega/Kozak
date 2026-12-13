@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 28 28">
+  <defs>
+    <radialGradient id="sgh_glow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#FFF7D1" stop-opacity="0.55"/>
+      <stop offset="100%" stop-color="#F2C866" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="sgh_metal" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#FFF9DC"/>
+      <stop offset="50%" stop-color="#F1C96A"/>
+      <stop offset="100%" stop-color="#9A7029"/>
+    </linearGradient>
+  </defs>
+  <circle cx="14" cy="14" r="14" fill="url(#sgh_glow)"/>
+  <polygon points="14,2 26,14 14,26 2,14" fill="url(#sgh_metal)" stroke="#FFF2BE" stroke-width="1.3"/>
+  <polygon points="14,6 22,14 14,22 6,14" fill="#2A1F10" stroke="#FFF4C8" stroke-width="1.2"/>
+  <polygon points="14,9.5 18.5,14 14,18.5 9.5,14" fill="#FFF9DE"/>
+</svg>

@@ -56,13 +56,14 @@ func _build_layout() -> void:
 	offset_top = -300.0
 	offset_bottom = 300.0
 
-	var panel_style: StyleBoxFlat = StyleBoxFlat.new()
-	panel_style.bg_color = Color(0.08, 0.08, 0.09, 0.93)
-	panel_style.border_color = Color(0.76, 0.60, 0.28, 0.95)
-	panel_style.set_border_width_all(2)
-	panel_style.set_corner_radius_all(8)
-	panel_style.set_content_margin_all(14)
-	add_theme_stylebox_override("panel", panel_style)
+	if String(ProjectSettings.get_setting("gui/theme/custom", "")).is_empty():
+		var panel_style: StyleBoxFlat = StyleBoxFlat.new()
+		panel_style.bg_color = Color(0.08, 0.08, 0.09, 0.93)
+		panel_style.border_color = Color(0.76, 0.60, 0.28, 0.95)
+		panel_style.set_border_width_all(2)
+		panel_style.set_corner_radius_all(8)
+		panel_style.set_content_margin_all(14)
+		add_theme_stylebox_override("panel", panel_style)
 
 	var scroll: ScrollContainer = ScrollContainer.new()
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED

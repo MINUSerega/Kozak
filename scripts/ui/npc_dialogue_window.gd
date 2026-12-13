@@ -44,13 +44,14 @@ func _build_ui() -> void:
 	panel.custom_minimum_size = Vector2(740.0, 250.0)
 	panel.mouse_filter = Control.MOUSE_FILTER_STOP
 
-	var style: StyleBoxFlat = StyleBoxFlat.new()
-	style.bg_color = Color(0.08, 0.09, 0.11, 0.95)
-	style.border_color = Color(0.82, 0.65, 0.28, 0.95)
-	style.set_border_width_all(2)
-	style.set_corner_radius_all(10)
-	style.set_content_margin_all(18)
-	panel.add_theme_stylebox_override("panel", style)
+	if String(ProjectSettings.get_setting("gui/theme/custom", "")).is_empty():
+		var style: StyleBoxFlat = StyleBoxFlat.new()
+		style.bg_color = Color(0.08, 0.09, 0.11, 0.95)
+		style.border_color = Color(0.82, 0.65, 0.28, 0.95)
+		style.set_border_width_all(2)
+		style.set_corner_radius_all(10)
+		style.set_content_margin_all(18)
+		panel.add_theme_stylebox_override("panel", style)
 	center_box.add_child(panel)
 
 	var vbox: VBoxContainer = VBoxContainer.new()
@@ -64,14 +65,8 @@ func _build_ui() -> void:
 	_name_label = Label.new()
 	_name_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_name_label.add_theme_font_size_override("font_size", 20)
-	_name_label.add_theme_color_override("font_color", Color(0.96, 0.82, 0.38))
+	_name_label.add_theme_color_override("font_color", Color(0.894, 0.839, 0.733))
 	header.add_child(_name_label)
-
-	var close_x: Button = Button.new()
-	close_x.text = "X"
-	close_x.custom_minimum_size = Vector2(38.0, 38.0)
-	close_x.pressed.connect(close_dialogue)
-	header.add_child(close_x)
 
 	vbox.add_child(HSeparator.new())
 

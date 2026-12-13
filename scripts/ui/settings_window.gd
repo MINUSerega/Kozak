@@ -59,72 +59,84 @@ func close_settings() -> void:
 	closed.emit()
 
 func _build_ui() -> void:
-	# Напівпрозорий фон-перехоплювач кліків на весь екран
+	# Спокійний матовий графітовий фон на весь екран (без тісної рамки-коробки)
 	var backdrop: ColorRect = ColorRect.new()
 	backdrop.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	backdrop.color = Color(0.0, 0.0, 0.0, 0.68)
+	backdrop.color = Color(0.102, 0.106, 0.122, 0.97)
 	backdrop.mouse_filter = Control.MOUSE_FILTER_STOP
 	add_child(backdrop)
 
-	# Контейнер центрування — гарантує точний центр на будь-якому моніторі, смартфоні й iPad
-	var center_box: CenterContainer = CenterContainer.new()
-	center_box.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	center_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(center_box)
+	# Зовнішні відступи по периметру екрана
+	var outer_margin: MarginContainer = MarginContainer.new()
+	outer_margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	outer_margin.add_theme_constant_override("margin_left", 36)
+	outer_margin.add_theme_constant_override("margin_right", 36)
+	outer_margin.add_theme_constant_override("margin_top", 40)
+	outer_margin.add_theme_constant_override("margin_bottom", 36)
+	outer_margin.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(outer_margin)
 
-	# Центральна адаптивна панель налаштувань
-	var panel: PanelContainer = PanelContainer.new()
-	panel.custom_minimum_size = Vector2(780.0, 620.0)
-	panel.mouse_filter = Control.MOUSE_FILTER_STOP
+	# Адаптивна центральна колонка: заповнює всю висоту й комфортно центрується на 16:9, Ultrawide та iPad
+	var columns_hbox: HBoxContainer = HBoxContainer.new()
+	columns_hbox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	columns_hbox.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	outer_margin.add_child(columns_hbox)
 
-	var style: StyleBoxFlat = StyleBoxFlat.new()
-	style.bg_color = Color(0.08, 0.09, 0.11, 0.96)
-	style.border_color = Color(0.80, 0.63, 0.28, 0.95)
-	style.set_border_width_all(2)
-	style.set_corner_radius_all(10)
-	style.set_content_margin_all(16)
-	panel.add_theme_stylebox_override("panel", style)
-	center_box.add_child(panel)
+	var left_pad: Control = Control.new()
+	left_pad.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	left_pad.size_flags_stretch_ratio = 0.16
+	columns_hbox.add_child(left_pad)
 
 	var root_vbox: VBoxContainer = VBoxContainer.new()
-	root_vbox.add_theme_constant_override("separation", 12)
-	panel.add_child(root_vbox)
+	root_vbox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	root_vbox.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	root_vbox.size_flags_stretch_ratio = 0.68
+	root_vbox.add_theme_constant_override("separation", 18)
+	columns_hbox.add_child(root_vbox)
 
-	# Заголовок
+	var right_pad: Control = Control.new()
+	right_pad.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	right_pad.size_flags_stretch_ratio = 0.16
+	columns_hbox.add_child(right_pad)
+
+	# Заголовок на весь екран
 	var header: HBoxContainer = HBoxContainer.new()
+	header.add_theme_constant_override("separation", 12)
 	root_vbox.add_child(header)
 
 	var title: Label = Label.new()
-	title.text = "НАЛАШТУВАННЯ ГРИ"
+	title.text = "НАЛАШТУВАННЯ"
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	title.add_theme_font_size_override("font_size", 22)
-	title.add_theme_color_override("font_color", Color(0.95, 0.80, 0.35))
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title.add_theme_font_size_override("font_size", 28)
+	title.add_theme_color_override("font_color", Color(0.894, 0.839, 0.733))
 	header.add_child(title)
 
-	var close_x: Button = Button.new()
-	close_x.text = "X"
-	close_x.custom_minimum_size = Vector2(40.0, 40.0)
-	close_x.pressed.connect(close_settings)
-	header.add_child(close_x)
-
-	# Вкладки налаштувань
+	# Вкладки налаштувань (центровані, чистий стиль із підкресленням)
 	var tabs: TabContainer = TabContainer.new()
 	tabs.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	tabs.tab_alignment = TabBar.ALIGNMENT_CENTER
 	root_vbox.add_child(tabs)
 
 	tabs.add_child(_build_graphics_tab())
 	tabs.add_child(_build_audio_tab())
 	tabs.add_child(_build_ui_tab())
 	tabs.add_child(_build_controls_tab())
+	tabs.set_tab_title(0, "ГРАФІКА")
+	tabs.set_tab_title(1, "ЗВУК")
+	tabs.set_tab_title(2, "ІНТЕРФЕЙС")
+	tabs.set_tab_title(3, "КЕРУВАННЯ ТА ГЕЙМПАД")
+
+	root_vbox.add_child(HSeparator.new())
 
 	# Нижня панель кнопок
 	var footer: HBoxContainer = HBoxContainer.new()
-	footer.add_theme_constant_override("separation", 12)
+	footer.add_theme_constant_override("separation", 16)
 	root_vbox.add_child(footer)
 
 	var btn_reset: Button = Button.new()
 	btn_reset.text = "Скинути за замовчуванням"
-	btn_reset.custom_minimum_size = Vector2(220.0, 44.0)
+	btn_reset.custom_minimum_size = Vector2(260.0, 48.0)
 	btn_reset.pressed.connect(_on_reset_pressed)
 	footer.add_child(btn_reset)
 
@@ -134,7 +146,7 @@ func _build_ui() -> void:
 
 	var btn_close: Button = Button.new()
 	btn_close.text = "Зберегти і закрити"
-	btn_close.custom_minimum_size = Vector2(200.0, 44.0)
+	btn_close.custom_minimum_size = Vector2(240.0, 48.0)
 	btn_close.pressed.connect(close_settings)
 	footer.add_child(btn_close)
 
@@ -145,15 +157,15 @@ func _create_tab_scroll(tab_title: String) -> VBoxContainer:
 
 	var margin: MarginContainer = MarginContainer.new()
 	margin.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	margin.add_theme_constant_override("margin_left", 14)
-	margin.add_theme_constant_override("margin_right", 14)
-	margin.add_theme_constant_override("margin_top", 12)
-	margin.add_theme_constant_override("margin_bottom", 12)
+	margin.add_theme_constant_override("margin_left", 16)
+	margin.add_theme_constant_override("margin_right", 20)
+	margin.add_theme_constant_override("margin_top", 20)
+	margin.add_theme_constant_override("margin_bottom", 20)
 	scroll.add_child(margin)
 
 	var vbox: VBoxContainer = VBoxContainer.new()
 	vbox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	vbox.add_theme_constant_override("separation", 12)
+	vbox.add_theme_constant_override("separation", 14)
 	margin.add_child(vbox)
 	return vbox
 
@@ -230,7 +242,7 @@ func _build_ui_tab() -> Control:
 	var hint: Label = Label.new()
 	hint.text = "Гаряча клавіша сховати/показати весь інтерфейс: F9 (або Alt+H / L3 на геймпаді)"
 	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	hint.add_theme_color_override("font_color", Color(0.95, 0.84, 0.45))
+	hint.add_theme_color_override("font_color", Color(0.824, 0.714, 0.506))
 	vbox.add_child(hint)
 
 	var ui_items: Array[Dictionary] = [
@@ -257,12 +269,12 @@ func _build_ui_tab() -> Control:
 	return scroll_root
 
 func _build_controls_tab() -> Control:
-	var vbox: VBoxContainer = _create_tab_scroll("Керування / Геймпад")
+	var vbox: VBoxContainer = _create_tab_scroll("ControlsTab")
 	var scroll_root: Control = vbox.get_parent().get_parent() as Control
 
 	_lbl_gamepad_status = Label.new()
 	_lbl_gamepad_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_lbl_gamepad_status.add_theme_color_override("font_color", Color(0.55, 0.92, 0.65))
+	_lbl_gamepad_status.add_theme_color_override("font_color", Color(0.65, 0.82, 0.68))
 	vbox.add_child(_lbl_gamepad_status)
 
 	_chk_gamepad = _add_check_row(vbox, "Увімкнути керування геймпадом (Xbox / PlayStation / Bluetooth)")
@@ -280,7 +292,7 @@ func _build_controls_tab() -> Control:
 
 	var legend: Label = Label.new()
 	legend.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	legend.add_theme_color_override("font_color", Color(0.86, 0.86, 0.88))
+	legend.add_theme_color_override("font_color", Color(0.69, 0.675, 0.645))
 	legend.text = (
 		"Схема керування (ПК  |  Геймпад):\n"
 		+ "• Рух:  A / D або Стрілки  |  Лівий стік / D-Pad\n"
@@ -299,18 +311,19 @@ func _build_controls_tab() -> Control:
 func _add_check_row(parent: VBoxContainer, caption: String) -> CheckButton:
 	var chk: CheckButton = CheckButton.new()
 	chk.text = caption
-	chk.custom_minimum_size = Vector2(0.0, 38.0)
+	chk.custom_minimum_size = Vector2(0.0, 44.0)
 	parent.add_child(chk)
 	return chk
 
 func _add_slider_row(parent: VBoxContainer, caption: String, min_v: float, max_v: float, step_v: float) -> Dictionary:
 	var row: HBoxContainer = HBoxContainer.new()
-	row.add_theme_constant_override("separation", 12)
+	row.add_theme_constant_override("separation", 18)
+	row.custom_minimum_size = Vector2(0.0, 44.0)
 	parent.add_child(row)
 
 	var title_lbl: Label = Label.new()
 	title_lbl.text = caption
-	title_lbl.custom_minimum_size = Vector2(210.0, 0.0)
+	title_lbl.custom_minimum_size = Vector2(260.0, 0.0)
 	row.add_child(title_lbl)
 
 	var slider: HSlider = HSlider.new()
@@ -318,12 +331,14 @@ func _add_slider_row(parent: VBoxContainer, caption: String, min_v: float, max_v
 	slider.max_value = max_v
 	slider.step = step_v
 	slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	slider.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	slider.custom_minimum_size = Vector2(0.0, 32.0)
 	row.add_child(slider)
 
 	var value_lbl: Label = Label.new()
-	value_lbl.custom_minimum_size = Vector2(64.0, 0.0)
+	value_lbl.custom_minimum_size = Vector2(68.0, 0.0)
 	value_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	value_lbl.add_theme_color_override("font_color", Color(0.894, 0.839, 0.733))
 	row.add_child(value_lbl)
 
 	return {"slider": slider, "label": value_lbl}

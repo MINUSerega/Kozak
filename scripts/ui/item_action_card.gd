@@ -35,13 +35,14 @@ func _build_layout() -> void:
 	offset_top = -220.0
 	offset_bottom = 220.0
 
-	var panel_style: StyleBoxFlat = StyleBoxFlat.new()
-	panel_style.bg_color = Color(0.09, 0.08, 0.08, 0.94)
-	panel_style.border_color = Color(0.76, 0.60, 0.28, 0.95)
-	panel_style.set_border_width_all(2)
-	panel_style.set_corner_radius_all(8)
-	panel_style.set_content_margin_all(14)
-	add_theme_stylebox_override("panel", panel_style)
+	if String(ProjectSettings.get_setting("gui/theme/custom", "")).is_empty():
+		var panel_style: StyleBoxFlat = StyleBoxFlat.new()
+		panel_style.bg_color = Color(0.09, 0.08, 0.08, 0.94)
+		panel_style.border_color = Color(0.76, 0.60, 0.28, 0.95)
+		panel_style.set_border_width_all(2)
+		panel_style.set_corner_radius_all(8)
+		panel_style.set_content_margin_all(14)
+		add_theme_stylebox_override("panel", panel_style)
 
 	var vbox: VBoxContainer = VBoxContainer.new()
 	vbox.add_theme_constant_override("separation", 10)
@@ -73,8 +74,23 @@ func _build_layout() -> void:
 	title_box.add_child(_meta_label)
 
 	var close_btn: Button = Button.new()
-	close_btn.text = "X"
+	close_btn.text = "×"
 	close_btn.custom_minimum_size = Vector2(36.0, 36.0)
+	close_btn.add_theme_font_size_override("font_size", 22)
+	close_btn.add_theme_color_override("font_color", Color(0.894, 0.839, 0.733))
+	close_btn.add_theme_color_override("font_hover_color", Color(1.0, 0.97, 0.88))
+	var close_normal: StyleBoxFlat = StyleBoxFlat.new()
+	close_normal.bg_color = Color(0.14, 0.14, 0.17, 0.9)
+	close_normal.border_color = Color(0.824, 0.714, 0.506, 0.65)
+	close_normal.set_border_width_all(1)
+	var close_hover: StyleBoxFlat = StyleBoxFlat.new()
+	close_hover.bg_color = Color(0.28, 0.22, 0.14, 0.95)
+	close_hover.border_color = Color(0.894, 0.839, 0.733, 1.0)
+	close_hover.set_border_width_all(1)
+	close_btn.add_theme_stylebox_override("normal", close_normal)
+	close_btn.add_theme_stylebox_override("hover", close_hover)
+	close_btn.add_theme_stylebox_override("pressed", close_normal)
+	close_btn.add_theme_stylebox_override("focus", close_hover)
 	close_btn.pressed.connect(_on_close_pressed)
 	header.add_child(close_btn)
 
