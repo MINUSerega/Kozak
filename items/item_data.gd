@@ -37,3 +37,59 @@ var quantity: int = 1
 
 @export_group("Stats")
 @export var stats_bonus: AttributeData           # Якщо це меч/броня
+
+## Колір рамки слота відповідно до рідкісності предмета (із зафіксованої палітри UIPalette)
+static func get_rarity_border_color(item_rarity: Rarity) -> Color:
+	match item_rarity:
+		Rarity.UNCOMMON:
+			return Color(UIPalette.RARITY_UNCOMMON_BORDER, 0.96)
+		Rarity.RARE:
+			return Color(UIPalette.RARITY_RARE_BORDER, 0.96)
+		Rarity.EPIC:
+			return Color(UIPalette.RARITY_EPIC_BORDER, 0.98)
+		Rarity.LEGENDARY:
+			return Color(UIPalette.RARITY_LEGENDARY_BORDER, 1.0)
+		_:
+			return Color(UIPalette.RARITY_COMMON_BORDER, 0.78)
+
+## Колір м'якої підкладки всередині слота для візуальної градації якості
+static func get_rarity_bg_color(item_rarity: Rarity) -> Color:
+	match item_rarity:
+		Rarity.UNCOMMON:
+			return Color(UIPalette.RARITY_UNCOMMON_BG, 0.56)
+		Rarity.RARE:
+			return Color(UIPalette.RARITY_RARE_BG, 0.58)
+		Rarity.EPIC:
+			return Color(UIPalette.RARITY_EPIC_BG, 0.60)
+		Rarity.LEGENDARY:
+			return Color(UIPalette.RARITY_LEGENDARY_BG, 0.64)
+		_:
+			return Color(UIPalette.RARITY_COMMON_BG, 0.44)
+
+## Колір тексту назви предмета відповідно до рідкісності
+static func get_rarity_text_color(item_rarity: Rarity) -> Color:
+	match item_rarity:
+		Rarity.UNCOMMON:
+			return UIPalette.RARITY_UNCOMMON_TEXT
+		Rarity.RARE:
+			return UIPalette.RARITY_RARE_TEXT
+		Rarity.EPIC:
+			return UIPalette.RARITY_EPIC_TEXT
+		Rarity.LEGENDARY:
+			return UIPalette.RARITY_LEGENDARY_TEXT
+		_:
+			return UIPalette.RARITY_COMMON_TEXT
+
+## Назва тиру рідкісності українською
+static func get_rarity_label_uk(item_rarity: Rarity) -> String:
+	match item_rarity:
+		Rarity.UNCOMMON:
+			return "Незвичайне"
+		Rarity.RARE:
+			return "Рідкісне"
+		Rarity.EPIC:
+			return "Епічне"
+		Rarity.LEGENDARY:
+			return "Легендарне"
+		_:
+			return "Звичайне"

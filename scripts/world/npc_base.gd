@@ -15,7 +15,8 @@ enum NpcState {
 	STROLL,
 	GOING_HOME,
 	SLEEPING,
-	RETURNING_TO_POST
+	RETURNING_TO_POST,
+	PURSUING_ENEMY
 }
 
 @export_category("Ідентифікація NPC")
@@ -27,6 +28,16 @@ enum NpcState {
 @export var home_offset_x: float = -160.0
 ## Радіус зони взаємодії з гравцем
 @export var interaction_radius: float = 140.0
+
+@export_category("Охорона периметра (для Вартових)")
+## Периметр навколо поста, у межах якого вартовий виходить назустріч ворогу
+@export var guard_detect_radius: float = 340.0
+## Максимальна відстань від поста, далі якої вартовий негайно припиняє переслідування й повертається
+@export var guard_leash_distance: float = 420.0
+## Дистанція миттєвого смертельного удару вартового по мобу
+@export var guard_attack_range: float = 86.0
+## Множник швидкості бігу вартового під час перехоплення ворога
+@export var guard_chase_speed_mult: float = 1.9
 
 # Дані, завантажені з NpcDB
 var display_name: String = "Селянин"
@@ -57,6 +68,11 @@ var _name_label: Label = null
 var _prompt_label: Label = null
 var _interaction_area: Area2D = null
 var _night_torch_light: PointLight2D = null
+var _guard_lantern_flame: Polygon2D = null
+var _guard_target: Enemy = null
+var _guard_scan_timer: float = 0.0
+var _guard_attack_cooldown: float = 0.0
+var _torch_flicker_seed: float = 0.0
 
 func _ready() -> void:
 	add_to_group("NPC")
@@ -203,27 +219,38 @@ func _ensure_structure() -> void:
 	if not _interaction_area.body_exited.is_connected(_on_body_exited):
 		_interaction_area.body_exited.connect(_on_body_exited)
 
-	# Смолоскип / ліхтар для нічного патрульного NPC
+	# Смолоскип / ліхтар для нічного патрульного NPC (режим MIX — ніколи не пересвічує при зближенні з іншими ліхтарями)
 	if schedule_mode == ScheduleMode.PATROL_AT_NIGHT:
+		_torch_flicker_seed = randf() * 100.0
 		_night_torch_light = get_node_or_null("NightTorchLight") as PointLight2D
 		if _night_torch_light == null:
 			_night_torch_light = PointLight2D.new()
 			_night_torch_light.name = "NightTorchLight"
-			_night_torch_light.position = Vector2(0.0, -110.0)
-			_night_torch_light.color = Color(1.0, 0.78, 0.42)
-			_night_torch_light.energy = 1.1
-			_night_torch_light.texture_scale = 2.6
-			var grad: Gradient = Gradient.new()
-			grad.set_color(0, Color(1.0, 1.0, 1.0, 1.0))
-			grad.set_color(1, Color(1.0, 1.0, 1.0, 0.0))
-			var grad_tex: GradientTexture2D = GradientTexture2D.new()
-			grad_tex.gradient = grad
-			grad_tex.fill = GradientTexture2D.FILL_RADIAL
-			grad_tex.fill_from = Vector2(0.5, 0.5)
-			grad_tex.fill_to = Vector2(0.5, 0.0)
-			grad_tex.width = 256
-			grad_tex.height = 256
-			_night_torch_light.texture = grad_tex
+			_night_torch_light.position = Vector2(28.0, -96.0)
+			_night_torch_light.color = Color(1.0, 0.80, 0.48, 0.84)
+			_night_torch_light.energy = 1.0
+			_night_torch_light.blend_mode = Light2D.BLEND_MODE_MIX
+			_night_torch_light.range_layer_min = 0
+			_night_torch_light.range_layer_max = 0
+			_night_torch_light.range_z_min = -35
+			_night_torch_light.range_z_max = 15
+			_night_torch_light.texture_scale = 2.25
+			const SOFT_TORCH_PATH: String = "res://scenes/world/textures/light_torch_soft.svg"
+			if ResourceLoader.exists(SOFT_TORCH_PATH):
+				_night_torch_light.texture = load(SOFT_TORCH_PATH) as Texture2D
+			else:
+				var grad: Gradient = Gradient.new()
+				grad.set_color(0, Color(1.0, 1.0, 1.0, 0.95))
+				grad.add_point(0.35, Color(1.0, 1.0, 1.0, 0.35))
+				grad.set_color(2, Color(1.0, 1.0, 1.0, 0.0))
+				var grad_tex: GradientTexture2D = GradientTexture2D.new()
+				grad_tex.gradient = grad
+				grad_tex.fill = GradientTexture2D.FILL_RADIAL
+				grad_tex.fill_from = Vector2(0.5, 0.5)
+				grad_tex.fill_to = Vector2(0.5, 0.0)
+				grad_tex.width = 256
+				grad_tex.height = 256
+				_night_torch_light.texture = grad_tex
 			_night_torch_light.enabled = false
 			add_child(_night_torch_light)
 
@@ -281,6 +308,33 @@ func _populate_placeholder_visual(root: Node2D) -> void:
 	hat.color = Color(0.16, 0.15, 0.17)
 	root.add_child(hat)
 
+	# Ручний ліхтар вартового (візуальний корпус + тепле полум'я вночі)
+	if is_guard():
+		var lantern_pole: Polygon2D = Polygon2D.new()
+		lantern_pole.polygon = PackedVector2Array([
+			Vector2(20, -112), Vector2(24, -112), Vector2(24, -76), Vector2(20, -76)
+		])
+		lantern_pole.color = Color(0.28, 0.20, 0.13)
+		root.add_child(lantern_pole)
+
+		var lantern_frame: Polygon2D = Polygon2D.new()
+		lantern_frame.polygon = PackedVector2Array([
+			Vector2(18, -108), Vector2(36, -108), Vector2(34, -88), Vector2(20, -88)
+		])
+		lantern_frame.color = Color(0.12, 0.11, 0.13)
+		root.add_child(lantern_frame)
+
+		_guard_lantern_flame = Polygon2D.new()
+		_guard_lantern_flame.polygon = PackedVector2Array([
+			Vector2(21, -105), Vector2(33, -105), Vector2(31, -91), Vector2(23, -91)
+		])
+		_guard_lantern_flame.color = Color(1.0, 0.86, 0.44)
+		var unshaded_mat: CanvasItemMaterial = CanvasItemMaterial.new()
+		unshaded_mat.light_mode = CanvasItemMaterial.LIGHT_MODE_UNSHADED
+		_guard_lantern_flame.material = unshaded_mat
+		_guard_lantern_flame.visible = false
+		root.add_child(_guard_lantern_flame)
+
 func _bind_managers() -> void:
 	var tm: TimeManager = TimeManager.get_instance()
 	if tm != null:
@@ -304,7 +358,23 @@ func _physics_process(delta: float) -> void:
 	else:
 		velocity.y = 0.0
 
-	if is_in_dialogue:
+	if _guard_attack_cooldown > 0.0:
+		_guard_attack_cooldown -= delta
+
+	# Живе мерехтіння ручного ліхтаря вартового вночі
+	if _night_torch_light != null and _night_torch_light.enabled:
+		_torch_flicker_seed += delta * 6.0
+		var wave: float = sin(_torch_flicker_seed) * 0.6 + sin(_torch_flicker_seed * 2.2) * 0.4
+		_night_torch_light.color.a = clampf(0.84 + wave * 0.04, 0.72, 0.92)
+		_night_torch_light.texture_scale = 2.25 * (1.0 + wave * 0.025)
+		if _visual_root != null:
+			_night_torch_light.position.x = 28.0 if _visual_root.scale.x >= 0.0 else -28.0
+
+	# Пріоритетна бойова логіка вартового хутора: миттєвий захист від мобів у периметрі + жорстке повернення на пост
+	if is_guard():
+		_update_guard_defense(delta)
+
+	if is_in_dialogue and current_state != NpcState.PURSUING_ENEMY:
 		velocity.x = 0.0
 		if _player_in_range != null and is_instance_valid(_player_in_range):
 			_face_toward(_player_in_range.global_position.x)
@@ -340,15 +410,109 @@ func _physics_process(delta: float) -> void:
 
 		NpcState.RETURNING_TO_POST:
 			var dist_post: float = post_position_x - global_position.x
-			if absf(dist_post) <= 12.0:
+			if absf(dist_post) <= 14.0:
 				velocity.x = 0.0
 				current_state = NpcState.IDLE
-				_state_timer = randf_range(1.5, 3.5)
+				_state_timer = randf_range(1.2, 2.8)
 			else:
-				velocity.x = signf(dist_post) * move_speed
+				var return_speed: float = move_speed * (1.45 if is_guard() else 1.0)
+				velocity.x = signf(dist_post) * return_speed
 				_face_toward(post_position_x)
 
+		NpcState.PURSUING_ENEMY:
+			if not _is_valid_guard_target(_guard_target):
+				_guard_target = null
+				current_state = NpcState.RETURNING_TO_POST
+			else:
+				var dist_from_post: float = absf(global_position.x - post_position_x)
+				var enemy_from_post: float = absf(_guard_target.global_position.x - post_position_x)
+				# Якщо ворог намагається відвести вартового за межі дозволеної дистанції — негайне повернення
+				if dist_from_post > guard_leash_distance or enemy_from_post > guard_leash_distance:
+					_guard_target = null
+					current_state = NpcState.RETURNING_TO_POST
+				else:
+					var dx: float = _guard_target.global_position.x - global_position.x
+					_face_toward(_guard_target.global_position.x)
+					if absf(dx) <= guard_attack_range:
+						velocity.x = 0.0
+						if _guard_attack_cooldown <= 0.0:
+							_perform_guard_oneshot(_guard_target)
+					else:
+						velocity.x = signf(dx) * (move_speed * guard_chase_speed_mult)
+
 	move_and_slide()
+
+## Чи є цей NPC вартовим, який охороняє хутір від ворогів
+func is_guard() -> bool:
+	return role_title == "Вартовий" or schedule_mode == ScheduleMode.PATROL_AT_NIGHT
+
+func _is_valid_guard_target(enemy: Enemy) -> bool:
+	return enemy != null and is_instance_valid(enemy) and not enemy.is_dead
+
+## Періодичний пошук мобів у периметрі поста (кожні 0.15с, без навантаження щокадру)
+func _update_guard_defense(delta: float) -> void:
+	# Якщо вартовий вже за межами повідця — повертається на пост і не агриться далеко від хутора
+	if absf(global_position.x - post_position_x) > guard_leash_distance:
+		_guard_target = null
+		if current_state != NpcState.RETURNING_TO_POST:
+			current_state = NpcState.RETURNING_TO_POST
+		return
+
+	_guard_scan_timer -= delta
+	if _guard_scan_timer > 0.0:
+		return
+	_guard_scan_timer = 0.15
+
+	var best_enemy: Enemy = null
+	var best_dist: float = INF
+	var enemies: Array[Node] = get_tree().get_nodes_in_group("Enemy")
+	for node: Node in enemies:
+		if not (node is Enemy):
+			continue
+		var enm: Enemy = node as Enemy
+		if not _is_valid_guard_target(enm):
+			continue
+		var dist_to_guard: float = absf(enm.global_position.x - global_position.x)
+		var dist_to_post: float = absf(enm.global_position.x - post_position_x)
+		# Ворог поруч із вартовим або зайшов у периметр поста (але в межах повідця)
+		var inside_perimeter: bool = (dist_to_post <= guard_detect_radius) or (dist_to_guard <= guard_attack_range * 1.5 and dist_to_post <= guard_leash_distance)
+		if inside_perimeter and dist_to_guard < best_dist:
+			best_dist = dist_to_guard
+			best_enemy = enm
+
+	if best_enemy != null:
+		_guard_target = best_enemy
+		if best_dist <= guard_attack_range and _guard_attack_cooldown <= 0.0:
+			_face_toward(best_enemy.global_position.x)
+			_perform_guard_oneshot(best_enemy)
+		elif current_state != NpcState.PURSUING_ENEMY:
+			if is_in_dialogue:
+				var ui_node: Node = get_tree().get_first_node_in_group("GameUI")
+				if ui_node != null and ui_node.has_method("close_npc_windows"):
+					ui_node.call("close_npc_windows")
+				is_in_dialogue = false
+			current_state = NpcState.PURSUING_ENEMY
+	elif current_state == NpcState.PURSUING_ENEMY:
+		_guard_target = null
+		current_state = NpcState.RETURNING_TO_POST
+
+## Миттєвий смертельний удар вартового по ворогу, що зайшов у безпечну зону
+func _perform_guard_oneshot(enemy: Enemy) -> void:
+	if not _is_valid_guard_target(enemy):
+		return
+	_guard_attack_cooldown = 0.45
+	var lethal_dmg: DamageData = DamageData.new(999999.0, self, GameEnums.DamageType.PHYSICAL)
+	lethal_dmg.is_critical = true
+	enemy.take_damage(lethal_dmg)
+	_guard_target = null
+	current_state = NpcState.RETURNING_TO_POST
+
+	# Короткий візуальний ривок удару на корпусі вартового
+	if _visual_root != null and is_instance_valid(_visual_root):
+		var lunge_dir: float = 1.0 if _visual_root.scale.x >= 0.0 else -1.0
+		var tween: Tween = create_tween()
+		tween.tween_property(_visual_root, "position:x", lunge_dir * 16.0, 0.08)
+		tween.tween_property(_visual_root, "position:x", 0.0, 0.14)
 
 func _unhandled_input(event: InputEvent) -> void:
 	if current_state == NpcState.SLEEPING or is_in_dialogue:
@@ -425,8 +589,11 @@ func _on_time_updated(_hour: float, _day: int) -> void:
 			_apply_schedule_for_current_time(false)
 		elif not is_night_now and (current_state == NpcState.SLEEPING or current_state == NpcState.GOING_HOME):
 			_apply_schedule_for_current_time(false)
-	elif schedule_mode == ScheduleMode.PATROL_AT_NIGHT and _night_torch_light != null:
-		_night_torch_light.enabled = is_night_now
+	elif schedule_mode == ScheduleMode.PATROL_AT_NIGHT:
+		if _night_torch_light != null:
+			_night_torch_light.enabled = is_night_now
+		if _guard_lantern_flame != null:
+			_guard_lantern_flame.visible = is_night_now
 
 func _apply_schedule_for_current_time(instant: bool) -> void:
 	var tm: TimeManager = TimeManager.get_instance()
@@ -434,6 +601,8 @@ func _apply_schedule_for_current_time(instant: bool) -> void:
 
 	if _night_torch_light != null:
 		_night_torch_light.enabled = (schedule_mode == ScheduleMode.PATROL_AT_NIGHT and night_now)
+	if _guard_lantern_flame != null:
+		_guard_lantern_flame.visible = (schedule_mode == ScheduleMode.PATROL_AT_NIGHT and night_now)
 
 	if schedule_mode != ScheduleMode.SLEEP_AT_NIGHT:
 		visible = true

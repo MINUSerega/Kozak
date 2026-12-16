@@ -5,11 +5,30 @@ const DEFAULT_ENEMY_SCENE_PATH: String = "res://enemy.tscn"
 ## Інтервал оновлення рядка статусу гравця (у секундах)
 const STATUS_REFRESH_INTERVAL: float = 0.25
 
+const TEX_PANEL_INK: String = "res://ui/sprites/panel_ink.png"
+const TEX_SUBPANEL_INK: String = "res://ui/sprites/subpanel_ink.png"
+const TEX_BTN_SQ_NORMAL: String = "res://ui/sprites/btn_ink_sq_normal.png"
+const TEX_BTN_SQ_HOVER: String = "res://ui/sprites/btn_ink_sq_hover.png"
+const TEX_BTN_SQ_ACTIVE: String = "res://ui/sprites/btn_ink_sq_active.png"
+const TEX_BTN_SQ_DANGER: String = "res://ui/sprites/btn_ink_sq_danger.png"
+
 var _root_panel: PanelContainer = null
-var _status_label: Label = null
+var _status_hp_lbl: Label = null
+var _status_lvl_lbl: Label = null
+var _status_combat_lbl: Label = null
+var _status_currency_lbl: Label = null
+var _status_pos_lbl: Label = null
+var _status_time_lbl: Label = null
+var _level_spin: SpinBox = null
 var _log_output: RichTextLabel = null
 var _command_input: LineEdit = null
 var _btn_autosave_toggle: Button = null
+var _confirm_dialog: ConfirmDialog = null
+var _btn_norm_style: StyleBoxTexture = null
+var _btn_hov_style: StyleBoxTexture = null
+var _btn_press_style: StyleBoxTexture = null
+var _btn_danger_norm: StyleBoxTexture = null
+var _btn_danger_hov: StyleBoxTexture = null
 var _is_open: bool = false
 var _status_timer: float = 0.0
 
@@ -39,6 +58,11 @@ func _input(event: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 			return
 
+		if _confirm_dialog != null and _confirm_dialog.visible and key_event.pressed and key_event.physical_keycode == KEY_ESCAPE:
+			_confirm_dialog.close_dialog()
+			get_viewport().set_input_as_handled()
+			return
+
 		if _is_open and _command_input != null and _command_input.has_focus() and key_event.pressed:
 			if key_event.physical_keycode == KEY_UP:
 				_navigate_history(-1)
@@ -55,59 +79,126 @@ func _set_panel_visible(visible_state: bool) -> void:
 	_is_open = visible_state
 	if _root_panel != null:
 		_root_panel.visible = _is_open
+	if not _is_open and _confirm_dialog != null:
+		_confirm_dialog.close_dialog()
 
 	if _is_open:
 		_refresh_player_status()
+		_sync_level_spin_from_player()
+		_sync_autosave_button()
 		if _command_input != null:
 			_command_input.grab_focus()
 	elif _command_input != null:
 		_command_input.release_focus()
 
-## Побудова компактного інтерфейсу інструмента розробника (Autoload)
+## Побудова акуратної девелоперської Адмін-панелі з фіксованою версткою (жодні кнопки не стрибають!)
 func _build_ui() -> void:
+	_init_admin_styles()
+
 	_root_panel = PanelContainer.new()
 	_root_panel.name = "AdminPanelContainer"
-	_root_panel.position = Vector2(20.0, 20.0)
-	_root_panel.custom_minimum_size = Vector2(560.0, 400.0)
+	_root_panel.position = Vector2(18.0, 120.0)
+	_root_panel.custom_minimum_size = Vector2(660.0, 540.0)
+	_root_panel.size = Vector2(660.0, 540.0)
+	_root_panel.mouse_filter = Control.MOUSE_FILTER_STOP
 
-	var style: StyleBoxFlat = StyleBoxFlat.new()
-	style.bg_color = Color(0.08, 0.09, 0.12, 0.92)
-	style.border_color = Color(0.85, 0.65, 0.25, 0.9)
-	style.set_border_width_all(2)
-	style.set_corner_radius_all(6)
-	style.set_content_margin_all(12)
-	_root_panel.add_theme_stylebox_override("panel", style)
+	var root_style: StyleBoxTexture = _make_tex_style(TEX_PANEL_INK, 36.0, 64.0, 36.0, 36.0, 22.0, 20.0)
+	_root_panel.add_theme_stylebox_override("panel", root_style)
 	add_child(_root_panel)
 
 	var vbox: VBoxContainer = VBoxContainer.new()
 	vbox.add_theme_constant_override("separation", 8)
 	_root_panel.add_child(vbox)
 
-	# Заголовок
+	# 1. Заголовок
 	var title_bar: HBoxContainer = HBoxContainer.new()
 	vbox.add_child(title_bar)
 
 	var title_label: Label = Label.new()
-	title_label.text = "KOZAK — АДМІН-ПАНЕЛЬ [F1]"
+	title_label.text = "АДМІН-ПАНЕЛЬ [F1]"
 	title_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	title_label.add_theme_color_override("font_color", Color(0.95, 0.8, 0.35))
+	title_label.add_theme_font_size_override("font_size", 18)
+	title_label.add_theme_color_override("font_color", UIPalette.TEXT_PRIMARY)
 	title_bar.add_child(title_label)
 
-	var close_btn: Button = Button.new()
-	close_btn.text = "X"
-	close_btn.pressed.connect(func() -> void: _set_panel_visible(false))
-	title_bar.add_child(close_btn)
+	var title_pad: Control = Control.new()
+	title_pad.custom_minimum_size = Vector2(24.0, 0.0)
+	title_pad.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	title_bar.add_child(title_pad)
 
-	# Статус гравця
-	_status_label = Label.new()
-	_status_label.text = "Гравець не знайдений у поточній сцені."
-	_status_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_status_label.add_theme_color_override("font_color", Color(0.75, 0.9, 1.0))
-	vbox.add_child(_status_label)
+	# 2. Фіксована 2-рядна картка статусу у рваній тушевій підкладці (верстка не стрибає ніколи)
+	var status_box: PanelContainer = PanelContainer.new()
+	status_box.custom_minimum_size = Vector2(0.0, 58.0)
+	status_box.clip_contents = true
+	var st_box_style: StyleBoxTexture = _make_tex_style(TEX_SUBPANEL_INK, 14.0, 10.0, 14.0, 10.0, 12.0, 8.0, Color(0.90, 0.88, 0.85, 0.90))
+	status_box.add_theme_stylebox_override("panel", st_box_style)
+	vbox.add_child(status_box)
 
-	# Ряд швидких кнопок для тестування в 1 клік
+	var status_grid: GridContainer = GridContainer.new()
+	status_grid.columns = 3
+	status_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	status_grid.add_theme_constant_override("h_separation", 10)
+	status_grid.add_theme_constant_override("v_separation", 4)
+	status_box.add_child(status_grid)
+
+	_status_hp_lbl = _create_status_cell(status_grid, "HP: —", UIPalette.STAT_NEGATIVE)
+	_status_lvl_lbl = _create_status_cell(status_grid, "Рівень: —", UIPalette.GOLD_BRIGHT)
+	_status_combat_lbl = _create_status_cell(status_grid, "Шкода: —", UIPalette.TEXT_PRIMARY)
+	_status_currency_lbl = _create_status_cell(status_grid, "Золото: —", UIPalette.CURRENCY_GOLD)
+	_status_pos_lbl = _create_status_cell(status_grid, "Позиція: —", UIPalette.CURRENCY_PREM)
+	_status_time_lbl = _create_status_cell(status_grid, "Час: —", UIPalette.STAT_POSITIVE)
+
+	# 3. Окрема панель ручного виставлення рівня гравця
+	var lvl_row: HBoxContainer = HBoxContainer.new()
+	lvl_row.add_theme_constant_override("separation", 6)
+	vbox.add_child(lvl_row)
+
+	var lvl_lbl: Label = Label.new()
+	lvl_lbl.text = "Рівень гравця:"
+	lvl_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	lvl_lbl.add_theme_font_size_override("font_size", 14)
+	lvl_lbl.add_theme_color_override("font_color", Color(0.84, 0.80, 0.72))
+	lvl_row.add_child(lvl_lbl)
+
+	_level_spin = SpinBox.new()
+	_level_spin.min_value = 1.0
+	_level_spin.max_value = 100.0
+	_level_spin.step = 1.0
+	_level_spin.value = 1.0
+	_level_spin.update_on_text_changed = true
+	_level_spin.custom_minimum_size = Vector2(92.0, 32.0)
+	var spin_edit: LineEdit = _level_spin.get_line_edit()
+	if spin_edit != null:
+		spin_edit.text_submitted.connect(func(_t: String) -> void: _on_apply_level_pressed())
+	lvl_row.add_child(_level_spin)
+
+	var btn_set_lvl: Button = _create_styled_button("Встановити", false)
+	btn_set_lvl.custom_minimum_size = Vector2(106.0, 32.0)
+	btn_set_lvl.pressed.connect(_on_apply_level_pressed)
+	lvl_row.add_child(btn_set_lvl)
+
+	var btn_lvl_minus: Button = _create_styled_button("-1", false)
+	btn_lvl_minus.custom_minimum_size = Vector2(44.0, 32.0)
+	btn_lvl_minus.pressed.connect(func() -> void: _step_player_level(-1))
+	lvl_row.add_child(btn_lvl_minus)
+
+	var btn_lvl_plus: Button = _create_styled_button("+1", false)
+	btn_lvl_plus.custom_minimum_size = Vector2(44.0, 32.0)
+	btn_lvl_plus.pressed.connect(func() -> void: _step_player_level(1))
+	lvl_row.add_child(btn_lvl_plus)
+
+	var btn_lvl_plus5: Button = _create_styled_button("+5", false)
+	btn_lvl_plus5.custom_minimum_size = Vector2(46.0, 32.0)
+	btn_lvl_plus5.pressed.connect(func() -> void: _step_player_level(5))
+	lvl_row.add_child(btn_lvl_plus5)
+
+	var lvl_spacer: Control = Control.new()
+	lvl_spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	lvl_row.add_child(lvl_spacer)
+
+	# 4. Охайна сітка швидких дій (4 колонки, фіксована висота 32 px, без конфлікту зі стилем гри)
 	var quick_grid: GridContainer = GridContainer.new()
-	quick_grid.columns = 3
+	quick_grid.columns = 4
 	quick_grid.add_theme_constant_override("h_separation", 6)
 	quick_grid.add_theme_constant_override("v_separation", 6)
 	vbox.add_child(quick_grid)
@@ -115,54 +206,160 @@ func _build_ui() -> void:
 	_add_quick_button(quick_grid, "Повне ХП", "heal")
 	_add_quick_button(quick_grid, "+100 XP", "xp 100")
 	_add_quick_button(quick_grid, "+500 Золота", "gold 500")
-	_add_quick_button(quick_grid, "Шабля (wpn_0002)", "give wpn_0002 1")
+	_add_quick_button(quick_grid, "+50 Преміум", "premium 50")
+
+	_add_quick_button(quick_grid, "День (12:00)", "time 12")
+	_add_quick_button(quick_grid, "Ніч (23:00)", "time 23")
+	_add_quick_button(quick_grid, "Час ×1", "timescale 1")
+	_add_quick_button(quick_grid, "Час ×20", "timescale 20")
+
+	_add_quick_button(quick_grid, "Шабля", "give wpn_0002 1")
 	_add_quick_button(quick_grid, "Спавн Орка", "spawn enm_0002 350")
 	_add_quick_button(quick_grid, "Оновити CSV", "reload")
-	_add_quick_button(quick_grid, "День (12:00)", "time 12")
-	_add_quick_button(quick_grid, "Ніч (22:00)", "time 22")
-	_add_quick_button(quick_grid, "Скинути сейв", "wipe")
 
-	_btn_autosave_toggle = Button.new()
-	_btn_autosave_toggle.text = "Автосейв: УВІМК"
+	_btn_autosave_toggle = _create_styled_button("Автосейв: УВІМК", false)
 	_btn_autosave_toggle.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_btn_autosave_toggle.custom_minimum_size = Vector2(0.0, 32.0)
 	_btn_autosave_toggle.pressed.connect(_on_toggle_autosave_pressed)
 	quick_grid.add_child(_btn_autosave_toggle)
 
-	_add_quick_button(quick_grid, "Зберегти зараз", "save")
+	_add_quick_button(quick_grid, "Зберегти", "save")
 	_add_quick_button(quick_grid, "Завантажити", "load")
+	_add_quick_button(quick_grid, "Очистити лог", "clear")
+	var btn_wipe: Button = _create_styled_button("Скинути сейв", true)
+	btn_wipe.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	btn_wipe.custom_minimum_size = Vector2(0.0, 32.0)
+	btn_wipe.pressed.connect(_on_wipe_button_pressed)
+	quick_grid.add_child(btn_wipe)
 
-	# Журнал виводу
+	# 5. Журнал виводу у рваній заглибленій підкладці фіксованого розміру
+	var log_frame: PanelContainer = PanelContainer.new()
+	log_frame.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	log_frame.custom_minimum_size = Vector2(0.0, 145.0)
+	var log_style: StyleBoxTexture = _make_tex_style(TEX_SUBPANEL_INK, 14.0, 10.0, 14.0, 10.0, 10.0, 8.0, Color(0.84, 0.82, 0.78, 0.92))
+	log_frame.add_theme_stylebox_override("panel", log_style)
+	vbox.add_child(log_frame)
+
 	_log_output = RichTextLabel.new()
 	_log_output.bbcode_enabled = true
 	_log_output.scroll_following = true
+	_log_output.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_log_output.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_log_output.custom_minimum_size = Vector2(0.0, 170.0)
-	vbox.add_child(_log_output)
+	_log_output.add_theme_font_size_override("normal_font_size", 13)
+	log_frame.add_child(_log_output)
 
-	# Поле вводу команди
+	# 6. Поле вводу команди
 	var input_row: HBoxContainer = HBoxContainer.new()
 	input_row.add_theme_constant_override("separation", 6)
 	vbox.add_child(input_row)
 
 	_command_input = LineEdit.new()
-	_command_input.placeholder_text = "Введіть команду (напр. help, give wpn_0001 1, tp 4000)..."
+	_command_input.placeholder_text = "Команда (help, level 10, give wpn_0001 1, spawn enm_0001 250)..."
 	_command_input.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_command_input.custom_minimum_size = Vector2(0.0, 36.0)
 	_command_input.text_submitted.connect(_on_command_submitted)
 	input_row.add_child(_command_input)
 
-	var run_btn: Button = Button.new()
-	run_btn.text = "Виконати"
+	var run_btn: Button = _create_styled_button("Виконати", false)
+	run_btn.custom_minimum_size = Vector2(104.0, 36.0)
 	run_btn.pressed.connect(func() -> void: _on_command_submitted(_command_input.text))
 	input_row.add_child(run_btn)
 
+	UIPalette.attach_corner_close_button(_root_panel, func() -> void: _set_panel_visible(false), 24.0, 10.0, 10.0, "Закрити [F1]")
+
+	_confirm_dialog = ConfirmDialog.new()
+	add_child(_confirm_dialog)
+
 	_append_log("[color=#ffd269]Готово. Введіть [b]help[/b], щоб побачити всі команди.[/color]")
 
-func _add_quick_button(parent: Control, caption: String, command: String) -> void:
+func _init_admin_styles() -> void:
+	_btn_norm_style = _make_tex_style(TEX_BTN_SQ_NORMAL, 10.0, 8.0, 10.0, 8.0, 8.0, 4.0)
+	_btn_hov_style = _make_tex_style(TEX_BTN_SQ_HOVER, 10.0, 8.0, 10.0, 8.0, 8.0, 4.0)
+	_btn_press_style = _make_tex_style(TEX_BTN_SQ_ACTIVE, 10.0, 8.0, 10.0, 8.0, 8.0, 4.0)
+	_btn_danger_norm = _make_tex_style(TEX_BTN_SQ_DANGER, 10.0, 8.0, 10.0, 8.0, 8.0, 4.0)
+	_btn_danger_hov = _make_tex_style(TEX_BTN_SQ_DANGER, 10.0, 8.0, 10.0, 8.0, 8.0, 4.0, Color(1.22, 1.10, 1.08, 1.0))
+
+func _make_tex_style(
+	tex_path: String,
+	m_left: float,
+	m_top: float,
+	m_right: float,
+	m_bottom: float,
+	pad_h: float,
+	pad_v: float,
+	tint: Color = Color.WHITE
+) -> StyleBoxTexture:
+	var st: StyleBoxTexture = StyleBoxTexture.new()
+	if ResourceLoader.exists(tex_path):
+		st.texture = load(tex_path) as Texture2D
+	st.texture_margin_left = m_left
+	st.texture_margin_top = m_top
+	st.texture_margin_right = m_right
+	st.texture_margin_bottom = m_bottom
+	st.content_margin_left = pad_h
+	st.content_margin_right = pad_h
+	st.content_margin_top = pad_v
+	st.content_margin_bottom = pad_v
+	st.modulate_color = tint
+	return st
+
+func _create_status_cell(parent: Control, initial_text: String, text_color: Color) -> Label:
+	var lbl: Label = Label.new()
+	lbl.text = initial_text
+	lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	lbl.clip_text = true
+	lbl.add_theme_font_size_override("font_size", 13)
+	lbl.add_theme_color_override("font_color", text_color)
+	parent.add_child(lbl)
+	return lbl
+
+func _create_styled_button(caption: String, is_danger: bool) -> Button:
 	var btn: Button = Button.new()
 	btn.text = caption
+	btn.focus_mode = Control.FOCUS_NONE
+	btn.add_theme_font_size_override("font_size", 13)
+	btn.add_theme_color_override("font_color", Color(1.0, 0.72, 0.68) if is_danger else Color(0.92, 0.88, 0.78))
+	btn.add_theme_stylebox_override("normal", _btn_danger_norm if is_danger else _btn_norm_style)
+	btn.add_theme_stylebox_override("hover", _btn_danger_hov if is_danger else _btn_hov_style)
+	btn.add_theme_stylebox_override("pressed", _btn_danger_norm if is_danger else _btn_press_style)
+	btn.add_theme_stylebox_override("focus", _btn_danger_hov if is_danger else _btn_hov_style)
+	return btn
+
+func _add_quick_button(parent: Control, caption: String, command: String, is_danger: bool = false) -> void:
+	var btn: Button = _create_styled_button(caption, is_danger)
 	btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	btn.custom_minimum_size = Vector2(0.0, 32.0)
 	btn.pressed.connect(func() -> void: execute_command(command))
 	parent.add_child(btn)
+
+func _sync_level_spin_from_player() -> void:
+	if _level_spin == null:
+		return
+	var player: Player = _find_player()
+	if player != null and player.experience != null:
+		_level_spin.value = float(player.experience.current_level)
+
+func _on_apply_level_pressed() -> void:
+	if _level_spin == null:
+		return
+	# Фіксуємо введений вручну текст у SpinBox, навіть якщо фокус лишався в полі вводу
+	_level_spin.apply()
+	var spin_edit: LineEdit = _level_spin.get_line_edit()
+	var target_lvl: int = int(roundf(_level_spin.value))
+	if spin_edit != null and spin_edit.text.strip_edges().is_valid_int():
+		target_lvl = spin_edit.text.strip_edges().to_int()
+	target_lvl = clampi(target_lvl, 1, 100)
+	_level_spin.value = float(target_lvl)
+	execute_command("level %d" % target_lvl)
+
+func _step_player_level(delta_lvl: int) -> void:
+	var player: Player = _find_player()
+	if player == null or player.experience == null:
+		return
+	var next_lvl: int = clampi(player.experience.current_level + delta_lvl, 1, player.experience.max_level)
+	if _level_spin != null:
+		_level_spin.value = float(next_lvl)
+	execute_command("level %d" % next_lvl)
 
 func _on_command_submitted(raw_text: String) -> void:
 	var trimmed: String = raw_text.strip_edges()
@@ -208,6 +405,8 @@ func execute_command(raw_command: String) -> void:
 			_cmd_level(args)
 		"gold":
 			_cmd_gold(args)
+		"premium":
+			_cmd_premium(args)
 		"tp":
 			_cmd_tp(args)
 		"heal":
@@ -253,6 +452,7 @@ func _cmd_help() -> void:
 	_append_log("  [b]xp <amount>[/b] — додати досвід")
 	_append_log("  [b]level <lvl>[/b] — встановити рівень гравця")
 	_append_log("  [b]gold <amount>[/b] — додати золото")
+	_append_log("  [b]premium <amount>[/b] — додати преміум-монети (тимчасова валюта)")
 	_append_log("  [b]tp <x>[/b] — телепортувати гравця на координату X (Y = 0)")
 	_append_log("  [b]heal[/b] — відновити ХП / відродити гравця")
 	_append_log("  [b]items[/b] / [b]mobs[/b] / [b]npcs[/b] — показати всі ID у базах")
@@ -343,8 +543,8 @@ func _cmd_xp(args: PackedStringArray) -> void:
 	_append_log("[color=#7CFC00]Додано " + str(amount) + " XP.[/color]")
 
 func _cmd_level(args: PackedStringArray) -> void:
-	if args.size() < 2:
-		_append_log("[color=#ff6b6b]Використання: level <target_level>[/color]")
+	if args.size() < 2 or not args[1].is_valid_int():
+		_append_log("[color=#ff6b6b]Використання: level <1..100>[/color]")
 		return
 
 	var player: Player = _find_player()
@@ -352,8 +552,9 @@ func _cmd_level(args: PackedStringArray) -> void:
 		_append_log("[color=#ff6b6b]Гравець або ExperienceComponent не знайдені.[/color]")
 		return
 
-	var target_lvl: int = maxi(1, args[1].to_int())
+	var target_lvl: int = clampi(args[1].to_int(), 1, player.experience.max_level)
 	player.experience.set_level(target_lvl)
+	_sync_level_spin_from_player()
 	_append_log("[color=#7CFC00]Встановлено рівень: " + str(player.experience.current_level) + "[/color]")
 
 func _cmd_gold(args: PackedStringArray) -> void:
@@ -369,6 +570,20 @@ func _cmd_gold(args: PackedStringArray) -> void:
 	var amount: int = maxi(1, args[1].to_int())
 	player.add_gold(amount)
 	_append_log("[color=#7CFC00]Додано золото: +" + str(amount) + " (Всього: " + str(player.gold) + ")[/color]")
+
+func _cmd_premium(args: PackedStringArray) -> void:
+	if args.size() < 2:
+		_append_log("[color=#ff6b6b]Використання: premium <amount>[/color]")
+		return
+
+	var player: Player = _find_player()
+	if player == null:
+		_append_log("[color=#ff6b6b]Гравець не знайдений.[/color]")
+		return
+
+	var amount: int = maxi(1, args[1].to_int())
+	player.add_premium_currency(amount)
+	_append_log("[color=#7CFC00]Додано преміум-монети: +" + str(amount) + " (Всього: " + str(player.premium_currency) + ")[/color]")
 
 func _cmd_tp(args: PackedStringArray) -> void:
 	if args.size() < 2:
@@ -552,6 +767,20 @@ func _cmd_autosave(args: PackedStringArray) -> void:
 	_sync_autosave_button()
 	_append_log("[color=#7CFC00]Автозбереження: " + ("УВІМКНЕНО" if save_mgr.autosave_enabled else "НА ПАУЗІ") + "[/color]")
 
+func _on_wipe_button_pressed() -> void:
+	if _confirm_dialog != null:
+		_confirm_dialog.open_confirm(
+			"СКИНУТИ ЗБЕРЕЖЕННЯ?",
+			"Видалити файл збереження (слот 1) і перезапустити гру з чистого листа?",
+			"Скинути сейв",
+			func() -> void: execute_command("wipe"),
+			"Скасувати",
+			true,
+			"Весь тестовий прогрес поточного сейва буде видалено!"
+		)
+		return
+	execute_command("wipe")
+
 func _cmd_wipe() -> void:
 	var save_mgr: SaveManager = SaveManager.get_instance()
 	if save_mgr != null:
@@ -570,12 +799,17 @@ func _sync_autosave_button() -> void:
 	_btn_autosave_toggle.text = "Автосейв: УВІМК" if enabled else "Автосейв: ПАУЗА"
 
 func _refresh_player_status() -> void:
-	if _status_label == null:
+	if _status_hp_lbl == null:
 		return
 
 	var player: Player = _find_player()
 	if player == null:
-		_status_label.text = "Гравець не знайдений (відкрийте сцену world.tscn)."
+		_status_hp_lbl.text = "Гравець не у світі"
+		_status_lvl_lbl.text = "Рівень: —"
+		_status_combat_lbl.text = "Шкода: —"
+		_status_currency_lbl.text = "Золото: —"
+		_status_pos_lbl.text = "Позиція: —"
+		_status_time_lbl.text = "Час: —"
 		return
 
 	var chunk_idx: int = int(floor((player.global_position.x + 2000.0) / 4000.0))
@@ -589,23 +823,13 @@ func _refresh_player_status() -> void:
 	var tm: TimeManager = TimeManager.get_instance()
 	var time_str: String = tm.get_formatted_time() if tm != null else "День 1 • 08:00"
 
-	_status_label.text = (
-		"Pos: (%d, %d) | Чанк: %d | %s\nLv.%d (XP: %d/%d) | HP: %d/%d | Шкода: %d | Золото: %d | Сумка: %d"
-		% [
-			int(player.global_position.x),
-			int(player.global_position.y),
-			chunk_idx,
-			time_str,
-			lvl,
-			xp_cur,
-			xp_next,
-			hp_cur,
-			hp_max,
-			dmg,
-			player.gold,
-			player.inventory.size()
-		]
-	)
+	_status_hp_lbl.text = "HP: %d / %d" % [hp_cur, hp_max]
+	var xp_disp: String = "MAX" if xp_next <= 0 else "%d/%d XP" % [xp_cur, xp_next]
+	_status_lvl_lbl.text = "Lv.%d (%s)" % [lvl, xp_disp]
+	_status_combat_lbl.text = "Шкода: %d | Сумка: %d" % [dmg, player.inventory.size()]
+	_status_currency_lbl.text = "Зол: %d | Прем: %d" % [player.gold, player.premium_currency]
+	_status_pos_lbl.text = "X=%d (Чанк %d)" % [int(player.global_position.x), chunk_idx]
+	_status_time_lbl.text = time_str
 
 func _find_player() -> Player:
 	var found: Node = get_tree().get_first_node_in_group("Player")

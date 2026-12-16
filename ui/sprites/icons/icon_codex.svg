@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32">
+  <!-- Іконка HUD: Кодекс / Книга -->
+  <path d="M 5,8 C 9,6.5 13,7 16,9.5 C 19,7 23,6.5 27,8 L 27,24 C 23,22.5 19,23 16,25.5 C 13,23 9,22.5 5,24 Z" fill="#D2B681"/>
+  <line x1="16" y1="9.5" x2="16" y2="25.5" stroke="#1D1A15" stroke-width="1.8"/>
+  <line x1="8.5" y1="12.5" x2="13.5" y2="13.2" stroke="#1D1A15" stroke-width="1.2" stroke-linecap="round"/>
+  <line x1="8.5" y1="16.5" x2="13.5" y2="17.2" stroke="#1D1A15" stroke-width="1.2" stroke-linecap="round"/>
+  <line x1="18.5" y1="13.2" x2="23.5" y2="12.5" stroke="#1D1A15" stroke-width="1.2" stroke-linecap="round"/>
+  <line x1="18.5" y1="17.2" x2="23.5" y2="16.5" stroke="#1D1A15" stroke-width="1.2" stroke-linecap="round"/>
+</svg>

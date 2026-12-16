@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <defs>
+    <!-- М'яке експоненційне світло ручного ліхтаря/смолоскипа без різкого контуру кола -->
+    <radialGradient id="torch_soft" cx="50%" cy="50%" r="50%">
+      <stop offset="0%"   stop-color="#FFFFFF" stop-opacity="0.95"/>
+      <stop offset="18%"  stop-color="#FFFFFF" stop-opacity="0.68"/>
+      <stop offset="38%"  stop-color="#FFFFFF" stop-opacity="0.36"/>
+      <stop offset="60%"  stop-color="#FFFFFF" stop-opacity="0.14"/>
+      <stop offset="80%"  stop-color="#FFFFFF" stop-opacity="0.04"/>
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0.0"/>
+    </radialGradient>
+  </defs>
+  <circle cx="128" cy="128" r="126" fill="url(#torch_soft)"/>
+</svg>

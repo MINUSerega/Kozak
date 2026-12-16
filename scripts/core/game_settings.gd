@@ -46,6 +46,7 @@ var show_inventory_button: bool = true
 var show_enemy_bars: bool = true
 var show_fps_counter: bool = false
 var force_touch_controls: bool = false
+var show_character_panel: bool = true
 
 # --- КЕРУВАННЯ ТА ГЕЙМПАД ---
 var gamepad_enabled: bool = true
@@ -114,6 +115,7 @@ func load_settings() -> void:
 	show_enemy_bars = bool(cfg.get_value("ui", "show_enemy_bars", true))
 	show_fps_counter = bool(cfg.get_value("ui", "show_fps_counter", false))
 	force_touch_controls = bool(cfg.get_value("ui", "force_touch_controls", false))
+	show_character_panel = bool(cfg.get_value("ui", "show_character_panel", true))
 
 	gamepad_enabled = bool(cfg.get_value("controls", "gamepad_enabled", true))
 	gamepad_vibration = bool(cfg.get_value("controls", "gamepad_vibration", true))
@@ -144,6 +146,7 @@ func save_settings() -> void:
 	cfg.set_value("ui", "show_enemy_bars", show_enemy_bars)
 	cfg.set_value("ui", "show_fps_counter", show_fps_counter)
 	cfg.set_value("ui", "force_touch_controls", force_touch_controls)
+	cfg.set_value("ui", "show_character_panel", show_character_panel)
 
 	cfg.set_value("controls", "gamepad_enabled", gamepad_enabled)
 	cfg.set_value("controls", "gamepad_vibration", gamepad_vibration)
@@ -153,8 +156,70 @@ func save_settings() -> void:
 	if err != OK:
 		push_warning("GameSettings: Не вдалося зберегти налаштування -> " + SETTINGS_FILE_PATH)
 
-## Скидання всіх параметрів до стандартних значень
-func reset_to_defaults() -> void:
+## Серіалізація поточних налаштувань у словник (для знімка перед редагуванням і відкату змін)
+func to_dict() -> Dictionary:
+	return {
+		"master_volume": master_volume,
+		"music_volume": music_volume,
+		"sfx_volume": sfx_volume,
+		"mute_all": mute_all,
+		"fullscreen": fullscreen,
+		"resolution_index": resolution_index,
+		"vsync": vsync,
+		"max_fps": max_fps,
+		"show_damage_dealt": show_damage_dealt,
+		"show_damage_taken": show_damage_taken,
+		"show_heal_numbers": show_heal_numbers,
+		"show_evade_text": show_evade_text,
+		"show_hud_health_bar": show_hud_health_bar,
+		"show_overhead_health_bar": show_overhead_health_bar,
+		"show_hud_info_bar": show_hud_info_bar,
+		"show_inventory_button": show_inventory_button,
+		"show_enemy_bars": show_enemy_bars,
+		"show_fps_counter": show_fps_counter,
+		"force_touch_controls": force_touch_controls,
+		"show_character_panel": show_character_panel,
+		"gamepad_enabled": gamepad_enabled,
+		"gamepad_vibration": gamepad_vibration,
+		"gamepad_deadzone": gamepad_deadzone
+	}
+
+## Відновлення налаштувань зі словника (наприклад, при скасуванні незбережених змін)
+func from_dict(data: Dictionary, apply_immediately: bool = true) -> void:
+	if data.is_empty():
+		return
+	master_volume = clampf(float(data.get("master_volume", master_volume)), 0.0, 1.0)
+	music_volume = clampf(float(data.get("music_volume", music_volume)), 0.0, 1.0)
+	sfx_volume = clampf(float(data.get("sfx_volume", sfx_volume)), 0.0, 1.0)
+	mute_all = bool(data.get("mute_all", mute_all))
+
+	fullscreen = bool(data.get("fullscreen", fullscreen))
+	resolution_index = clampi(int(data.get("resolution_index", resolution_index)), 0, RESOLUTIONS.size() - 1)
+	vsync = bool(data.get("vsync", vsync))
+	max_fps = maxi(0, int(data.get("max_fps", max_fps)))
+
+	show_damage_dealt = bool(data.get("show_damage_dealt", show_damage_dealt))
+	show_damage_taken = bool(data.get("show_damage_taken", show_damage_taken))
+	show_heal_numbers = bool(data.get("show_heal_numbers", show_heal_numbers))
+	show_evade_text = bool(data.get("show_evade_text", show_evade_text))
+	show_hud_health_bar = bool(data.get("show_hud_health_bar", show_hud_health_bar))
+	show_overhead_health_bar = bool(data.get("show_overhead_health_bar", show_overhead_health_bar))
+	show_hud_info_bar = bool(data.get("show_hud_info_bar", show_hud_info_bar))
+	show_inventory_button = bool(data.get("show_inventory_button", show_inventory_button))
+	show_enemy_bars = bool(data.get("show_enemy_bars", show_enemy_bars))
+	show_fps_counter = bool(data.get("show_fps_counter", show_fps_counter))
+	force_touch_controls = bool(data.get("force_touch_controls", force_touch_controls))
+	show_character_panel = bool(data.get("show_character_panel", show_character_panel))
+
+	gamepad_enabled = bool(data.get("gamepad_enabled", gamepad_enabled))
+	gamepad_vibration = bool(data.get("gamepad_vibration", gamepad_vibration))
+	gamepad_deadzone = clampf(float(data.get("gamepad_deadzone", gamepad_deadzone)), 0.05, 0.5)
+
+	if apply_immediately:
+		apply_all()
+
+## Скидання всіх параметрів до стандартних значень (save_immediately = false для прев'ю до збереження)
+func reset_to_defaults(save_immediately: bool = true) -> void:
 	master_volume = 1.0
 	music_volume = 0.8
 	sfx_volume = 0.9
@@ -182,7 +247,8 @@ func reset_to_defaults() -> void:
 	gamepad_deadzone = 0.22
 
 	apply_all()
-	save_settings()
+	if save_immediately:
+		save_settings()
 
 ## Застосування всіх налаштувань до рушія Godot
 func apply_all() -> void:

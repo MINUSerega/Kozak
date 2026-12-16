@@ -17,7 +17,7 @@ extends Node2D
 ## Енергія теплого світанку/заходу (додає м'яке золоте сяйво)
 @export_range(0.0, 0.5, 0.01) var twilight_light_energy: float = 0.14
 ## Енергія м'якого місячного світла вночі
-@export_range(0.0, 0.5, 0.01) var max_moon_light_energy: float = 0.08
+@export_range(0.0, 0.5, 0.01) var max_moon_light_energy: float = 0.04
 
 @onready var sun_sprite: Sprite2D = get_node_or_null("Sprite2D") as Sprite2D
 @onready var moon_sprite: Sprite2D = get_node_or_null("Sprite2D2") as Sprite2D
@@ -83,8 +83,14 @@ func _ensure_sky_backdrop() -> void:
 		_sky_backdrop.name = "DynamicSkyBackdrop"
 		_sky_backdrop.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 		_sky_backdrop.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		sky_layer.add_child(_sky_backdrop)
-		sky_layer.move_child(_sky_backdrop, 0)
+		call_deferred("_attach_sky_backdrop_deferred", sky_layer, _sky_backdrop)
+
+func _attach_sky_backdrop_deferred(sky_layer: Node, backdrop: ColorRect) -> void:
+	if not is_instance_valid(sky_layer) or not is_instance_valid(backdrop):
+		return
+	if backdrop.get_parent() == null:
+		sky_layer.add_child(backdrop)
+	sky_layer.move_child(backdrop, 0)
 
 func _on_time_updated(hour: float, _day: int) -> void:
 	_update_visuals_for_hour(hour)

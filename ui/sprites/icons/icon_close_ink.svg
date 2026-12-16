@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN" "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">
+<svg width="100%" height="100%" viewBox="0 0 24 24" version="1.1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" xml:space="preserve" xmlns:affinity="https://www.affinity.studio/" style="fill-rule:evenodd;clip-rule:evenodd;stroke-linejoin:round;stroke-miterlimit:2;">
+    <g>
+        <path d="M9.092,12.596L1.303,4.808L4.111,2L11.899,9.789L19.688,2L22.496,4.808L14.707,12.596L22.496,20.385L19.688,23.192L11.899,15.404L4.111,23.192L1.303,20.385L9.092,12.596Z" style="fill:url(#_Linear1);"/>
+    </g>
+    <defs>
+        <linearGradient id="_Linear1" x1="0" y1="0" x2="1" y2="0" gradientUnits="userSpaceOnUse" gradientTransform="matrix(19,19,-19,19,2,3)"><stop offset="0" style="stop-color:rgb(232,211,162);stop-opacity:1"/><stop offset="0.5" style="stop-color:rgb(181,149,96);stop-opacity:1"/><stop offset="1" style="stop-color:rgb(107,83,50);stop-opacity:1"/></linearGradient>
+    </defs>
+</svg>

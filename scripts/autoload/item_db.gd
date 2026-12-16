@@ -105,6 +105,9 @@ func _load_from_csv() -> void:
 			if not equip_tex_path.is_empty() and ResourceLoader.exists(equip_tex_path):
 				equip.equipment_texture = load(equip_tex_path) as Texture2D
 
+			if row.size() > 20:
+				equip.bonus_inventory_slots = maxi(0, row[20].strip_edges().to_int())
+
 			item_res = equip
 		else:
 			item_res = ItemData.new()
@@ -193,17 +196,37 @@ func _parse_rarity(value: String) -> ItemData.Rarity:
 
 func _parse_equipment_slot(value: String) -> EquipmentData.EquipmentSlot:
 	match value:
-		"OFFHAND":
+		"OFFHAND", "STAFF":
 			return EquipmentData.EquipmentSlot.OFFHAND
-		"HEAD":
+		"HEAD", "HAT", "HELMET":
 			return EquipmentData.EquipmentSlot.HEAD
-		"CHEST":
+		"CHEST", "SHIRT":
 			return EquipmentData.EquipmentSlot.CHEST
-		"LEGS":
+		"LEGS", "PANTS":
 			return EquipmentData.EquipmentSlot.LEGS
-		"FEET":
+		"FEET", "BOOTS":
 			return EquipmentData.EquipmentSlot.FEET
-		"ACCESSORY":
+		"ACCESSORY", "RING", "RING_1":
 			return EquipmentData.EquipmentSlot.ACCESSORY
+		"OUTERWEAR", "COAT", "CLOAK":
+			return EquipmentData.EquipmentSlot.OUTERWEAR
+		"BELT":
+			return EquipmentData.EquipmentSlot.BELT
+		"AMULET", "NECKLACE":
+			return EquipmentData.EquipmentSlot.AMULET
+		"RING_2":
+			return EquipmentData.EquipmentSlot.RING_2
+		"KNIFE", "DAGGER":
+			return EquipmentData.EquipmentSlot.KNIFE
+		"POUCH", "BAG":
+			return EquipmentData.EquipmentSlot.POUCH
+		"RUNE", "RELIC", "RUNE_1":
+			return EquipmentData.EquipmentSlot.RUNE_1
+		"RUNE_2":
+			return EquipmentData.EquipmentSlot.RUNE_2
+		"RUNE_3":
+			return EquipmentData.EquipmentSlot.RUNE_3
+		"RUNE_4":
+			return EquipmentData.EquipmentSlot.RUNE_4
 		_:
 			return EquipmentData.EquipmentSlot.WEAPON

@@ -35,6 +35,7 @@ var wander_timer: float = 0.0
 var current_attack_cooldown: float = 0.0
 var wander_target_x: float = 0.0
 var is_dead: bool = false
+var _killed_by_npc: bool = false
 
 func _ready() -> void:
 	add_to_group("Enemy")
@@ -144,9 +145,10 @@ func _is_player_dead() -> bool:
 func take_damage(data: DamageData) -> void:
 	if is_dead: 
 		return
-		
-	# Навіть якщо моб мирний, після удару він починає переслідування
-	if not _is_player_dead():
+	
+	_killed_by_npc = (data != null and data.source is NpcBase)
+	# Якщо вдарив гравець — переслідуємо гравця (якщо вартовий — не скидаємо агро на гравця)
+	if not _killed_by_npc and not _is_player_dead():
 		current_state = State.CHASE
 		
 	if health != null:
@@ -261,19 +263,21 @@ func _on_evaded() -> void:
 func _on_death() -> void:
 	is_dead = true
 	
-	if player != null and is_instance_valid(player):
-		if player.has_method("add_experience"):
-			player.call("add_experience", xp_reward)
-		elif player.has_node("ExperienceComponent"):
-			player.get_node("ExperienceComponent").call("add_experience", xp_reward)
+	# Якщо моба вбив вартовий хутора — гравець не отримує безкоштовний досвід і лут (захист від абузу)
+	if not _killed_by_npc:
+		if player != null and is_instance_valid(player):
+			if player.has_method("add_experience"):
+				player.call("add_experience", xp_reward)
+			elif player.has_node("ExperienceComponent"):
+				player.get_node("ExperienceComponent").call("add_experience", xp_reward)
+			
+		var drops: Array[ItemData] = MonsterDB.calculate_loot(monster_id)
 		
-	var drops: Array[ItemData] = MonsterDB.calculate_loot(monster_id)
-	
-	if drops.size() > 0 and loot_bag_scene != null:
-		var bag: Node2D = loot_bag_scene.instantiate() as Node2D
-		bag.global_position = global_position
-		bag.set("items_inside", drops)
-		get_tree().current_scene.add_child(bag)
+		if drops.size() > 0 and loot_bag_scene != null:
+			var bag: Node2D = loot_bag_scene.instantiate() as Node2D
+			bag.global_position = global_position
+			bag.set("items_inside", drops)
+			get_tree().current_scene.add_child(bag)
 		
 	hide()
 	if collision != null:
@@ -296,6 +300,7 @@ func _respawn() -> void:
 	_apply_enemy_ui_settings()
 	if collision != null:
 		collision.set_deferred("disabled", false)
+	_killed_by_npc = false
 	is_dead = false
 
 func _move_to_x(target_x: float) -> void:

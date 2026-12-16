@@ -113,7 +113,7 @@ func get_formatted_time() -> String:
 ## Плавний колір глобального освітлення CanvasModulate для поточної години
 ## Вдень тримаємо ~0.92, щоб разом із DirectionalLight2D (~0.08) сума дорівнювала рівно 1.0 без пересвіту текстур
 func get_ambient_color() -> Color:
-	var night_col: Color = Color(0.24, 0.29, 0.46, 1.0)
+	var night_col: Color = Color(0.08, 0.11, 0.22, 1.0)
 	var dawn_col: Color = Color(0.84, 0.68, 0.56, 1.0)
 	var day_col: Color = Color(0.92, 0.93, 0.96, 1.0)
 	var dusk_col: Color = Color(0.82, 0.58, 0.48, 1.0)
@@ -132,7 +132,7 @@ func get_ambient_color() -> Color:
 
 ## Плавний колір неба для заднього фону SkyLayer
 func get_sky_color() -> Color:
-	var night_sky: Color = Color(0.05, 0.08, 0.18, 1.0)
+	var night_sky: Color = Color(0.02, 0.04, 0.11, 1.0)
 	var dawn_sky: Color = Color(0.86, 0.52, 0.40, 1.0)
 	var day_sky: Color = Color(0.38, 0.68, 0.94, 1.0)
 	var dusk_sky: Color = Color(0.76, 0.36, 0.32, 1.0)

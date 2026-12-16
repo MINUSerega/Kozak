@@ -3,25 +3,36 @@ class_name Player
 
 # --- СИГНАЛИ ---
 signal health_changed(new_value: float)
+signal mana_changed(current_mana: float, max_mana: float)
 signal player_died
 signal inventory_updated
 signal equipment_changed
 signal gold_changed(new_gold: int)
+signal premium_currency_changed(new_amount: int)
 signal level_changed(new_level: int)
 signal experience_changed(current_xp: int, xp_to_next: int)
 
 # --- ДАНІ ---
 @export var player_data: PlayerData
+## Ім'я персонажа у верхньому лівому HUD
+@export var hero_name: String = "Герой"
 ## Сцена мішечка луту при викиданні предмета з інвентарю (опціонально)
 @export var loot_bag_scene: PackedScene
 
 const FALLBACK_LOOT_BAG_PATH: String = "res://items/loot_bag.tscn"
+const BASE_INVENTORY_SLOTS: int = 32
+const TOTAL_DISPLAY_SLOTS: int = 80
+const INVENTORY_COLUMNS: int = 8
 
 # --- ІНВЕНТАР, ВАЛЮТА ТА ЕКІПІРУВАННЯ ---
 var inventory: Array[ItemData] = []
 # Словник одягнених речей: { EquipmentData.EquipmentSlot: EquipmentData }
 var equipped_items: Dictionary = {}
 var gold: int = 0
+## Тимчасова преміум-валюта (Save-Ready)
+var premium_currency: int = 0
+## Поточна мана персонажа (відновлюється пасивно за mana_regeneration)
+var current_mana: float = 100.0
 
 # --- КОМПОНЕНТИ ---
 @onready var stats: StatsComponent = $StatsComponent as StatsComponent
@@ -92,6 +103,10 @@ func _ready() -> void:
 		overhead_health_bar.max_value = stats.get_stat("max_health")
 		overhead_health_bar.value = health.current_health
 
+	if stats != null:
+		current_mana = maxf(1.0, stats.get_stat("max_mana"))
+		mana_changed.emit(current_mana, current_mana)
+
 ## Підключення або автоматичне створення компонента досвіду та рівнів
 func _setup_experience_component() -> void:
 	experience = get_node_or_null("ExperienceComponent") as ExperienceComponent
@@ -114,6 +129,10 @@ func _on_experience_updated(current_xp: int, xp_to_next: int) -> void:
 	experience_changed.emit(current_xp, xp_to_next)
 
 func _on_level_up(new_level: int, _unspent_points: int) -> void:
+	if stats != null:
+		var max_mp: float = maxf(1.0, stats.get_stat("max_mana"))
+		current_mana = max_mp
+		mana_changed.emit(current_mana, max_mp)
 	level_changed.emit(new_level)
 
 ## Підключення або автоматичне створення компонента візуалізації екіпірування на Skeleton2D
@@ -289,6 +308,7 @@ func to_dict() -> Dictionary:
 		"position_x": global_position.x,
 		"position_y": global_position.y,
 		"gold": gold,
+		"premium_currency": premium_currency,
 		"experience": experience.to_dict() if experience != null else {},
 		"codex": codex.to_dict() if codex != null else {},
 		"inventory": inv_array,
@@ -303,6 +323,8 @@ func from_dict(data: Dictionary) -> void:
 	)
 	gold = maxi(0, int(data.get("gold", 0)))
 	gold_changed.emit(gold)
+	premium_currency = maxi(0, int(data.get("premium_currency", 0)))
+	premium_currency_changed.emit(premium_currency)
 
 	var exp_data: Variant = data.get("experience", {})
 	if experience != null and exp_data is Dictionary:
@@ -349,7 +371,7 @@ func from_dict(data: Dictionary) -> void:
 			if created is EquipmentData:
 				var eq_inst: EquipmentData = created as EquipmentData
 				eq_inst.enchant_level = ench_lvl
-				equip_item(eq_inst)
+				equip_item(eq_inst, int(slot_key))
 
 ## Програмна прив'язка клавіш A та D до стандартних дій руху вліво/вправо
 func _ensure_movement_inputs() -> void:
@@ -386,7 +408,7 @@ func add_item(new_item: ItemData) -> void:
 	inventory.append(item_copy)
 	inventory_updated.emit()
 
-## Синхронізація максимального ХП при зміні екіпірування або характеристик
+## Синхронізація максимального ХП та МП при зміні екіпірування або характеристик
 func _on_stats_recalculated() -> void:
 	if stats == null or health == null:
 		return
@@ -398,12 +420,239 @@ func _on_stats_recalculated() -> void:
 		overhead_health_bar.value = health.current_health
 	health_changed.emit(health.current_health)
 
+	var max_mp: float = maxf(1.0, stats.get_stat("max_mana"))
+	current_mana = clampf(current_mana, 0.0, max_mp)
+	mana_changed.emit(current_mana, max_mp)
+
+## Витрата мани (для майбутніх умінь та заклять)
+func spend_mana(amount: float) -> bool:
+	if amount <= 0.0 or current_mana < amount:
+		return false
+	current_mana -= amount
+	var max_mp: float = maxf(1.0, stats.get_stat("max_mana")) if stats != null else 100.0
+	mana_changed.emit(current_mana, max_mp)
+	return true
+
+## Відновлення мани (зіллям, відпочинком або в Адмін-панелі)
+func restore_mana(amount: float) -> void:
+	if amount <= 0.0 or stats == null:
+		return
+	var max_mp: float = maxf(1.0, stats.get_stat("max_mana"))
+	current_mana = minf(max_mp, current_mana + amount)
+	mana_changed.emit(current_mana, max_mp)
+
 ## Задає горизонтальний напрямок руху від сенсорного керування (Android / iOS)
 func set_touch_move_axis(axis: float) -> void:
 	_touch_move_axis = clampf(axis, -1.0, 1.0)
 
+## Нарахування преміум-валюти (тимчасово)
+func add_premium_currency(amount: int) -> void:
+	if amount <= 0:
+		return
+	premium_currency += amount
+	premium_currency_changed.emit(premium_currency)
+
+## Списання преміум-валюти
+func spend_premium_currency(amount: int) -> bool:
+	if amount <= 0 or premium_currency < amount:
+		return false
+	premium_currency -= amount
+	premium_currency_changed.emit(premium_currency)
+	return true
+
+## Назавжди видаляє обрані предмети з інвентарю (кошик) і повертає кількість видалених слотів
+func delete_inventory_items(indices: Array[int]) -> int:
+	if indices.is_empty():
+		return 0
+	var unique_valid: Array[int] = []
+	for idx: int in indices:
+		if idx >= 0 and idx < inventory.size() and not unique_valid.has(idx):
+			unique_valid.append(idx)
+	if unique_valid.is_empty():
+		return 0
+	unique_valid.sort()
+	unique_valid.reverse()
+	for idx: int in unique_valid:
+		inventory.remove_at(idx)
+	inventory_updated.emit()
+	var save_mgr: SaveManager = SaveManager.get_instance()
+	if save_mgr != null:
+		save_mgr.request_autosave()
+	return unique_valid.size()
+
+## Видаляє задану кількість штук із конкретного стаку інвентарю (або весь слот, якщо qty >= quantity)
+func delete_inventory_item_quantity(inventory_index: int, qty_to_delete: int) -> int:
+	if inventory_index < 0 or inventory_index >= inventory.size() or qty_to_delete <= 0:
+		return 0
+	var item: ItemData = inventory[inventory_index]
+	if item == null:
+		return 0
+	var removed: int = mini(qty_to_delete, maxi(1, item.quantity))
+	if removed >= item.quantity:
+		inventory.remove_at(inventory_index)
+	else:
+		item.quantity -= removed
+	inventory_updated.emit()
+	var save_mgr: SaveManager = SaveManager.get_instance()
+	if save_mgr != null:
+		save_mgr.request_autosave()
+	return removed
+
+## Повертає одягнений предмет у сумісному слоті для картки порівняння
+func get_equipped_for_comparison(eq: EquipmentData) -> EquipmentData:
+	if eq == null:
+		return null
+	if EquipmentData.is_ring_slot(eq.slot_type):
+		if equipped_items.has(EquipmentData.EquipmentSlot.ACCESSORY):
+			return equipped_items[EquipmentData.EquipmentSlot.ACCESSORY] as EquipmentData
+		if equipped_items.has(EquipmentData.EquipmentSlot.RING_2):
+			return equipped_items[EquipmentData.EquipmentSlot.RING_2] as EquipmentData
+		return null
+	if EquipmentData.is_rune_slot(eq.slot_type):
+		var rune_slots: Array[int] = [
+			EquipmentData.EquipmentSlot.RUNE_1,
+			EquipmentData.EquipmentSlot.RUNE_2,
+			EquipmentData.EquipmentSlot.RUNE_3,
+			EquipmentData.EquipmentSlot.RUNE_4
+		]
+		for r_slot: int in rune_slots:
+			if equipped_items.has(r_slot):
+				return equipped_items[r_slot] as EquipmentData
+		return null
+	return equipped_items.get(eq.slot_type) as EquipmentData
+
+## Повертає кількість додаткових слотів інвентарю від поточного спорядження
+func get_bonus_inventory_slots() -> int:
+	var bonus: int = 0
+	for slot_key: Variant in equipped_items.keys():
+		var eq: EquipmentData = equipped_items[slot_key] as EquipmentData
+		if eq != null and eq.bonus_inventory_slots > 0:
+			bonus += eq.bonus_inventory_slots
+	return bonus
+
+## Повертає поточну максимальну кількість відкритих слотів інвентарю (база 32 + бонуси)
+func get_max_inventory_slots() -> int:
+	var total: int = BASE_INVENTORY_SLOTS + get_bonus_inventory_slots()
+	var min_for_items: int = inventory.size()
+	var needed: int = maxi(total, min_for_items)
+	var rows: int = int(ceil(float(needed) / float(INVENTORY_COLUMNS)))
+	return maxi(BASE_INVENTORY_SLOTS, rows * INVENTORY_COLUMNS)
+
+## Повертає загальну кількість відображуваних клітинок (відкриті + закриті із замочком для скролу)
+func get_total_display_inventory_slots() -> int:
+	return maxi(TOTAL_DISPLAY_SLOTS, get_max_inventory_slots())
+
+## Переставляння або обмін двох предметів у сумці (Drag & Drop)
+func swap_inventory_items(from_index: int, to_index: int) -> bool:
+	if from_index < 0 or from_index >= inventory.size():
+		return false
+	if from_index == to_index or to_index < 0:
+		return false
+
+	# Якщо перетягнули на інший зайнятий слот — міняємо місцями
+	if to_index < inventory.size():
+		var temp: ItemData = inventory[from_index]
+		inventory[from_index] = inventory[to_index]
+		inventory[to_index] = temp
+	else:
+		# Якщо перетягнули у порожній слот — переносимо в кінець заповнених слотів
+		var moved: ItemData = inventory[from_index]
+		inventory.remove_at(from_index)
+		inventory.append(moved)
+
+	inventory_updated.emit()
+	return true
+
+## Одягання предмета на конкретний слот екіпірування (або автоматично у вільний сумісний слот, якщо target_slot == -1)
+func equip_from_inventory_to_slot(inventory_index: int, target_slot: int = -1) -> bool:
+	if inventory_index < 0 or inventory_index >= inventory.size():
+		return false
+	var item: ItemData = inventory[inventory_index]
+	if not (item is EquipmentData):
+		return false
+	var eq: EquipmentData = item as EquipmentData
+	if target_slot >= 0 and not eq.can_fit_in_slot(target_slot):
+		return false
+	return _equip_from_inventory_internal(inventory_index, target_slot)
+
+## Визначає цільовий слот (для перснів і рун автоматично шукає перший вільний слот)
+func _resolve_equip_slot(eq: EquipmentData, preferred_slot: int = -1) -> int:
+	if preferred_slot >= 0 and eq.can_fit_in_slot(preferred_slot):
+		return preferred_slot
+	if EquipmentData.is_ring_slot(eq.slot_type):
+		if not equipped_items.has(EquipmentData.EquipmentSlot.ACCESSORY):
+			return EquipmentData.EquipmentSlot.ACCESSORY
+		if not equipped_items.has(EquipmentData.EquipmentSlot.RING_2):
+			return EquipmentData.EquipmentSlot.RING_2
+		return EquipmentData.EquipmentSlot.ACCESSORY
+	if EquipmentData.is_rune_slot(eq.slot_type):
+		var rune_slots: Array[int] = [
+			EquipmentData.EquipmentSlot.RUNE_1,
+			EquipmentData.EquipmentSlot.RUNE_2,
+			EquipmentData.EquipmentSlot.RUNE_3,
+			EquipmentData.EquipmentSlot.RUNE_4
+		]
+		for r_slot: int in rune_slots:
+			if not equipped_items.has(r_slot):
+				return r_slot
+		return EquipmentData.EquipmentSlot.RUNE_1
+	return eq.slot_type
+
+## Ущільнення стаків і двостороннє сортування інвентарю (0=Рідкість, 1=Тип, 2=Назва, 3=Ціна, 4=Кількість)
+func sort_inventory(sort_mode: int, descending: bool = true) -> void:
+	# 1. Спочатку об'єднуємо неповні стаки однакових предметів
+	var merged: Array[ItemData] = []
+	for item: ItemData in inventory:
+		if item == null:
+			continue
+		if item.is_stackable:
+			var remaining: int = item.quantity
+			for existing: ItemData in merged:
+				if existing.id == item.id and existing.quantity < existing.max_stack_size:
+					var can_add: int = mini(existing.max_stack_size - existing.quantity, remaining)
+					existing.quantity += can_add
+					remaining -= can_add
+					if remaining <= 0:
+						break
+			if remaining > 0:
+				item.quantity = remaining
+				merged.append(item)
+		else:
+			merged.append(item)
+
+	inventory = merged
+
+	# 2. Сортування за обраним критерієм із підтримкою напрямку (↓ спадання / ↑ зростання)
+	inventory.sort_custom(func(a: ItemData, b: ItemData) -> bool:
+		var cmp: int = 0
+		match sort_mode:
+			0: # За рідкістю
+				cmp = int(a.rarity) - int(b.rarity)
+			1: # За типом предмета
+				cmp = int(a.type) - int(b.type)
+				if cmp == 0:
+					cmp = int(a.rarity) - int(b.rarity)
+			2: # За назвою
+				cmp = b.name.naturalnocasecmp_to(a.name)
+			3: # За загальною ціною стаку
+				cmp = (a.price * a.quantity) - (b.price * b.quantity)
+			4: # За кількістю в стаку
+				cmp = a.quantity - b.quantity
+			_:
+				cmp = b.name.naturalnocasecmp_to(a.name)
+
+		if cmp != 0:
+			return (cmp > 0) if descending else (cmp < 0)
+		var name_cmp: int = a.name.naturalnocasecmp_to(b.name)
+		return (name_cmp < 0) if descending else (name_cmp > 0)
+	)
+	inventory_updated.emit()
+
 ## Одягання предмета з інвентарю зі зворотним перенесенням попереднього у сумку
 func equip_from_inventory(inventory_index: int) -> bool:
+	return _equip_from_inventory_internal(inventory_index, -1)
+
+func _equip_from_inventory_internal(inventory_index: int, preferred_slot: int) -> bool:
 	if inventory_index < 0 or inventory_index >= inventory.size():
 		return false
 
@@ -412,13 +661,13 @@ func equip_from_inventory(inventory_index: int) -> bool:
 		return false
 
 	var equip_data: EquipmentData = item as EquipmentData
-	var slot: int = equip_data.slot_type
+	var slot: int = _resolve_equip_slot(equip_data, preferred_slot)
 	var previous_equip: EquipmentData = null
 	if equipped_items.has(slot) and equipped_items[slot] is EquipmentData:
 		previous_equip = equipped_items[slot] as EquipmentData
 
 	inventory.remove_at(inventory_index)
-	equip_item(equip_data)
+	equip_item(equip_data, slot)
 
 	if previous_equip != null:
 		inventory.append(previous_equip)
@@ -491,11 +740,11 @@ func drop_from_inventory(inventory_index: int) -> bool:
 	return true
 
 ## Одягання екіпірування з автоматичним нарахуванням бонусів характеристик
-func equip_item(equip_data: EquipmentData) -> void:
+func equip_item(equip_data: EquipmentData, override_slot: int = -1) -> void:
 	if equip_data == null or stats == null:
 		return
 		
-	var slot: int = equip_data.slot_type
+	var slot: int = override_slot if override_slot >= 0 else equip_data.slot_type
 	if equipped_items.has(slot):
 		unequip_slot(slot)
 		
@@ -586,6 +835,15 @@ func _physics_process(delta: float) -> void:
 	move_and_slide()
 	_update_animation_state()
 
+	# Пасивна регенерація мани
+	if stats != null:
+		var max_mp: float = maxf(1.0, stats.get_stat("max_mana"))
+		if current_mana < max_mp:
+			var regen: float = maxf(0.0, stats.get_stat("mana_regeneration"))
+			if regen > 0.0:
+				current_mana = minf(max_mp, current_mana + regen * delta)
+				mana_changed.emit(current_mana, max_mp)
+
 ## Обробка атаки лише коли клік/кнопка не перехоплені інтерфейсом (UI)
 func _unhandled_input(event: InputEvent) -> void:
 	if is_dead or is_attacking:
@@ -662,6 +920,10 @@ func respawn() -> void:
 	if health != null:
 		health.heal(99999.0)
 		health_changed.emit(health.current_health)
+	if stats != null:
+		var max_mp: float = maxf(1.0, stats.get_stat("max_mana"))
+		current_mana = max_mp
+		mana_changed.emit(current_mana, max_mp)
 
 func _on_health_updated(current: float, max_hp: float) -> void:
 	if overhead_health_bar != null:

@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+  <defs>
+    <linearGradient id="hex_rim2" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#F2DFB4"/>
+      <stop offset="48%" stop-color="#B08D52"/>
+      <stop offset="100%" stop-color="#5E4424"/>
+    </linearGradient>
+    <linearGradient id="hex_core2" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#2E313D"/>
+      <stop offset="55%" stop-color="#1B1D25"/>
+      <stop offset="100%" stop-color="#111218"/>
+    </linearGradient>
+    <linearGradient id="hex_sheen2" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.14"/>
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0.0"/>
+    </linearGradient>
+  </defs>
+  <!-- Витончений тонкорамковий шестикутний значок рівня -->
+  <polygon points="32,4 56,18 56,46 32,60 8,46 8,18" fill="url(#hex_core2)" stroke="#0B0B0F" stroke-width="4.5" stroke-linejoin="miter"/>
+  <polygon points="32,4 56,18 56,46 32,60 8,46 8,18" fill="none" stroke="url(#hex_rim2)" stroke-width="2.4" stroke-linejoin="miter"/>
+  <polygon points="32,9 51.5,20.5 32,32 12.5,20.5" fill="url(#hex_sheen2)"/>
+  <polygon points="32,10 51,21 51,43 32,54 13,43 13,21" fill="none" stroke="#E4D0A2" stroke-opacity="0.28" stroke-width="1"/>
+</svg>

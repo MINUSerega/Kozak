@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" viewBox="0 0 36 36">
+  <!-- Порожній слот: Топірець / Основна зброя -->
+  <g fill="#8C7E6B" fill-opacity="0.26" stroke="#A6967E" stroke-opacity="0.60" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+    <line x1="9" y1="28" x2="26" y2="11" stroke-width="2.2"/>
+    <path d="M18 9 C22 7 27 9 28 15 C24 17 20 17 17 14 Z"/>
+    <line x1="11" y1="22" x2="15" y2="26"/>
+  </g>
+</svg>

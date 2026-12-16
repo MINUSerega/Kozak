@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32">
+  <!-- Іконка категорії: Зброя (меч) -->
+  <path d="M 25,5 L 27,7 L 14,20 L 12,18 Z" fill="#E4D6BB"/>
+  <path d="M 25,5 L 22,5 L 11,16 L 12,18 Z" fill="#D2B681"/>
+  <path d="M 8,15 L 17,24 L 15,26 L 6,17 Z" fill="#D2B681"/>
+  <path d="M 10,21 L 6,25 L 7,26 L 11,22 Z" fill="#B69458"/>
+  <circle cx="5.5" cy="26.5" r="2" fill="#E4D6BB"/>
+</svg>

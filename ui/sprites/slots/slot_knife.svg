@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" viewBox="0 0 36 36">
+  <!-- Порожній слот: Ніж / Кинджал -->
+  <g fill="#8C7E6B" fill-opacity="0.28" stroke="#A6967E" stroke-opacity="0.60" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M27 9 L21 21 L15 15 Z"/>
+    <line x1="13" y1="13" x2="23" y2="23"/>
+    <line x1="17" y1="19" x2="10" y2="26" stroke-width="2.4"/>
+  </g>
+</svg>

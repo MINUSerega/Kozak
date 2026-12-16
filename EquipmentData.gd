@@ -1,16 +1,47 @@
 extends ItemData
 class_name EquipmentData
 
-# Куди це вдягається?
+# Куди це вдягається? (Індекси 0..6 збережено для повної сумісності зі збереженнями)
 enum EquipmentSlot {
-	WEAPON,   # Зброя (права рука)
-	OFFHAND,  # Щит / Друга зброя (ліва рука)
-	HEAD,     # Шолом
-	CHEST,    # Броня / Тіло
-	LEGS,     # Штани
-	FEET,     # Чоботи
-	ACCESSORY # Кільця / Амулети
+	WEAPON,    # 0: Основна зброя (Топірець / Шабля)
+	OFFHAND,   # 1: Друга рука (Магічна палиця / Щит)
+	HEAD,      # 2: Капелюх / Шолом
+	CHEST,     # 3: Сорочка / Базова броня
+	LEGS,      # 4: Штани
+	FEET,      # 5: Чоботи
+	ACCESSORY, # 6: Перстень 1
+	OUTERWEAR, # 7: Верхній одяг (жупан / плащ)
+	BELT,      # 8: Пояс (може додавати слоти інвентарю)
+	AMULET,    # 9: Намисто / Амулет
+	RING_2,    # 10: Перстень 2
+	KNIFE,     # 11: Ніж / Допоміжний клинок
+	POUCH,     # 12: Мішечок (може додавати слоти інвентарю)
+	RUNE_1,    # 13: Руна / Реліквія 1
+	RUNE_2,    # 14: Руна / Реліквія 2
+	RUNE_3,    # 15: Руна / Реліквія 3
+	RUNE_4     # 16: Руна / Реліквія 4
 }
+
+## Перевіряє, чи підходить це спорядження для заданого слота (персні підходять в обидва слоти, руни — в усі 4)
+func can_fit_in_slot(target_slot: int) -> bool:
+	if target_slot == slot_type:
+		return true
+	if is_ring_slot(slot_type) and is_ring_slot(target_slot):
+		return true
+	if is_rune_slot(slot_type) and is_rune_slot(target_slot):
+		return true
+	return false
+
+static func is_ring_slot(slot_id: int) -> bool:
+	return slot_id == EquipmentSlot.ACCESSORY or slot_id == EquipmentSlot.RING_2
+
+static func is_rune_slot(slot_id: int) -> bool:
+	return (
+		slot_id == EquipmentSlot.RUNE_1
+		or slot_id == EquipmentSlot.RUNE_2
+		or slot_id == EquipmentSlot.RUNE_3
+		or slot_id == EquipmentSlot.RUNE_4
+	)
 
 @export var slot_type: EquipmentSlot = EquipmentSlot.WEAPON
 
@@ -35,6 +66,7 @@ enum EquipmentSlot {
 @export var bonus_intelligence: float = 0.0
 @export var bonus_constitution: float = 0.0 # Це дасть +до Max HP
 @export var bonus_speed: float = 0.0        # Чоботи можуть давати швидкість
+@export var bonus_inventory_slots: int = 0  # Пояс або броня можуть розширювати сумку (кратно 8)
 
 # --- ЗАТОЧКА (ЕНЧАНТУВАННЯ) ---
 @export_group("Enchanting")
@@ -83,7 +115,7 @@ func get_next_enchant_chance() -> float:
 
 ## ID сувою, потрібного для заточки цього типу екіпірування
 func get_required_scroll_id() -> String:
-	if slot_type == EquipmentSlot.WEAPON or slot_type == EquipmentSlot.OFFHAND:
+	if slot_type == EquipmentSlot.WEAPON or slot_type == EquipmentSlot.OFFHAND or slot_type == EquipmentSlot.KNIFE:
 		return "con_0002"
 	return "con_0003"
 

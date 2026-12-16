@@ -6,6 +6,8 @@ signal move_axis_changed(axis: float)
 signal attack_pressed
 signal interact_pressed
 
+const TEX_TOUCH_BTN_INK: String = "res://ui/sprites/touch_btn_ink.png"
+
 var _left_held: bool = false
 var _right_held: bool = false
 var _force_enabled: bool = false
@@ -70,12 +72,12 @@ func _build_controls() -> void:
 	_left_box.add_theme_constant_override("separation", 20)
 	add_child(_left_box)
 
-	var btn_left: Button = _create_touch_button("◄", Vector2(96.0, 96.0), Color(0.12, 0.14, 0.18, 0.62), Color(0.82, 0.68, 0.35, 0.85), 32)
+	var btn_left: Button = _create_touch_button("◄", Vector2(96.0, 96.0), Color(0.92, 0.88, 0.82, 0.82), 32)
 	btn_left.button_down.connect(_on_left_down)
 	btn_left.button_up.connect(_on_left_up)
 	_left_box.add_child(btn_left)
 
-	var btn_right: Button = _create_touch_button("►", Vector2(96.0, 96.0), Color(0.12, 0.14, 0.18, 0.62), Color(0.82, 0.68, 0.35, 0.85), 32)
+	var btn_right: Button = _create_touch_button("►", Vector2(96.0, 96.0), Color(0.92, 0.88, 0.82, 0.82), 32)
 	btn_right.button_down.connect(_on_right_down)
 	btn_right.button_up.connect(_on_right_up)
 	_left_box.add_child(btn_right)
@@ -95,36 +97,41 @@ func _build_controls() -> void:
 	_right_box.alignment = BoxContainer.ALIGNMENT_END
 	add_child(_right_box)
 
-	var btn_interact: Button = _create_touch_button("ДІЯ\n[E]", Vector2(88.0, 88.0), Color(0.10, 0.24, 0.16, 0.68), Color(0.45, 0.90, 0.55, 0.85), 18)
+	var btn_interact: Button = _create_touch_button("ДІЯ\n[E]", Vector2(88.0, 88.0), Color(0.76, 1.02, 0.80, 0.86), 18)
 	btn_interact.size_flags_vertical = Control.SIZE_SHRINK_END
 	btn_interact.pressed.connect(_on_interact_pressed)
 	_right_box.add_child(btn_interact)
 
-	var btn_attack: Button = _create_touch_button("АТАКА", Vector2(104.0, 104.0), Color(0.38, 0.10, 0.10, 0.72), Color(0.95, 0.55, 0.28, 0.90), 20)
+	var btn_attack: Button = _create_touch_button("АТАКА", Vector2(104.0, 104.0), Color(1.18, 0.68, 0.62, 0.90), 20)
 	btn_attack.size_flags_vertical = Control.SIZE_SHRINK_END
 	btn_attack.pressed.connect(_on_attack_pressed)
 	_right_box.add_child(btn_attack)
 
-func _create_touch_button(caption: String, min_size: Vector2, bg_color: Color, border_color: Color, font_size: int) -> Button:
+func _create_touch_button(caption: String, min_size: Vector2, tint_color: Color, font_size: int) -> Button:
 	var btn: Button = Button.new()
 	btn.text = caption
 	btn.custom_minimum_size = min_size
 	btn.focus_mode = Control.FOCUS_NONE
 	btn.add_theme_font_size_override("font_size", font_size)
-	btn.add_theme_color_override("font_color", Color(0.98, 0.96, 0.90))
+	btn.add_theme_color_override("font_color", UIPalette.TEXT_PRIMARY)
 
-	var normal_style: StyleBoxFlat = StyleBoxFlat.new()
-	normal_style.bg_color = bg_color
-	normal_style.border_color = border_color
-	normal_style.set_border_width_all(3)
-	normal_style.set_corner_radius_all(int(min_size.y * 0.35))
+	var normal_style: StyleBoxTexture = StyleBoxTexture.new()
+	if ResourceLoader.exists(TEX_TOUCH_BTN_INK):
+		normal_style.texture = load(TEX_TOUCH_BTN_INK) as Texture2D
+	normal_style.modulate_color = tint_color
 
-	var pressed_style: StyleBoxFlat = normal_style.duplicate() as StyleBoxFlat
-	pressed_style.bg_color = Color(bg_color.r + 0.15, bg_color.g + 0.15, bg_color.b + 0.15, minf(0.92, bg_color.a + 0.2))
+	var pressed_style: StyleBoxTexture = normal_style.duplicate() as StyleBoxTexture
+	pressed_style.modulate_color = Color(
+		minf(1.35, tint_color.r * 1.18),
+		minf(1.35, tint_color.g * 1.18),
+		minf(1.35, tint_color.b * 1.18),
+		minf(1.0, tint_color.a + 0.14)
+	)
 
 	btn.add_theme_stylebox_override("normal", normal_style)
 	btn.add_theme_stylebox_override("hover", normal_style)
 	btn.add_theme_stylebox_override("pressed", pressed_style)
+	btn.add_theme_stylebox_override("focus", normal_style)
 	return btn
 
 ## Врахування Safe Area для вирізів екрана (iPhone Notch / Dynamic Island / Android gesture bar)

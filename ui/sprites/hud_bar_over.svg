@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="18" viewBox="0 0 256 18">
+  <defs>
+    <linearGradient id="gold_hairline" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#EAD6A8"/>
+      <stop offset="50%" stop-color="#A6854D"/>
+      <stop offset="100%" stop-color="#604625"/>
+    </linearGradient>
+  </defs>
+  <!-- Ультратонка бронзово-золота рамка з витонченим вістрям праворуч (без грубої обводки) -->
+  <polygon points="1,1 244.5,1 254.5,9 244.5,17 1,17" fill="none" stroke="#0C0A08" stroke-opacity="0.92" stroke-width="2.2" stroke-linejoin="miter"/>
+  <polygon points="1.8,1.8 244.2,1.8 253.4,9 244.2,16.2 1.8,16.2" fill="none" stroke="url(#gold_hairline)" stroke-width="1.25" stroke-linejoin="miter"/>
+  <!-- Делікатний внутрішній тіньовий край та легка вертикальна насічка зліва -->
+  <line x1="6" y1="3" x2="6" y2="15" stroke="#E7D1A1" stroke-opacity="0.22" stroke-width="1"/>
+  <polygon points="3,2.8 243.5,2.8 250.5,8.2 3,8.2" fill="#FFFFFF" fill-opacity="0.06"/>
+</svg>

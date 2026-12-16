@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" viewBox="0 0 36 36">
+  <!-- Порожній слот: Пояс -->
+  <g fill="#8C7E6B" fill-opacity="0.26" stroke="#A6967E" stroke-opacity="0.58" stroke-width="1.5" stroke-linejoin="round">
+    <rect x="5" y="14" width="26" height="8" rx="2"/>
+    <rect x="14" y="12" width="8" height="12" rx="1.5" fill="#1D1A17"/>
+    <line x1="18" y1="15" x2="18" y2="21"/>
+  </g>
+</svg>

@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" viewBox="0 0 36 36">
+  <!-- Порожній слот: Перстень -->
+  <g fill="none" stroke="#A6967E" stroke-opacity="0.60" stroke-width="1.7" stroke-linejoin="round">
+    <circle cx="18" cy="21" r="8"/>
+    <polygon points="18,8 22,12 18,15 14,12" fill="#8C7E6B" fill-opacity="0.34"/>
+  </g>
+</svg>

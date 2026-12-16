@@ -1,37 +1,53 @@
 [gd_scene format=3 uid="uid://dah8algphmxxv"]
 
-[ext_resource type="Texture2D" uid="uid://bgi6tlks22gi6" path="res://environment/inventory_03.png" id="1_d1f1n"]
+[ext_resource type="Script" path="res://scripts/ui/inventory_slot_ui.gd" id="1_slot_script"]
+[ext_resource type="Texture2D" path="res://ui/sprites/slot_ink.png" id="2_slot_frame"]
 
 [sub_resource type="LabelSettings" id="LabelSettings_d1f1n"]
-font_size = 13
+font_size = 12
+font_color = Color(0.95, 0.92, 0.85, 1)
 outline_size = 3
-outline_color = Color(0.01, 0.01, 0.01, 1)
+outline_color = Color(0.02, 0.02, 0.02, 1)
 
 [node name="InventorySlot" type="TextureRect" unique_id=1760691529]
-custom_minimum_size = Vector2(43, 43)
-offset_right = 40.0
-offset_bottom = 40.0
-texture = ExtResource("1_d1f1n")
+custom_minimum_size = Vector2(50, 50)
+offset_right = 50.0
+offset_bottom = 50.0
+mouse_filter = 1
+texture = ExtResource("2_slot_frame")
 expand_mode = 1
+script = ExtResource("1_slot_script")
 
 [node name="Icon" type="TextureRect" parent="." unique_id=1802235437]
-custom_minimum_size = Vector2(43, 43)
-layout_mode = 0
-offset_right = 43.0
-offset_bottom = 43.0
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 2.0
+offset_top = 2.0
+offset_right = -2.0
+offset_bottom = -2.0
+grow_horizontal = 2
+grow_vertical = 2
 mouse_filter = 2
 expand_mode = 1
 stretch_mode = 5
 
 [node name="AmountLabel" type="Label" parent="." unique_id=1576672033]
+visible = false
 layout_mode = 1
-anchors_preset = 2
+anchors_preset = 3
+anchor_left = 1.0
 anchor_top = 1.0
+anchor_right = 1.0
 anchor_bottom = 1.0
-offset_left = 3.0
-offset_top = -16.0
-offset_right = 44.0
+offset_left = -44.0
+offset_top = -18.0
+offset_right = -3.0
+offset_bottom = -1.0
+grow_horizontal = 0
 grow_vertical = 0
 text = "9"
 label_settings = SubResource("LabelSettings_d1f1n")
+horizontal_alignment = 2
 vertical_alignment = 2

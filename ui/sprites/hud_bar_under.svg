@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="18" viewBox="0 0 256 18">
+  <defs>
+    <linearGradient id="track2" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#090A0E" stop-opacity="0.95"/>
+      <stop offset="55%" stop-color="#15171F" stop-opacity="0.92"/>
+      <stop offset="100%" stop-color="#0D0F14" stop-opacity="0.95"/>
+    </linearGradient>
+  </defs>
+  <!-- Тонка темна підкладка шкали 256x18 зі стрілоподібним вістрям праворуч -->
+  <polygon points="2,2 244,2 253,9 244,16 2,16" fill="url(#track2)"/>
+</svg>

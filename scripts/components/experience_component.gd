@@ -13,8 +13,10 @@ signal stat_points_changed(unspent_stat_points: int)
 @export var max_level: int = 100
 ## Кількість досвіду для переходу з 1-го на 2-й рівень
 @export var base_xp_required: int = 100
-## Множник зростання необхідного досвіду на кожен наступний рівень
-@export var xp_growth_multiplier: float = 1.35
+## Степінь поліноміальної кривої досвіду (класична RPG-крива без переповнення на високих рівнях)
+@export var xp_growth_multiplier: float = 2.2
+## Захисний ліміт досвіду на рівень (запобігає переповненню чисел)
+const MAX_SAFE_XP_PER_LEVEL: int = 1000000000
 ## Кількість вільних очок характеристик за кожен новий рівень
 @export var stat_points_per_level: int = 3
 
@@ -46,12 +48,19 @@ func _ready() -> void:
 	experience_changed.emit(current_xp, get_xp_for_next_level())
 	stat_points_changed.emit(unspent_stat_points)
 
-## Розрахунок необхідного досвіду для переходу на наступний рівень
+## Розрахунок необхідного досвіду для переходу на наступний рівень (поліноміальна RPG-крива: 100 → ~1.23M на 99-му)
 func get_xp_for_next_level() -> int:
 	if current_level >= max_level:
 		return 0
-	var scaled: float = float(base_xp_required) * pow(xp_growth_multiplier, float(current_level - 1))
-	return maxi(1, int(roundf(scaled)))
+	var exponent: float = clampf(xp_growth_multiplier, 1.1, 3.0)
+	var scaled: float = float(base_xp_required) * pow(float(current_level), exponent)
+	# Округлення до охайних значень (до десятків після 1000, до сотень після 10000)
+	var raw_int: int = clampi(int(round(scaled)), 1, MAX_SAFE_XP_PER_LEVEL)
+	if raw_int >= 10000:
+		return int(round(float(raw_int) / 100.0)) * 100
+	if raw_int >= 1000:
+		return int(round(float(raw_int) / 10.0)) * 10
+	return raw_int
 
 ## Нарахування досвіду з автоматичною обробкою одного або кількох рівнів підряд
 func add_experience(amount: int) -> void:
@@ -88,8 +97,21 @@ func set_level(target_level: int) -> void:
 	current_level = clamped_level
 	current_xp = 0
 
+	var max_total_points: int = maxi(0, (current_level - 1) * stat_points_per_level)
 	if delta_levels > 0:
 		unspent_stat_points += delta_levels * stat_points_per_level
+	elif delta_levels < 0:
+		# При пониженні рівня коректно перераховуємо очки й прибираємо зайві вкладені стати
+		var total_allocated: int = 0
+		for key: Variant in allocated_stats.keys():
+			total_allocated += maxi(0, int(allocated_stats[key]))
+		if total_allocated > max_total_points:
+			for key: Variant in allocated_stats.keys():
+				allocated_stats[key] = 0
+			unspent_stat_points = max_total_points
+			_apply_allocated_stats_to_component()
+		else:
+			unspent_stat_points = clampi(max_total_points - total_allocated, 0, max_total_points)
 
 	if health_component != null and is_instance_valid(health_component):
 		health_component.initialize_health()

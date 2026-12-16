@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" viewBox="0 0 36 36">
+  <!-- Порожній слот: Намисто / Оберіг -->
+  <g fill="none" stroke="#A6967E" stroke-opacity="0.58" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M10 8 C10 18 14 21 18 21 C22 21 26 18 26 8"/>
+    <polygon points="18,20 22.5,24.5 18,29.5 13.5,24.5" fill="#8C7E6B" fill-opacity="0.30"/>
+  </g>
+</svg>

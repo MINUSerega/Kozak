@@ -5,6 +5,10 @@ class_name CodexWindow
 signal closed
 
 const ALL_CATEGORY: String = "Усі"
+const TEX_SUBPANEL: String = "res://ui/sprites/subpanel_ink.png"
+const TEX_SLOT_FRAME: String = "res://ui/sprites/slot_ink.png"
+const TEX_TAB_ACTIVE: String = "res://ui/sprites/tab_ink_active.png"
+const TEX_TAB_INACTIVE: String = "res://ui/sprites/tab_ink_inactive.png"
 
 var _player: Player = null
 var _selected_category: String = ALL_CATEGORY
@@ -14,6 +18,7 @@ var _bonuses_label: Label = null
 var _status_label: Label = null
 var _filter_bar: HBoxContainer = null
 var _entries_list: VBoxContainer = null
+var _confirm_dialog: ConfirmDialog = null
 
 func _ready() -> void:
 	name = "CodexWindow"
@@ -25,7 +30,7 @@ func _ready() -> void:
 func _build_ui() -> void:
 	var backdrop: ColorRect = ColorRect.new()
 	backdrop.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	backdrop.color = Color(0.0, 0.0, 0.0, 0.62)
+	backdrop.color = Color(UIPalette.INK_DEEP, 0.70)
 	backdrop.mouse_filter = Control.MOUSE_FILTER_STOP
 	add_child(backdrop)
 
@@ -35,24 +40,15 @@ func _build_ui() -> void:
 	add_child(center_box)
 
 	var panel: PanelContainer = PanelContainer.new()
-	panel.custom_minimum_size = Vector2(900.0, 640.0)
+	panel.custom_minimum_size = Vector2(920.0, 660.0)
 	panel.mouse_filter = Control.MOUSE_FILTER_STOP
-
-	if String(ProjectSettings.get_setting("gui/theme/custom", "")).is_empty():
-		var style: StyleBoxFlat = StyleBoxFlat.new()
-		style.bg_color = Color(0.08, 0.08, 0.11, 0.96)
-		style.border_color = Color(0.78, 0.66, 0.30, 0.95)
-		style.set_border_width_all(2)
-		style.set_corner_radius_all(10)
-		style.set_content_margin_all(16)
-		panel.add_theme_stylebox_override("panel", style)
 	center_box.add_child(panel)
 
 	var root_vbox: VBoxContainer = VBoxContainer.new()
 	root_vbox.add_theme_constant_override("separation", 10)
 	panel.add_child(root_vbox)
 
-	# Заголовок Кодексу + лічильник завершених колекцій
+	# Заголовок Кодексу + лічильник завершених колекцій + хрестик-клинки
 	var header: HBoxContainer = HBoxContainer.new()
 	header.add_theme_constant_override("separation", 12)
 	root_vbox.add_child(header)
@@ -60,40 +56,54 @@ func _build_ui() -> void:
 	var title: Label = Label.new()
 	title.text = "КОДЕКС / КОЛЕКЦІЯ ПРЕДМЕТІВ"
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	title.add_theme_font_size_override("font_size", 21)
-	title.add_theme_color_override("font_color", Color(0.96, 0.82, 0.38))
+	title.add_theme_font_size_override("font_size", 22)
+	title.add_theme_color_override("font_color", UIPalette.TEXT_PRIMARY)
 	header.add_child(title)
 
 	_progress_label = Label.new()
 	_progress_label.text = "Завершено: 0 / 0"
-	_progress_label.add_theme_font_size_override("font_size", 16)
-	_progress_label.add_theme_color_override("font_color", Color(0.76, 0.86, 0.72))
+	_progress_label.add_theme_font_size_override("font_size", 15)
+	_progress_label.add_theme_color_override("font_color", UIPalette.GOLD_ANTIQUE)
 	header.add_child(_progress_label)
 
-	# Активні перманентні бонуси
+	var header_close_pad: Control = Control.new()
+	header_close_pad.custom_minimum_size = Vector2(24.0, 0.0)
+	header_close_pad.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	header.add_child(header_close_pad)
+
+	root_vbox.add_child(HSeparator.new())
+
+	# Блок активних перманентних бонусів у рваній підкладці
+	var bonus_banner: PanelContainer = PanelContainer.new()
+	bonus_banner.add_theme_stylebox_override("panel", _make_subpanel_style(Color(0.95, 1.05, 0.92, 0.72), 14.0, 10.0, 12.0, 8.0))
+	root_vbox.add_child(bonus_banner)
+
+	var banner_vbox: VBoxContainer = VBoxContainer.new()
+	banner_vbox.add_theme_constant_override("separation", 4)
+	bonus_banner.add_child(banner_vbox)
+
 	_bonuses_label = Label.new()
 	_bonuses_label.text = "Активні перманентні бонуси: поки що немає (здавай предмети нижче!)"
 	_bonuses_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_bonuses_label.add_theme_font_size_override("font_size", 14)
-	_bonuses_label.add_theme_color_override("font_color", Color(0.55, 0.95, 0.62))
-	root_vbox.add_child(_bonuses_label)
+	_bonuses_label.add_theme_color_override("font_color", UIPalette.STAT_POSITIVE)
+	banner_vbox.add_child(_bonuses_label)
 
-	# Рядок статусу реєстрації
 	_status_label = Label.new()
-	_status_label.text = "Реєструй знайдені предмети й дублікати назавжди, щоб підсилити характеристики Козака."
+	_status_label.text = "Реєструй знайдені предмети й дублікати назавжди, щоб підсилити характеристики персонажа."
 	_status_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_status_label.add_theme_font_size_override("font_size", 13)
-	_status_label.add_theme_color_override("font_color", Color(0.76, 0.84, 0.94))
-	root_vbox.add_child(_status_label)
+	_status_label.add_theme_color_override("font_color", UIPalette.TEXT_SECONDARY)
+	banner_vbox.add_child(_status_label)
 
-	# Панель фільтрів за категоріями
+	# Панель фільтрів за категоріями (Ink-Wash вкладки)
 	var filter_scroll: ScrollContainer = ScrollContainer.new()
 	filter_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	filter_scroll.custom_minimum_size = Vector2(0.0, 46.0)
+	filter_scroll.custom_minimum_size = Vector2(0.0, 44.0)
 	root_vbox.add_child(filter_scroll)
 
 	_filter_bar = HBoxContainer.new()
-	_filter_bar.add_theme_constant_override("separation", 8)
+	_filter_bar.add_theme_constant_override("separation", 6)
 	filter_scroll.add_child(_filter_bar)
 
 	# Прокручуваний список карток колекцій
@@ -119,9 +129,15 @@ func _build_ui() -> void:
 
 	var btn_close: Button = Button.new()
 	btn_close.text = "Закрити Кодекс [K]"
-	btn_close.custom_minimum_size = Vector2(200.0, 44.0)
+	btn_close.custom_minimum_size = Vector2(210.0, 44.0)
+	btn_close.focus_mode = Control.FOCUS_NONE
 	btn_close.pressed.connect(close_codex)
 	footer.add_child(btn_close)
+
+	UIPalette.attach_corner_close_button(panel, close_codex, 26.0, 10.0, 10.0, "Закрити Кодекс [K]")
+
+	_confirm_dialog = ConfirmDialog.new()
+	add_child(_confirm_dialog)
 
 ## Відкриття вікна Кодексу для активного гравця
 func open_codex(player: Player) -> void:
@@ -133,7 +149,15 @@ func open_codex(player: Player) -> void:
 	refresh_codex()
 	show()
 
+func handle_cancel_input() -> bool:
+	if _confirm_dialog != null and _confirm_dialog.visible:
+		_confirm_dialog.close_dialog()
+		return true
+	return false
+
 func close_codex() -> void:
+	if _confirm_dialog != null:
+		_confirm_dialog.close_dialog()
 	hide()
 	closed.emit()
 
@@ -146,11 +170,21 @@ func _rebuild_filters() -> void:
 			categories.append(cat)
 
 	for cat_name: String in categories:
+		var is_active: bool = (cat_name == _selected_category)
 		var btn: Button = Button.new()
 		btn.text = cat_name
-		btn.custom_minimum_size = Vector2(110.0, 38.0)
-		btn.toggle_mode = true
-		btn.button_pressed = (cat_name == _selected_category)
+		btn.custom_minimum_size = Vector2(118.0, 38.0)
+		btn.focus_mode = Control.FOCUS_NONE
+		btn.add_theme_font_size_override("font_size", 15)
+
+		var st_norm: StyleBoxTexture = _make_tab_style(TEX_TAB_ACTIVE if is_active else TEX_TAB_INACTIVE, Color.WHITE)
+		var st_hov: StyleBoxTexture = _make_tab_style(TEX_TAB_ACTIVE, Color.WHITE if is_active else Color(0.92, 0.88, 0.82, 0.82))
+		btn.add_theme_stylebox_override("normal", st_norm)
+		btn.add_theme_stylebox_override("hover", st_hov)
+		btn.add_theme_stylebox_override("pressed", st_norm)
+		btn.add_theme_stylebox_override("focus", st_hov)
+		btn.add_theme_color_override("font_color", UIPalette.GOLD_BRIGHT if is_active else UIPalette.TEXT_SECONDARY)
+
 		btn.pressed.connect(_on_category_selected.bind(cat_name))
 		_filter_bar.add_child(btn)
 
@@ -195,13 +229,8 @@ func _build_collection_card(entry: Dictionary, item_db: Node) -> void:
 	var is_done: bool = _player.codex.is_collection_completed(cid)
 
 	var card: PanelContainer = PanelContainer.new()
-	var style: StyleBoxFlat = StyleBoxFlat.new()
-	style.bg_color = Color(0.11, 0.16, 0.12, 0.94) if is_done else Color(0.12, 0.13, 0.16, 0.92)
-	style.border_color = Color(0.45, 0.92, 0.52, 0.95) if is_done else Color(0.36, 0.33, 0.28, 0.88)
-	style.set_border_width_all(2 if is_done else 1)
-	style.set_corner_radius_all(8)
-	style.set_content_margin_all(12)
-	card.add_theme_stylebox_override("panel", style)
+	var card_tint: Color = Color(0.68, 1.05, 0.74, 0.92) if is_done else Color(0.95, 0.92, 0.88, 0.88)
+	card.add_theme_stylebox_override("panel", _make_subpanel_style(card_tint, 16.0, 12.0, 14.0, 12.0))
 	_entries_list.add_child(card)
 
 	var card_vbox: VBoxContainer = VBoxContainer.new()
@@ -216,14 +245,16 @@ func _build_collection_card(entry: Dictionary, item_db: Node) -> void:
 	title_lbl.text = "[%s] %s" % [category, title]
 	title_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	title_lbl.add_theme_font_size_override("font_size", 17)
-	title_lbl.add_theme_color_override("font_color", Color(0.55, 1.0, 0.62) if is_done else Color(0.95, 0.88, 0.72))
+	title_lbl.add_theme_color_override("font_color", UIPalette.STAT_POSITIVE if is_done else UIPalette.TEXT_PRIMARY)
 	top_row.add_child(title_lbl)
 
 	var bonus_lbl: Label = Label.new()
-	bonus_lbl.text = ("✓ АКТИВНО: " + bonus_label) if is_done else ("Бонус: " + bonus_label)
+	bonus_lbl.text = ("✦ АКТИВНО: " + bonus_label) if is_done else ("Бонус: " + bonus_label)
 	bonus_lbl.add_theme_font_size_override("font_size", 15)
-	bonus_lbl.add_theme_color_override("font_color", Color(1.0, 0.86, 0.30) if is_done else Color(0.65, 0.88, 1.0))
+	bonus_lbl.add_theme_color_override("font_color", UIPalette.GOLD_BRIGHT if is_done else UIPalette.GOLD_ANTIQUE)
 	top_row.add_child(bonus_lbl)
+
+	card_vbox.add_child(HSeparator.new())
 
 	# Рядки потрібних предметів
 	var req_items: Array = entry.get("required_items", []) as Array
@@ -247,26 +278,23 @@ func _build_collection_card(entry: Dictionary, item_db: Node) -> void:
 		item_row.add_theme_constant_override("separation", 10)
 		card_vbox.add_child(item_row)
 
-		var icon: TextureRect = TextureRect.new()
-		icon.texture = item_preview.icon if item_preview != null else null
-		icon.custom_minimum_size = Vector2(38.0, 38.0)
-		icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		item_row.add_child(icon)
+		var icon_frame: PanelContainer = _create_item_icon_frame(item_preview)
+		item_row.add_child(icon_frame)
 
 		var item_name: String = item_preview.name if item_preview != null else item_id
 		var item_lbl: Label = Label.new()
 		item_lbl.text = "%s — здано: %d / %d   (у сумці: %d)" % [item_name, reg_qty, target_qty, in_bag]
 		item_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		item_lbl.add_theme_font_size_override("font_size", 14)
-		var item_color: Color = Color(0.55, 0.96, 0.62) if slot_done else (
-			ItemActionCard.get_rarity_color(item_preview.rarity) if item_preview != null else Color.WHITE
+		var item_color: Color = UIPalette.STAT_POSITIVE if slot_done else (
+			ItemActionCard.get_rarity_color(item_preview.rarity) if item_preview != null else UIPalette.TEXT_PRIMARY
 		)
 		item_lbl.add_theme_color_override("font_color", item_color)
 		item_row.add_child(item_lbl)
 
 		var btn_reg: Button = Button.new()
-		btn_reg.custom_minimum_size = Vector2(150.0, 40.0)
+		btn_reg.custom_minimum_size = Vector2(158.0, 40.0)
+		btn_reg.focus_mode = Control.FOCUS_NONE
 		if slot_done:
 			btn_reg.text = "Зареєстровано ✓"
 			btn_reg.disabled = true
@@ -277,7 +305,79 @@ func _build_collection_card(entry: Dictionary, item_db: Node) -> void:
 			btn_reg.pressed.connect(_on_register_pressed.bind(cid, item_id, item_name))
 		item_row.add_child(btn_reg)
 
+func _create_item_icon_frame(item: ItemData) -> PanelContainer:
+	var frame: PanelContainer = PanelContainer.new()
+	frame.custom_minimum_size = Vector2(46.0, 46.0)
+	frame.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	frame.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var st: StyleBoxTexture = StyleBoxTexture.new()
+	if ResourceLoader.exists(TEX_SLOT_FRAME):
+		st.texture = load(TEX_SLOT_FRAME) as Texture2D
+	st.texture_margin_left = 5.0
+	st.texture_margin_right = 5.0
+	st.texture_margin_top = 5.0
+	st.texture_margin_bottom = 5.0
+	st.content_margin_left = 2.0
+	st.content_margin_right = 2.0
+	st.content_margin_top = 2.0
+	st.content_margin_bottom = 2.0
+	if item != null:
+		st.modulate_color = Color.WHITE.lerp(ItemData.get_rarity_border_color(item.rarity), 0.40)
+	frame.add_theme_stylebox_override("panel", st)
+
+	var icon: TextureRect = TextureRect.new()
+	icon.texture = item.icon if item != null else null
+	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	frame.add_child(icon)
+	return frame
+
+func _make_subpanel_style(tint: Color, m_h: float, m_v: float, pad_h: float, pad_v: float) -> StyleBoxTexture:
+	var st: StyleBoxTexture = StyleBoxTexture.new()
+	if ResourceLoader.exists(TEX_SUBPANEL):
+		st.texture = load(TEX_SUBPANEL) as Texture2D
+	st.texture_margin_left = m_h
+	st.texture_margin_right = m_h
+	st.texture_margin_top = m_v
+	st.texture_margin_bottom = m_v
+	st.content_margin_left = pad_h
+	st.content_margin_right = pad_h
+	st.content_margin_top = pad_v
+	st.content_margin_bottom = pad_v
+	st.modulate_color = tint
+	return st
+
+func _make_tab_style(tex_path: String, tint: Color) -> StyleBoxTexture:
+	var st: StyleBoxTexture = StyleBoxTexture.new()
+	if ResourceLoader.exists(tex_path):
+		st.texture = load(tex_path) as Texture2D
+	st.texture_margin_left = 12.0
+	st.texture_margin_right = 12.0
+	st.texture_margin_top = 8.0
+	st.texture_margin_bottom = 8.0
+	st.content_margin_left = 12.0
+	st.content_margin_right = 12.0
+	st.content_margin_top = 4.0
+	st.content_margin_bottom = 4.0
+	st.modulate_color = tint
+	return st
+
 func _on_register_pressed(codex_id: String, item_id: String, item_name: String) -> void:
+	if _player == null or _player.codex == null:
+		return
+	if _confirm_dialog != null:
+		_confirm_dialog.open_confirm(
+			"ЗДАТИ В КОДЕКС?",
+			"Зареєструвати «%s» у колекцію?\nПредмет буде назавжди забрано з інвентарю." % item_name,
+			"Зареєструвати",
+			_execute_register.bind(codex_id, item_id, item_name),
+			"Скасувати",
+			false
+		)
+		return
+	_execute_register(codex_id, item_id, item_name)
+
+func _execute_register(codex_id: String, item_id: String, item_name: String) -> void:
 	if _player == null or _player.codex == null:
 		return
 	var submitted: int = _player.codex.register_item(codex_id, item_id, _player)
@@ -285,9 +385,9 @@ func _on_register_pressed(codex_id: String, item_id: String, item_name: String) 
 		if _player.codex.is_collection_completed(codex_id):
 			var db: CodexDB = CodexDB.get_instance()
 			var entry: Dictionary = db.get_entry(codex_id) if db != null else {}
-			_set_status("КОЛЕКЦІЮ ЗАВЕРШЕНО! Отримано перманентний бонус: %s!" % str(entry.get("bonus_label", "")), Color(1.0, 0.88, 0.30))
+			_set_status("КОЛЕКЦІЮ ЗАВЕРШЕНО! Отримано перманентний бонус: %s!" % str(entry.get("bonus_label", "")), UIPalette.GOLD_BRIGHT)
 		else:
-			_set_status("Зареєстровано в Кодекс: %s x%d." % [item_name, submitted], Color(0.55, 1.0, 0.62))
+			_set_status("Зареєстровано в Кодекс: %s x%d." % [item_name, submitted], UIPalette.STAT_POSITIVE)
 		refresh_codex()
 
 func _set_status(msg: String, color: Color) -> void:

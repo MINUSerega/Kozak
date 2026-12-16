@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24">
+  <!-- Іконка: Заблокований слот інвентарю -->
+  <g fill="none" stroke="#9C968A" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M8 10.5 V7.8 C8 5.5 9.8 3.8 12 3.8 C14.2 3.8 16 5.5 16 7.8 V10.5"/>
+    <rect x="5.5" y="10.5" width="13" height="9.8" rx="2" fill="#9C968A" fill-opacity="0.22"/>
+    <circle cx="12" cy="15.2" r="1.2" fill="#9C968A"/>
+  </g>
+</svg>

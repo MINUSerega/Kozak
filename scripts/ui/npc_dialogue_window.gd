@@ -6,6 +6,8 @@ signal trade_requested(npc: NpcBase)
 signal workshop_requested(npc: NpcBase)
 signal closed
 
+const TEX_SUBPANEL: String = "res://ui/sprites/subpanel_ink.png"
+
 var _current_npc: NpcBase = null
 var _talk_index: int = 0
 
@@ -29,7 +31,7 @@ func _build_ui() -> void:
 	margin_holder.anchor_right = 1.0
 	margin_holder.anchor_top = 1.0
 	margin_holder.anchor_bottom = 1.0
-	margin_holder.offset_top = -310.0
+	margin_holder.offset_top = -320.0
 	margin_holder.offset_bottom = -36.0
 	margin_holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(margin_holder)
@@ -41,42 +43,56 @@ func _build_ui() -> void:
 	margin_holder.add_child(center_box)
 
 	var panel: PanelContainer = PanelContainer.new()
-	panel.custom_minimum_size = Vector2(740.0, 250.0)
+	panel.custom_minimum_size = Vector2(760.0, 260.0)
 	panel.mouse_filter = Control.MOUSE_FILTER_STOP
-
-	if String(ProjectSettings.get_setting("gui/theme/custom", "")).is_empty():
-		var style: StyleBoxFlat = StyleBoxFlat.new()
-		style.bg_color = Color(0.08, 0.09, 0.11, 0.95)
-		style.border_color = Color(0.82, 0.65, 0.28, 0.95)
-		style.set_border_width_all(2)
-		style.set_corner_radius_all(10)
-		style.set_content_margin_all(18)
-		panel.add_theme_stylebox_override("panel", style)
 	center_box.add_child(panel)
 
 	var vbox: VBoxContainer = VBoxContainer.new()
 	vbox.add_theme_constant_override("separation", 12)
 	panel.add_child(vbox)
 
-	# Заголовок з ім'ям та роллю NPC
+	# Заголовок з ім'ям та роллю NPC + безрамковий хрестик-клинки
 	var header: HBoxContainer = HBoxContainer.new()
+	header.add_theme_constant_override("separation", 10)
 	vbox.add_child(header)
 
 	_name_label = Label.new()
 	_name_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_name_label.add_theme_font_size_override("font_size", 20)
-	_name_label.add_theme_color_override("font_color", Color(0.894, 0.839, 0.733))
+	_name_label.add_theme_color_override("font_color", UIPalette.GOLD_BRIGHT)
 	header.add_child(_name_label)
+
+	var header_close_pad: Control = Control.new()
+	header_close_pad.custom_minimum_size = Vector2(24.0, 0.0)
+	header_close_pad.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	header.add_child(header_close_pad)
 
 	vbox.add_child(HSeparator.new())
 
-	# Репліка NPC
+	# Репліка NPC у м'якій тушевій підкладці
+	var speech_box: PanelContainer = PanelContainer.new()
+	speech_box.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	var sp_st: StyleBoxTexture = StyleBoxTexture.new()
+	if ResourceLoader.exists(TEX_SUBPANEL):
+		sp_st.texture = load(TEX_SUBPANEL) as Texture2D
+	sp_st.texture_margin_left = 16.0
+	sp_st.texture_margin_right = 16.0
+	sp_st.texture_margin_top = 12.0
+	sp_st.texture_margin_bottom = 12.0
+	sp_st.content_margin_left = 14.0
+	sp_st.content_margin_right = 14.0
+	sp_st.content_margin_top = 12.0
+	sp_st.content_margin_bottom = 12.0
+	sp_st.modulate_color = Color(0.92, 0.90, 0.86, 0.72)
+	speech_box.add_theme_stylebox_override("panel", sp_st)
+	vbox.add_child(speech_box)
+
 	_speech_label = Label.new()
 	_speech_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_speech_label.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_speech_label.add_theme_font_size_override("font_size", 17)
-	_speech_label.add_theme_color_override("font_color", Color(0.93, 0.91, 0.87))
-	vbox.add_child(_speech_label)
+	_speech_label.add_theme_color_override("font_color", UIPalette.TEXT_PRIMARY)
+	speech_box.add_child(_speech_label)
 
 	# Кнопки дій (touch-friendly)
 	var btn_row: HBoxContainer = HBoxContainer.new()
@@ -86,18 +102,21 @@ func _build_ui() -> void:
 	_btn_trade = Button.new()
 	_btn_trade.text = "Торгувати"
 	_btn_trade.custom_minimum_size = Vector2(150.0, 46.0)
+	_btn_trade.focus_mode = Control.FOCUS_NONE
 	_btn_trade.pressed.connect(_on_trade_pressed)
 	btn_row.add_child(_btn_trade)
 
 	_btn_workshop = Button.new()
 	_btn_workshop.text = "Кузня (Крафт / Заточка)"
-	_btn_workshop.custom_minimum_size = Vector2(215.0, 46.0)
+	_btn_workshop.custom_minimum_size = Vector2(220.0, 46.0)
+	_btn_workshop.focus_mode = Control.FOCUS_NONE
 	_btn_workshop.pressed.connect(_on_workshop_pressed)
 	btn_row.add_child(_btn_workshop)
 
 	_btn_talk = Button.new()
 	_btn_talk.text = "Розпитати"
 	_btn_talk.custom_minimum_size = Vector2(140.0, 46.0)
+	_btn_talk.focus_mode = Control.FOCUS_NONE
 	_btn_talk.pressed.connect(_on_talk_pressed)
 	btn_row.add_child(_btn_talk)
 
@@ -108,8 +127,11 @@ func _build_ui() -> void:
 	var btn_bye: Button = Button.new()
 	btn_bye.text = "До зустрічі"
 	btn_bye.custom_minimum_size = Vector2(160.0, 46.0)
+	btn_bye.focus_mode = Control.FOCUS_NONE
 	btn_bye.pressed.connect(close_dialogue)
 	btn_row.add_child(btn_bye)
+
+	UIPalette.attach_corner_close_button(panel, close_dialogue, 24.0, 10.0, 10.0, "Закрити")
 
 ## Відкриття діалогу з конкретним NPC
 func open_dialogue(npc: NpcBase) -> void:
