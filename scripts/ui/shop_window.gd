@@ -14,15 +14,43 @@ var _player: Player = null
 var _title_label: Label = null
 var _gold_label: Label = null
 var _status_label: Label = null
+var _tabs: TabContainer = null
 var _buy_list: VBoxContainer = null
 var _sell_list: VBoxContainer = null
+var _btn_close: Button = null
+var _btn_corner_close: Button = null
 
 func _ready() -> void:
 	name = "ShopWindow"
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	_build_ui()
+	apply_localization()
+	var lm: LocalizationManager = LocalizationManager.get_instance()
+	if lm != null and not lm.language_changed.is_connected(_on_language_changed):
+		lm.language_changed.connect(_on_language_changed)
 	hide()
+
+func _exit_tree() -> void:
+	var lm: LocalizationManager = LocalizationManager.get_instance()
+	if lm != null and lm.language_changed.is_connected(_on_language_changed):
+		lm.language_changed.disconnect(_on_language_changed)
+
+func _on_language_changed(_locale: String) -> void:
+	apply_localization()
+	if visible:
+		if _current_npc != null and is_instance_valid(_current_npc):
+			_title_label.text = LocalizationManager.tf("SHOP_TITLE_FMT", [_current_npc.get_localized_name()])
+		refresh_shop()
+
+func apply_localization() -> void:
+	if _tabs != null:
+		_tabs.set_tab_title(0, LocalizationManager.t("SHOP_TAB_BUY"))
+		_tabs.set_tab_title(1, LocalizationManager.t("SHOP_TAB_SELL"))
+	if _btn_close != null:
+		_btn_close.text = LocalizationManager.t("SHOP_CLOSE_BTN")
+	if _btn_corner_close != null:
+		_btn_corner_close.tooltip_text = LocalizationManager.t("SHOP_CLOSE_BTN")
 
 func _build_ui() -> void:
 	var backdrop: ColorRect = ColorRect.new()
@@ -91,26 +119,26 @@ func _build_ui() -> void:
 	root_vbox.add_child(_status_label)
 
 	# Вкладки «Купити» та «Продати» (Ink-Wash вкладки з game_theme.tres)
-	var tabs: TabContainer = TabContainer.new()
-	tabs.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	root_vbox.add_child(tabs)
+	_tabs = TabContainer.new()
+	_tabs.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	root_vbox.add_child(_tabs)
 
-	_buy_list = _create_tab_list(tabs, "Купити у торговця")
-	_sell_list = _create_tab_list(tabs, "Продати зі своєї сумки")
+	_buy_list = _create_tab_list(_tabs, "BuyTab")
+	_sell_list = _create_tab_list(_tabs, "SellTab")
 
 	# Нижня кнопка виходу
 	var footer: HBoxContainer = HBoxContainer.new()
 	footer.alignment = BoxContainer.ALIGNMENT_END
 	root_vbox.add_child(footer)
 
-	var btn_close: Button = Button.new()
-	btn_close.text = "Закрити крамницю"
-	btn_close.custom_minimum_size = Vector2(200.0, 44.0)
-	btn_close.focus_mode = Control.FOCUS_NONE
-	btn_close.pressed.connect(close_shop)
-	footer.add_child(btn_close)
+	_btn_close = Button.new()
+	_btn_close.text = LocalizationManager.t("SHOP_CLOSE_BTN")
+	_btn_close.custom_minimum_size = Vector2(200.0, 44.0)
+	_btn_close.focus_mode = Control.FOCUS_NONE
+	_btn_close.pressed.connect(close_shop)
+	footer.add_child(_btn_close)
 
-	UIPalette.attach_corner_close_button(panel, close_shop, 26.0, 10.0, 10.0, "Закрити крамницю")
+	_btn_corner_close = UIPalette.attach_corner_close_button(panel, close_shop, 26.0, 10.0, 10.0, LocalizationManager.t("SHOP_CLOSE_BTN"))
 
 func _create_tab_list(tabs: TabContainer, tab_title: String) -> VBoxContainer:
 	var scroll: ScrollContainer = ScrollContainer.new()
@@ -138,8 +166,9 @@ func open_shop(npc: NpcBase, player: Player) -> void:
 		return
 	_current_npc = npc
 	_player = player
-	_title_label.text = "КРАМНИЦЯ — " + npc.display_name
-	_set_status("Оберіть товар для купівлі або продайте здобич з інвентарю.", UIPalette.TEXT_SECONDARY)
+	apply_localization()
+	_title_label.text = LocalizationManager.tf("SHOP_TITLE_FMT", [npc.get_localized_name()])
+	_set_status(LocalizationManager.t("SHOP_DEFAULT_STATUS"), UIPalette.TEXT_SECONDARY)
 	refresh_shop()
 	show()
 
@@ -185,7 +214,7 @@ func _populate_buy_list() -> void:
 		row.add_child(info_box)
 
 		var name_lbl: Label = Label.new()
-		name_lbl.text = item.name
+		name_lbl.text = item.get_localized_name()
 		name_lbl.add_theme_font_size_override("font_size", 16)
 		name_lbl.add_theme_color_override("font_color", ItemActionCard.get_rarity_color(item.rarity))
 		info_box.add_child(name_lbl)
@@ -198,7 +227,7 @@ func _populate_buy_list() -> void:
 		info_box.add_child(desc_lbl)
 
 		var btn_buy: Button = Button.new()
-		btn_buy.text = "Купити (%d зол.)" % buy_price
+		btn_buy.text = LocalizationManager.tf("SHOP_BTN_BUY", [buy_price])
 		btn_buy.custom_minimum_size = Vector2(174.0, 44.0)
 		btn_buy.focus_mode = Control.FOCUS_NONE
 		btn_buy.disabled = _player.gold < buy_price
@@ -210,7 +239,7 @@ func _populate_sell_list() -> void:
 
 	if _player.inventory.is_empty():
 		var empty_lbl: Label = Label.new()
-		empty_lbl.text = "У твоїй сумці зараз немає предметів для продажу."
+		empty_lbl.text = LocalizationManager.t("SHOP_EMPTY_BAG")
 		empty_lbl.add_theme_color_override("font_color", UIPalette.TEXT_MUTED)
 		_sell_list.add_child(empty_lbl)
 		return
@@ -237,20 +266,21 @@ func _populate_sell_list() -> void:
 		info_box.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		row.add_child(info_box)
 
+		var disp_name: String = (item as EquipmentData).get_display_name() if item is EquipmentData else item.get_localized_name()
 		var name_lbl: Label = Label.new()
-		name_lbl.text = item.name if item.quantity <= 1 else ("%s x%d" % [item.name, item.quantity])
+		name_lbl.text = disp_name if item.quantity <= 1 else ("%s x%d" % [disp_name, item.quantity])
 		name_lbl.add_theme_font_size_override("font_size", 16)
 		name_lbl.add_theme_color_override("font_color", ItemActionCard.get_rarity_color(item.rarity))
 		info_box.add_child(name_lbl)
 
 		var price_lbl: Label = Label.new()
-		price_lbl.text = "Ціна продажу: %d зол. / шт." % unit_sell_price
+		price_lbl.text = LocalizationManager.tf("SHOP_SELL_UNIT_FMT", [unit_sell_price])
 		price_lbl.add_theme_font_size_override("font_size", 13)
 		price_lbl.add_theme_color_override("font_color", UIPalette.GOLD_ANTIQUE)
 		info_box.add_child(price_lbl)
 
 		var btn_sell_one: Button = Button.new()
-		btn_sell_one.text = "Продати (+%d)" % unit_sell_price
+		btn_sell_one.text = LocalizationManager.tf("SHOP_BTN_SELL_ONE", [unit_sell_price])
 		btn_sell_one.custom_minimum_size = Vector2(146.0, 44.0)
 		btn_sell_one.focus_mode = Control.FOCUS_NONE
 		btn_sell_one.pressed.connect(_on_sell_item_pressed.bind(i, 1, unit_sell_price))
@@ -258,7 +288,7 @@ func _populate_sell_list() -> void:
 
 		if item.quantity > 1:
 			var btn_sell_all: Button = Button.new()
-			btn_sell_all.text = "Все (+%d)" % total_sell_price
+			btn_sell_all.text = LocalizationManager.tf("SHOP_BTN_SELL_ALL", [total_sell_price])
 			btn_sell_all.custom_minimum_size = Vector2(128.0, 44.0)
 			btn_sell_all.focus_mode = Control.FOCUS_NONE
 			btn_sell_all.pressed.connect(_on_sell_item_pressed.bind(i, item.quantity, unit_sell_price))
@@ -268,7 +298,7 @@ func _on_buy_item_pressed(item_id: String, buy_price: int) -> void:
 	if _player == null or not is_instance_valid(_player):
 		return
 	if not _player.spend_gold(buy_price):
-		_set_status("Недостатньо золота для купівлі!", UIPalette.STAT_NEGATIVE)
+		_set_status(LocalizationManager.t("SHOP_NO_GOLD"), UIPalette.STAT_NEGATIVE)
 		return
 
 	var item_db: Node = get_node_or_null("/root/ItemDB")
@@ -277,7 +307,7 @@ func _on_buy_item_pressed(item_id: String, buy_price: int) -> void:
 		if created is ItemData:
 			var new_item: ItemData = created as ItemData
 			_player.add_item(new_item)
-			_set_status("Куплено: %s (-%d зол.)" % [new_item.name, buy_price], UIPalette.STAT_POSITIVE)
+			_set_status(LocalizationManager.tf("SHOP_BOUGHT_FMT", [new_item.get_localized_name(), buy_price]), UIPalette.STAT_POSITIVE)
 			refresh_shop()
 
 func _on_sell_item_pressed(slot_index: int, qty_to_sell: int, unit_price: int) -> void:
@@ -289,7 +319,7 @@ func _on_sell_item_pressed(slot_index: int, qty_to_sell: int, unit_price: int) -
 
 	var item: ItemData = _player.inventory[slot_index]
 	var actual_qty: int = clampi(qty_to_sell, 1, maxi(1, item.quantity))
-	var item_name: String = item.name
+	var item_name: String = (item as EquipmentData).get_display_name() if item is EquipmentData else item.get_localized_name()
 	var earned_gold: int = unit_price * actual_qty
 
 	item.quantity -= actual_qty
@@ -299,7 +329,7 @@ func _on_sell_item_pressed(slot_index: int, qty_to_sell: int, unit_price: int) -
 	_player.add_gold(earned_gold)
 	_player.inventory_updated.emit()
 
-	_set_status("Продано: %s x%d (+%d зол.)" % [item_name, actual_qty, earned_gold], UIPalette.GOLD_BRIGHT)
+	_set_status(LocalizationManager.tf("SHOP_SOLD_FMT", [item_name, actual_qty, earned_gold]), UIPalette.GOLD_BRIGHT)
 	refresh_shop()
 
 func _create_row_panel() -> PanelContainer:
@@ -351,15 +381,16 @@ func _get_short_summary(item: ItemData) -> String:
 	if item is EquipmentData:
 		var eq: EquipmentData = item as EquipmentData
 		if eq.damage > 0.0:
-			parts.append("+%d Шкода" % int(roundf(eq.damage)))
+			parts.append(LocalizationManager.tf("SHOP_SHORT_DMG", [int(roundf(eq.damage))]))
 		if eq.defense > 0.0:
-			parts.append("+%d Броня" % int(roundf(eq.defense)))
+			parts.append(LocalizationManager.tf("SHOP_SHORT_DEF", [int(roundf(eq.defense))]))
 		if eq.bonus_strength != 0.0:
-			parts.append("+%d Сила" % int(roundf(eq.bonus_strength)))
+			parts.append(LocalizationManager.tf("SHOP_SHORT_STR", [int(roundf(eq.bonus_strength))]))
 		if eq.bonus_speed != 0.0:
-			parts.append("+%d Шв." % int(roundf(eq.bonus_speed)))
-	if not item.description.is_empty():
-		parts.append(item.description)
+			parts.append(LocalizationManager.tf("SHOP_SHORT_SPD", [int(roundf(eq.bonus_speed))]))
+	var loc_desc: String = item.get_localized_description()
+	if not loc_desc.is_empty():
+		parts.append(loc_desc)
 	return " • ".join(parts)
 
 func _set_status(msg: String, color: Color) -> void:

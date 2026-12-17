@@ -92,23 +92,23 @@ func is_night() -> bool:
 func get_current_phase() -> DayPhase:
 	return _current_phase
 
-## Українська назва поточної пори доби
+## Локалізована назва поточної пори доби
 func get_phase_name_uk() -> String:
 	match _current_phase:
 		DayPhase.DAWN:
-			return "Світанок"
+			return LocalizationManager.t("TIME_PHASE_DAWN", "Світанок")
 		DayPhase.DAY:
-			return "День"
+			return LocalizationManager.t("TIME_PHASE_DAY", "День")
 		DayPhase.DUSK:
-			return "Захід"
+			return LocalizationManager.t("TIME_PHASE_DUSK", "Захід")
 		_:
-			return "Ніч"
+			return LocalizationManager.t("TIME_PHASE_NIGHT", "Ніч")
 
-## Форматований рядок часу (наприклад: "День 1 • 08:15")
+## Форматований рядок часу (наприклад: "День 1 • 08:15" / "Day 1 • 08:15")
 func get_formatted_time() -> String:
 	var h: int = int(floor(time_of_day)) % 24
 	var m: int = int(floor((time_of_day - floor(time_of_day)) * 60.0)) % 60
-	return "День %d • %02d:%02d" % [current_day, h, m]
+	return LocalizationManager.tf("TIME_DAY_FMT", [current_day, h, m], "День %d • %02d:%02d")
 
 ## Плавний колір глобального освітлення CanvasModulate для поточної години
 ## Вдень тримаємо ~0.92, щоб разом із DirectionalLight2D (~0.08) сума дорівнювала рівно 1.0 без пересвіту текстур

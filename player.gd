@@ -100,6 +100,7 @@ func _ready() -> void:
 		sword_collision.disabled = true
 
 	if overhead_health_bar != null and stats != null and health != null:
+		UIPalette.style_overhead_hp_bar(overhead_health_bar, scale, -312.0)
 		overhead_health_bar.max_value = stats.get_stat("max_health")
 		overhead_health_bar.value = health.current_health
 
@@ -633,17 +634,17 @@ func sort_inventory(sort_mode: int, descending: bool = true) -> void:
 				if cmp == 0:
 					cmp = int(a.rarity) - int(b.rarity)
 			2: # За назвою
-				cmp = b.name.naturalnocasecmp_to(a.name)
+				cmp = b.get_localized_name().naturalnocasecmp_to(a.get_localized_name())
 			3: # За загальною ціною стаку
 				cmp = (a.price * a.quantity) - (b.price * b.quantity)
 			4: # За кількістю в стаку
 				cmp = a.quantity - b.quantity
 			_:
-				cmp = b.name.naturalnocasecmp_to(a.name)
+				cmp = b.get_localized_name().naturalnocasecmp_to(a.get_localized_name())
 
 		if cmp != 0:
 			return (cmp > 0) if descending else (cmp < 0)
-		var name_cmp: int = a.name.naturalnocasecmp_to(b.name)
+		var name_cmp: int = a.get_localized_name().naturalnocasecmp_to(b.get_localized_name())
 		return (name_cmp < 0) if descending else (name_cmp > 0)
 	)
 	inventory_updated.emit()

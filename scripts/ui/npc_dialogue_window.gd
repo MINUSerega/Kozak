@@ -16,13 +16,41 @@ var _speech_label: Label = null
 var _btn_trade: Button = null
 var _btn_workshop: Button = null
 var _btn_talk: Button = null
+var _btn_bye: Button = null
+var _btn_corner_close: Button = null
 
 func _ready() -> void:
 	name = "NpcDialogueWindow"
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_build_ui()
+	apply_localization()
+	var lm: LocalizationManager = LocalizationManager.get_instance()
+	if lm != null and not lm.language_changed.is_connected(_on_language_changed):
+		lm.language_changed.connect(_on_language_changed)
 	hide()
+
+func _exit_tree() -> void:
+	var lm: LocalizationManager = LocalizationManager.get_instance()
+	if lm != null and lm.language_changed.is_connected(_on_language_changed):
+		lm.language_changed.disconnect(_on_language_changed)
+
+func _on_language_changed(_locale: String) -> void:
+	apply_localization()
+	if visible and _current_npc != null and is_instance_valid(_current_npc):
+		_refresh_npc_header_and_speech()
+
+func apply_localization() -> void:
+	if _btn_trade != null:
+		_btn_trade.text = LocalizationManager.t("NPC_BTN_TRADE")
+	if _btn_workshop != null:
+		_btn_workshop.text = LocalizationManager.t("NPC_BTN_WORKSHOP")
+	if _btn_talk != null:
+		_btn_talk.text = LocalizationManager.t("NPC_BTN_TALK")
+	if _btn_bye != null:
+		_btn_bye.text = LocalizationManager.t("NPC_BTN_BYE")
+	if _btn_corner_close != null:
+		_btn_corner_close.tooltip_text = LocalizationManager.t("UI_CLOSE")
 
 func _build_ui() -> void:
 	var margin_holder: MarginContainer = MarginContainer.new()
@@ -124,14 +152,14 @@ func _build_ui() -> void:
 	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	btn_row.add_child(spacer)
 
-	var btn_bye: Button = Button.new()
-	btn_bye.text = "До зустрічі"
-	btn_bye.custom_minimum_size = Vector2(160.0, 46.0)
-	btn_bye.focus_mode = Control.FOCUS_NONE
-	btn_bye.pressed.connect(close_dialogue)
-	btn_row.add_child(btn_bye)
+	_btn_bye = Button.new()
+	_btn_bye.text = LocalizationManager.t("NPC_BTN_BYE")
+	_btn_bye.custom_minimum_size = Vector2(160.0, 46.0)
+	_btn_bye.focus_mode = Control.FOCUS_NONE
+	_btn_bye.pressed.connect(close_dialogue)
+	btn_row.add_child(_btn_bye)
 
-	UIPalette.attach_corner_close_button(panel, close_dialogue, 24.0, 10.0, 10.0, "Закрити")
+	_btn_corner_close = UIPalette.attach_corner_close_button(panel, close_dialogue, 24.0, 10.0, 10.0, LocalizationManager.t("UI_CLOSE"))
 
 ## Відкриття діалогу з конкретним NPC
 func open_dialogue(npc: NpcBase) -> void:
@@ -139,13 +167,20 @@ func open_dialogue(npc: NpcBase) -> void:
 		return
 	_current_npc = npc
 	_talk_index = 0
-
-	_name_label.text = npc.display_name if npc.role_title.is_empty() else ("%s — %s" % [npc.display_name, npc.role_title])
-	_speech_label.text = npc.get_current_greeting()
+	apply_localization()
+	_refresh_npc_header_and_speech()
 	_btn_trade.visible = npc.is_merchant()
 	_btn_workshop.visible = npc.is_blacksmith()
 	_btn_talk.visible = not npc.talk_lines.is_empty()
 	show()
+
+func _refresh_npc_header_and_speech() -> void:
+	if _current_npc == null or not is_instance_valid(_current_npc):
+		return
+	var loc_name: String = _current_npc.get_localized_name()
+	var loc_role: String = _current_npc.get_localized_role()
+	_name_label.text = loc_name if loc_role.is_empty() else ("%s — %s" % [loc_name, loc_role])
+	_speech_label.text = _current_npc.get_current_greeting()
 
 ## Закриття діалогу
 func close_dialogue() -> void:
@@ -168,5 +203,6 @@ func _on_workshop_pressed() -> void:
 func _on_talk_pressed() -> void:
 	if _current_npc == null or _current_npc.talk_lines.is_empty():
 		return
-	_speech_label.text = _current_npc.talk_lines[_talk_index % _current_npc.talk_lines.size()]
+	var idx: int = _talk_index % _current_npc.talk_lines.size()
+	_speech_label.text = _current_npc.get_localized_talk_line(idx)
 	_talk_index = (_talk_index + 1) % _current_npc.talk_lines.size()

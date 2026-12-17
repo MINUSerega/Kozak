@@ -104,6 +104,9 @@ func start_new_game(slot: int = 1) -> void:
 	var tm: TimeManager = TimeManager.get_instance()
 	if tm != null:
 		tm.reset_to_new_game()
+	var promo_mgr: PromoCodeManager = PromoCodeManager.get_instance()
+	if promo_mgr != null:
+		promo_mgr.reset_for_new_game()
 	get_tree().paused = false
 	get_tree().change_scene_to_file("res://world.tscn")
 
@@ -180,7 +183,8 @@ func save_game(slot: int = 1) -> bool:
 			"gold": player.gold
 		},
 		"player": player.to_dict(),
-		"time": tm.to_dict() if tm != null else {}
+		"time": tm.to_dict() if tm != null else {},
+		"promo": PromoCodeManager.get_instance().to_dict() if PromoCodeManager.get_instance() != null else {}
 	}
 
 	var json_text: String = JSON.stringify(payload, "\t")
@@ -218,6 +222,14 @@ func load_game(slot: int = 1) -> bool:
 	var time_data: Variant = payload.get("time", {})
 	if tm != null and time_data is Dictionary:
 		tm.from_dict(time_data as Dictionary)
+
+	var promo_mgr: PromoCodeManager = PromoCodeManager.get_instance()
+	if promo_mgr != null:
+		var promo_data: Variant = payload.get("promo", {})
+		if promo_data is Dictionary:
+			promo_mgr.from_dict(promo_data as Dictionary)
+		else:
+			promo_mgr.reset_for_new_game()
 
 	var player_data_dict: Variant = payload.get("player", {})
 	if player_data_dict is Dictionary:

@@ -80,16 +80,24 @@ static func get_rarity_text_color(item_rarity: Rarity) -> Color:
 		_:
 			return UIPalette.RARITY_COMMON_TEXT
 
-## Назва тиру рідкісності українською
+## Локалізована назва предмета відповідно до активної мови
+func get_localized_name() -> String:
+	return LocalizationManager.item_name(id, name)
+
+## Локалізований опис предмета відповідно до активної мови
+func get_localized_description() -> String:
+	return LocalizationManager.item_desc(id, description)
+
+## Локалізована назва тиру рідкісності
 static func get_rarity_label_uk(item_rarity: Rarity) -> String:
 	match item_rarity:
 		Rarity.UNCOMMON:
-			return "Незвичайне"
+			return LocalizationManager.t("RARITY_UNCOMMON", "Незвичайне")
 		Rarity.RARE:
-			return "Рідкісне"
+			return LocalizationManager.t("RARITY_RARE", "Рідкісне")
 		Rarity.EPIC:
-			return "Епічне"
+			return LocalizationManager.t("RARITY_EPIC", "Епічне")
 		Rarity.LEGENDARY:
-			return "Легендарне"
+			return LocalizationManager.t("RARITY_LEGENDARY", "Легендарне")
 		_:
-			return "Звичайне"
+			return LocalizationManager.t("RARITY_COMMON", "Звичайне")

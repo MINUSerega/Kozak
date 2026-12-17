@@ -16,65 +16,67 @@ const TEX_BTN_SQ_HOVER: String = "res://ui/sprites/btn_ink_sq_hover.png"
 
 # Первинні атрибути у компактних вертикальних плитках внизу панелі
 const PRIMARY_ATTRIBUTES: Array[Dictionary] = [
-	{"key": "strength",     "short": "СИЛ", "full": "Сила — підвищує фізичну шкоду"},
-	{"key": "dexterity",    "short": "СПР", "full": "Спритність — шанс криту, ухилення та швидкість"},
-	{"key": "intelligence", "short": "ІНТ", "full": "Інтелект — підсилює магічну шкоду"},
-	{"key": "constitution", "short": "ВИТ", "full": "Витривалість — збільшує максимальне здоров'я"},
-	{"key": "luck",         "short": "УДЧ", "full": "Удача — шанс рідкісного дропу та криту"}
+	{"key": "strength",     "short_key": "ATTR_STR_SHORT", "full_key": "ATTR_STR_FULL"},
+	{"key": "dexterity",    "short_key": "ATTR_DEX_SHORT", "full_key": "ATTR_DEX_FULL"},
+	{"key": "intelligence", "short_key": "ATTR_INT_SHORT", "full_key": "ATTR_INT_FULL"},
+	{"key": "constitution", "short_key": "ATTR_CON_SHORT", "full_key": "ATTR_CON_FULL"},
+	{"key": "luck",         "short_key": "ATTR_LCK_SHORT", "full_key": "ATTR_LCK_FULL"}
 ]
 
 # Парна 2-колонкова таблиця PvE-характеристик (групи розділяються тонкою лінією)
 const STAT_GROUPS: Array[Array] = [
 	[
-		{"key": "physical_damage", "label": "Фіз. атака"},
-		{"key": "magic_damage",    "label": "Маг. атака"},
-		{"key": "armor",           "label": "Фіз. захист"},
-		{"key": "attack_speed",    "label": "Швидк. атаки"}
+		{"key": "physical_damage", "label_key": "STAT_PHYS_ATK"},
+		{"key": "magic_damage",    "label_key": "STAT_MAG_ATK"},
+		{"key": "armor",           "label_key": "STAT_ARMOR"},
+		{"key": "attack_speed",    "label_key": "STAT_ATK_SPD"}
 	],
 	[
-		{"key": "health",              "label": "Здоров'я"},
-		{"key": "critical_chance",     "label": "Шанс криту"},
-		{"key": "critical_multiplier", "label": "Сила криту"},
-		{"key": "evasion",             "label": "Ухилення"},
-		{"key": "movement_speed",      "label": "Швидк. руху"},
-		{"key": "life_steal",          "label": "Вампіризм"}
+		{"key": "health",              "label_key": "STAT_HEALTH"},
+		{"key": "critical_chance",     "label_key": "STAT_CRIT_CHANCE"},
+		{"key": "critical_multiplier", "label_key": "STAT_CRIT_MULT"},
+		{"key": "evasion",             "label_key": "STAT_EVASION"},
+		{"key": "movement_speed",      "label_key": "STAT_MOVE_SPD"},
+		{"key": "life_steal",          "label_key": "STAT_LIFESTEAL"}
 	]
 ]
 
 # Двокільцева схема екіпірування (8 зовнішніх + 5 внутрішніх з іконками-силуетами + 4 Руни праворуч; усі слоти 50x50)
 const DOUBLE_RING_SLOTS: Array[Dictionary] = [
-	# Зовнішнє кільце (8 основних слотів)
-	{"slot": EquipmentData.EquipmentSlot.HEAD,      "label": "Капелюх",     "icon": "res://ui/sprites/slots/slot_head.svg",      "pos": Vector2(135.0, 5.0)},
-	{"slot": EquipmentData.EquipmentSlot.OUTERWEAR, "label": "Верхній одяг","icon": "res://ui/sprites/slots/slot_outerwear.svg", "pos": Vector2(228.0, 44.0)},
-	{"slot": EquipmentData.EquipmentSlot.OFFHAND,   "label": "Маг. палиця", "icon": "res://ui/sprites/slots/slot_offhand.svg",   "pos": Vector2(267.0, 137.0)},
-	{"slot": EquipmentData.EquipmentSlot.BELT,      "label": "Пояс",        "icon": "res://ui/sprites/slots/slot_belt.svg",      "pos": Vector2(228.0, 230.0)},
-	{"slot": EquipmentData.EquipmentSlot.FEET,      "label": "Чоботи",      "icon": "res://ui/sprites/slots/slot_feet.svg",      "pos": Vector2(135.0, 269.0)},
-	{"slot": EquipmentData.EquipmentSlot.LEGS,      "label": "Штани",       "icon": "res://ui/sprites/slots/slot_legs.svg",      "pos": Vector2(42.0, 230.0)},
-	{"slot": EquipmentData.EquipmentSlot.WEAPON,    "label": "Топірець",    "icon": "res://ui/sprites/slots/slot_weapon.svg",    "pos": Vector2(3.0, 137.0)},
-	{"slot": EquipmentData.EquipmentSlot.CHEST,     "label": "Сорочка",     "icon": "res://ui/sprites/slots/slot_chest.svg",     "pos": Vector2(42.0, 44.0)},
-	# Внутрішнє кільце (5 слотів біжутерії та підручного спорядження)
-	{"slot": EquipmentData.EquipmentSlot.AMULET,    "label": "Намисто",     "icon": "res://ui/sprites/slots/slot_amulet.svg",    "pos": Vector2(135.0, 73.0)},
-	{"slot": EquipmentData.EquipmentSlot.ACCESSORY, "label": "Перстень 1",  "icon": "res://ui/sprites/slots/slot_ring.svg",      "pos": Vector2(74.0, 117.0)},
-	{"slot": EquipmentData.EquipmentSlot.RING_2,    "label": "Перстень 2",  "icon": "res://ui/sprites/slots/slot_ring.svg",      "pos": Vector2(196.0, 117.0)},
-	{"slot": EquipmentData.EquipmentSlot.KNIFE,     "label": "Ніж",         "icon": "res://ui/sprites/slots/slot_knife.svg",     "pos": Vector2(97.0, 189.0)},
-	{"slot": EquipmentData.EquipmentSlot.POUCH,     "label": "Мішечок",     "icon": "res://ui/sprites/slots/slot_pouch.svg",     "pos": Vector2(173.0, 189.0)},
-	# Вертикальна колонка праворуч: Руни або Реліквії (4 слоти)
-	{"slot": EquipmentData.EquipmentSlot.RUNE_1,    "label": "Руна",        "icon": "",                                          "pos": Vector2(342.0, 44.0)},
-	{"slot": EquipmentData.EquipmentSlot.RUNE_2,    "label": "Руна",        "icon": "",                                          "pos": Vector2(342.0, 108.0)},
-	{"slot": EquipmentData.EquipmentSlot.RUNE_3,    "label": "Руна",        "icon": "",                                          "pos": Vector2(342.0, 172.0)},
-	{"slot": EquipmentData.EquipmentSlot.RUNE_4,    "label": "Руна",        "icon": "",                                          "pos": Vector2(342.0, 236.0)}
+	{"slot": EquipmentData.EquipmentSlot.HEAD,      "label_key": "SLOT_HEAD",      "icon": "res://ui/sprites/slots/slot_head.svg",      "pos": Vector2(135.0, 5.0)},
+	{"slot": EquipmentData.EquipmentSlot.OUTERWEAR, "label_key": "SLOT_OUTERWEAR", "icon": "res://ui/sprites/slots/slot_outerwear.svg", "pos": Vector2(228.0, 44.0)},
+	{"slot": EquipmentData.EquipmentSlot.OFFHAND,   "label_key": "SLOT_OFFHAND",   "icon": "res://ui/sprites/slots/slot_offhand.svg",   "pos": Vector2(267.0, 137.0)},
+	{"slot": EquipmentData.EquipmentSlot.BELT,      "label_key": "SLOT_BELT",      "icon": "res://ui/sprites/slots/slot_belt.svg",      "pos": Vector2(228.0, 230.0)},
+	{"slot": EquipmentData.EquipmentSlot.FEET,      "label_key": "SLOT_FEET",      "icon": "res://ui/sprites/slots/slot_feet.svg",      "pos": Vector2(135.0, 269.0)},
+	{"slot": EquipmentData.EquipmentSlot.LEGS,      "label_key": "SLOT_LEGS",      "icon": "res://ui/sprites/slots/slot_legs.svg",      "pos": Vector2(42.0, 230.0)},
+	{"slot": EquipmentData.EquipmentSlot.WEAPON,    "label_key": "SLOT_WEAPON",    "icon": "res://ui/sprites/slots/slot_weapon.svg",    "pos": Vector2(3.0, 137.0)},
+	{"slot": EquipmentData.EquipmentSlot.CHEST,     "label_key": "SLOT_CHEST",     "icon": "res://ui/sprites/slots/slot_chest.svg",     "pos": Vector2(42.0, 44.0)},
+	{"slot": EquipmentData.EquipmentSlot.AMULET,    "label_key": "SLOT_AMULET",    "icon": "res://ui/sprites/slots/slot_amulet.svg",    "pos": Vector2(135.0, 73.0)},
+	{"slot": EquipmentData.EquipmentSlot.ACCESSORY, "label_key": "SLOT_RING_1",    "icon": "res://ui/sprites/slots/slot_ring.svg",      "pos": Vector2(74.0, 117.0)},
+	{"slot": EquipmentData.EquipmentSlot.RING_2,    "label_key": "SLOT_RING_2",    "icon": "res://ui/sprites/slots/slot_ring.svg",      "pos": Vector2(196.0, 117.0)},
+	{"slot": EquipmentData.EquipmentSlot.KNIFE,     "label_key": "SLOT_KNIFE",     "icon": "res://ui/sprites/slots/slot_knife.svg",     "pos": Vector2(97.0, 189.0)},
+	{"slot": EquipmentData.EquipmentSlot.POUCH,     "label_key": "SLOT_POUCH",     "icon": "res://ui/sprites/slots/slot_pouch.svg",     "pos": Vector2(173.0, 189.0)},
+	{"slot": EquipmentData.EquipmentSlot.RUNE_1,    "label_key": "SLOT_RUNE",      "icon": "",                                          "pos": Vector2(342.0, 44.0)},
+	{"slot": EquipmentData.EquipmentSlot.RUNE_2,    "label_key": "SLOT_RUNE",      "icon": "",                                          "pos": Vector2(342.0, 108.0)},
+	{"slot": EquipmentData.EquipmentSlot.RUNE_3,    "label_key": "SLOT_RUNE",      "icon": "",                                          "pos": Vector2(342.0, 172.0)},
+	{"slot": EquipmentData.EquipmentSlot.RUNE_4,    "label_key": "SLOT_RUNE",      "icon": "",                                          "pos": Vector2(342.0, 236.0)}
 ]
 
 var _header_label: Label = null
+var _runes_header_label: Label = null
+var _stats_title_label: Label = null
+var _bonus_header_label: Label = null
 var _points_label: Label = null
 var _bonuses_vbox: VBoxContainer = null
 var _bonus_icon_tex: Texture2D = null
+var _last_player_ref: Player = null
 
 # Кеш квадратних слотів екіпірування: { EquipmentSlot (int): EquipmentSlotUI }
 var _equip_slots: Dictionary = {}
-# Кеш плиток первинних атрибутів: { stat_key (String): { "value": Label, "btn": Button } }
+# Кеш плиток первинних атрибутів: { stat_key (String): { "tile", "name", "value", "btn" } }
 var _attr_rows: Dictionary = {}
-# Кеш значень бойових характеристик: { stat_key (String): Label }
+# Кеш значень і назв бойових характеристик
+var _combat_name_labels: Dictionary = {}
 var _combat_value_labels: Dictionary = {}
 
 func _ready() -> void:
@@ -83,6 +85,59 @@ func _ready() -> void:
 	if ResourceLoader.exists(ICON_BONUS_PATH):
 		_bonus_icon_tex = load(ICON_BONUS_PATH) as Texture2D
 	_build_layout()
+	apply_localization()
+	var lm: LocalizationManager = LocalizationManager.get_instance()
+	if lm != null and not lm.language_changed.is_connected(_on_language_changed):
+		lm.language_changed.connect(_on_language_changed)
+
+func _exit_tree() -> void:
+	var lm: LocalizationManager = LocalizationManager.get_instance()
+	if lm != null and lm.language_changed.is_connected(_on_language_changed):
+		lm.language_changed.disconnect(_on_language_changed)
+
+func _on_language_changed(_locale: String) -> void:
+	apply_localization()
+	if _last_player_ref != null and is_instance_valid(_last_player_ref):
+		refresh_from_player(_last_player_ref)
+
+func apply_localization() -> void:
+	if _header_label != null:
+		_header_label.text = LocalizationManager.t("CHAR_TITLE")
+	if _runes_header_label != null:
+		_runes_header_label.text = LocalizationManager.t("CHAR_RUNES")
+	if _stats_title_label != null:
+		_stats_title_label.text = LocalizationManager.t("CHAR_STATS_TITLE")
+	if _bonus_header_label != null:
+		_bonus_header_label.text = LocalizationManager.t("CHAR_BONUSES_TITLE")
+
+	for def: Dictionary in DOUBLE_RING_SLOTS:
+		var slot_id: int = int(def["slot"])
+		var slot_ui: EquipmentSlotUI = _equip_slots.get(slot_id) as EquipmentSlotUI
+		if slot_ui != null:
+			slot_ui.slot_caption = LocalizationManager.t(str(def["label_key"]))
+
+	for group_arr: Array in STAT_GROUPS:
+		for stat_var: Variant in group_arr:
+			var stat_def: Dictionary = stat_var as Dictionary
+			var s_key: String = str(stat_def["key"])
+			var l_name: Label = _combat_name_labels.get(s_key) as Label
+			if l_name != null:
+				l_name.text = LocalizationManager.t(str(stat_def["label_key"]))
+
+	for attr_def: Dictionary in PRIMARY_ATTRIBUTES:
+		var stat_key: String = str(attr_def["key"])
+		var row_data: Dictionary = _attr_rows.get(stat_key, {}) as Dictionary
+		var short_txt: String = LocalizationManager.t(str(attr_def["short_key"]))
+		var full_txt: String = LocalizationManager.t(str(attr_def["full_key"]))
+		var tile: PanelContainer = row_data.get("tile") as PanelContainer
+		var name_lbl: Label = row_data.get("name") as Label
+		var plus_btn: Button = row_data.get("btn") as Button
+		if tile != null:
+			tile.tooltip_text = full_txt
+		if name_lbl != null:
+			name_lbl.text = short_txt
+		if plus_btn != null:
+			plus_btn.tooltip_text = LocalizationManager.tf("CHAR_ALLOC_TIP", [full_txt])
 
 func _build_layout() -> void:
 	# Ширина під двокільцеве екіпірування + колонку рун, стикується впритул до Інвентарю
@@ -134,19 +189,19 @@ func _build_layout() -> void:
 		ring_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		ring_canvas.add_child(ring_bg)
 
-	var runes_header: Label = Label.new()
-	runes_header.text = "Руни"
-	runes_header.position = Vector2(324.0, 14.0)
-	runes_header.custom_minimum_size = Vector2(86.0, 22.0)
-	runes_header.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	runes_header.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	runes_header.add_theme_font_size_override("font_size", 14)
-	runes_header.add_theme_color_override("font_color", UIPalette.GOLD_ANTIQUE)
-	ring_canvas.add_child(runes_header)
+	_runes_header_label = Label.new()
+	_runes_header_label.text = LocalizationManager.t("CHAR_RUNES")
+	_runes_header_label.position = Vector2(324.0, 14.0)
+	_runes_header_label.custom_minimum_size = Vector2(86.0, 22.0)
+	_runes_header_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_runes_header_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_runes_header_label.add_theme_font_size_override("font_size", 14)
+	_runes_header_label.add_theme_color_override("font_color", UIPalette.GOLD_ANTIQUE)
+	ring_canvas.add_child(_runes_header_label)
 
 	for def: Dictionary in DOUBLE_RING_SLOTS:
 		var slot_id: int = int(def["slot"])
-		var caption: String = str(def["label"])
+		var caption: String = LocalizationManager.t(str(def["label_key"]))
 		var icon_p: String = str(def.get("icon", ""))
 		var pos: Vector2 = def["pos"] as Vector2
 		var slot_ui: EquipmentSlotUI = _create_equip_slot(slot_id, caption, icon_p)
@@ -172,12 +227,12 @@ func _build_layout() -> void:
 	stats_vbox.add_theme_constant_override("separation", 6)
 	stats_margin.add_child(stats_vbox)
 
-	var stats_title: Label = Label.new()
-	stats_title.text = "ХАРАКТЕРИСТИКИ"
-	stats_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	stats_title.add_theme_font_size_override("font_size", 14)
-	stats_title.add_theme_color_override("font_color", UIPalette.TEXT_PRIMARY)
-	stats_vbox.add_child(stats_title)
+	_stats_title_label = Label.new()
+	_stats_title_label.text = LocalizationManager.t("CHAR_STATS_TITLE")
+	_stats_title_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_stats_title_label.add_theme_font_size_override("font_size", 14)
+	_stats_title_label.add_theme_color_override("font_color", UIPalette.TEXT_PRIMARY)
+	stats_vbox.add_child(_stats_title_label)
 
 	# 2-колонкові групи характеристик
 	for g_idx: int in range(STAT_GROUPS.size()):
@@ -194,7 +249,7 @@ func _build_layout() -> void:
 		for stat_var: Variant in group_arr:
 			var stat_def: Dictionary = stat_var as Dictionary
 			var s_key: String = str(stat_def["key"])
-			var s_lbl: String = str(stat_def["label"])
+			var s_lbl: String = LocalizationManager.t(str(stat_def["label_key"]))
 
 			var s_row: HBoxContainer = HBoxContainer.new()
 			s_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -206,6 +261,7 @@ func _build_layout() -> void:
 			l_name.add_theme_font_size_override("font_size", 13)
 			l_name.add_theme_color_override("font_color", UIPalette.TEXT_SECONDARY)
 			s_row.add_child(l_name)
+			_combat_name_labels[s_key] = l_name
 
 			var l_val: Label = Label.new()
 			l_val.text = "0"
@@ -218,11 +274,11 @@ func _build_layout() -> void:
 	stats_vbox.add_child(HSeparator.new())
 
 	# 4. Блок «Бонуси Персонажа» (м'яка рвана підкладка без прямокутної рамки)
-	var bonus_header: Label = Label.new()
-	bonus_header.text = "БОНУСИ ПЕРСОНАЖА"
-	bonus_header.add_theme_font_size_override("font_size", 13)
-	bonus_header.add_theme_color_override("font_color", UIPalette.GOLD_ANTIQUE)
-	stats_vbox.add_child(bonus_header)
+	_bonus_header_label = Label.new()
+	_bonus_header_label.text = LocalizationManager.t("CHAR_BONUSES_TITLE")
+	_bonus_header_label.add_theme_font_size_override("font_size", 13)
+	_bonus_header_label.add_theme_color_override("font_color", UIPalette.GOLD_ANTIQUE)
+	stats_vbox.add_child(_bonus_header_label)
 
 	var bonus_box: PanelContainer = PanelContainer.new()
 	var bonus_style: StyleBoxTexture = _make_ink_tex_style(TEX_SUBPANEL, 16.0, 12.0, 12.0, 8.0)
@@ -255,8 +311,8 @@ func _build_layout() -> void:
 
 	for attr_def: Dictionary in PRIMARY_ATTRIBUTES:
 		var stat_key: String = str(attr_def["key"])
-		var short_lbl: String = str(attr_def["short"])
-		var full_tip: String = str(attr_def["full"])
+		var short_lbl: String = LocalizationManager.t(str(attr_def["short_key"]))
+		var full_tip: String = LocalizationManager.t(str(attr_def["full_key"]))
 
 		var tile: PanelContainer = PanelContainer.new()
 		tile.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -288,7 +344,7 @@ func _build_layout() -> void:
 		plus_btn.custom_minimum_size = Vector2(0.0, 22.0)
 		plus_btn.disabled = true
 		plus_btn.focus_mode = Control.FOCUS_NONE
-		plus_btn.tooltip_text = "Вкласти 1 очко у: " + full_tip
+		plus_btn.tooltip_text = LocalizationManager.tf("CHAR_ALLOC_TIP", [full_tip])
 		plus_btn.add_theme_font_size_override("font_size", 13)
 		plus_btn.add_theme_stylebox_override("normal", plus_normal)
 		plus_btn.add_theme_stylebox_override("hover", plus_hover)
@@ -299,6 +355,8 @@ func _build_layout() -> void:
 		tile_vbox.add_child(plus_btn)
 
 		_attr_rows[stat_key] = {
+			"tile": tile,
+			"name": name_lbl,
 			"value": val_lbl,
 			"btn": plus_btn
 		}
@@ -364,10 +422,11 @@ func _drop_data(_at_position: Vector2, data: Variant) -> void:
 func refresh_from_player(player: Player) -> void:
 	if player == null or not is_instance_valid(player):
 		return
+	_last_player_ref = player
 
 	var free_pts: int = player.experience.unspent_stat_points if player.experience != null else 0
 
-	_header_label.text = "ГРАВЕЦЬ"
+	_header_label.text = LocalizationManager.t("CHAR_TITLE")
 
 	# Оновлення всіх 17 слотів екіпірування (зовнішнє + внутрішнє кільця + 4 руни)
 	for slot_key: Variant in _equip_slots.keys():
@@ -381,7 +440,7 @@ func refresh_from_player(player: Player) -> void:
 			slot_ui.refresh_slot(null)
 
 	# Оновлення первинних атрибутів
-	_points_label.text = "Атрибути · Вільних очок: %d" % free_pts
+	_points_label.text = LocalizationManager.tf("CHAR_POINTS_FMT", [free_pts])
 	_points_label.add_theme_color_override(
 		"font_color",
 		UIPalette.STAT_POSITIVE if free_pts > 0 else UIPalette.GOLD_ANTIQUE
@@ -424,15 +483,15 @@ func _refresh_bonuses_block(player: Player) -> void:
 	if player.codex != null:
 		for b_lbl: String in player.codex.get_active_bonus_labels():
 			if not b_lbl.is_empty():
-				lines.append("Кодекс: " + b_lbl)
+				lines.append(LocalizationManager.tf("CHAR_BONUS_CODEX_PREFIX", [b_lbl]))
 
 	var bag_bonus: int = player.get_bonus_inventory_slots()
 	if bag_bonus > 0:
-		lines.append("+%d слотів інвентарю від спорядження" % bag_bonus)
+		lines.append(LocalizationManager.tf("CHAR_BONUS_SLOTS_FMT", [bag_bonus]))
 
 	if lines.is_empty():
 		var empty_lbl: Label = Label.new()
-		empty_lbl.text = "Відкрийте колекції в Кодексі [K], щоб отримати постійні PvE-бонуси."
+		empty_lbl.text = LocalizationManager.t("CHAR_BONUS_EMPTY")
 		empty_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		empty_lbl.add_theme_font_size_override("font_size", 12)
 		empty_lbl.add_theme_color_override("font_color", UIPalette.TEXT_MUTED)

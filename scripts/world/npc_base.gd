@@ -106,6 +106,10 @@ func _exit_tree() -> void:
 		if settings.hud_hidden_changed.is_connected(_on_hud_hidden_changed):
 			settings.hud_hidden_changed.disconnect(_on_hud_hidden_changed)
 
+	var lm: LocalizationManager = LocalizationManager.get_instance()
+	if lm != null and lm.language_changed.is_connected(_on_language_changed):
+		lm.language_changed.disconnect(_on_language_changed)
+
 func _load_from_db() -> void:
 	var db: NpcDB = NpcDB.get_instance()
 	if db == null or not db.has_npc(npc_id):
@@ -168,20 +172,16 @@ func _ensure_structure() -> void:
 				editor_marker.queue_free()
 			_populate_placeholder_visual(_visual_root)
 
-	# Ім'я та роль над головою NPC
+	# Ім'я та роль над головою NPC (єдиний зафіксований стиль із UIPalette)
 	_name_label = get_node_or_null("NameLabel") as Label
 	if _name_label == null:
 		_name_label = Label.new()
 		_name_label.name = "NameLabel"
 		_name_label.position = Vector2(-110.0, -212.0)
 		_name_label.custom_minimum_size = Vector2(220.0, 44.0)
-		_name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		_name_label.add_theme_font_size_override("font_size", 15)
-		_name_label.add_theme_color_override("font_color", Color(0.95, 0.90, 0.62))
-		_name_label.add_theme_color_override("font_outline_color", Color(0.05, 0.05, 0.05))
-		_name_label.add_theme_constant_override("outline_size", 3)
 		add_child(_name_label)
-	_name_label.text = display_name if role_title.is_empty() else ("%s\n[%s]" % [display_name, role_title])
+	UIPalette.style_world_label(_name_label, UIPalette.WORLD_NPC_NAME, scale)
+	_name_label.text = _format_overhead_name()
 
 	# Підказка взаємодії [E]
 	_prompt_label = get_node_or_null("PromptLabel") as Label
@@ -190,13 +190,9 @@ func _ensure_structure() -> void:
 		_prompt_label.name = "PromptLabel"
 		_prompt_label.position = Vector2(-110.0, -242.0)
 		_prompt_label.custom_minimum_size = Vector2(220.0, 28.0)
-		_prompt_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		_prompt_label.add_theme_font_size_override("font_size", 16)
-		_prompt_label.add_theme_color_override("font_color", Color(0.50, 1.0, 0.60))
-		_prompt_label.add_theme_color_override("font_outline_color", Color(0.04, 0.04, 0.04))
-		_prompt_label.add_theme_constant_override("outline_size", 4)
 		add_child(_prompt_label)
-	_prompt_label.text = "[E] Поговорити"
+	UIPalette.style_world_label(_prompt_label, Color(0.55, 0.96, 0.62), scale, 15)
+	_prompt_label.text = LocalizationManager.t("NPC_PROMPT_TALK")
 	_prompt_label.hide()
 
 	# Зона виявлення гравця для взаємодії
@@ -346,7 +342,34 @@ func _bind_managers() -> void:
 	if settings != null:
 		settings.settings_changed.connect(_apply_ui_visibility)
 		settings.hud_hidden_changed.connect(_on_hud_hidden_changed)
+	var lm: LocalizationManager = LocalizationManager.get_instance()
+	if lm != null and not lm.language_changed.is_connected(_on_language_changed):
+		lm.language_changed.connect(_on_language_changed)
 	_apply_ui_visibility()
+
+func _on_language_changed(_locale: String) -> void:
+	if _name_label != null:
+		_name_label.text = _format_overhead_name()
+	if _prompt_label != null:
+		_prompt_label.text = LocalizationManager.t("NPC_PROMPT_TALK")
+
+func _format_overhead_name() -> String:
+	var loc_name: String = get_localized_name()
+	var loc_role: String = get_localized_role()
+	return loc_name if loc_role.is_empty() else ("%s\n[%s]" % [loc_name, loc_role])
+
+## Локалізоване ім'я NPC
+func get_localized_name() -> String:
+	return LocalizationManager.npc_name(npc_id, display_name)
+
+## Локалізована роль NPC (логіка is_guard / is_blacksmith працює по id та базовій ролі, не по перекладу)
+func get_localized_role() -> String:
+	return LocalizationManager.npc_role(npc_id, role_title)
+
+## Локалізована репліка діалогу за індексом
+func get_localized_talk_line(index: int) -> String:
+	var fallback: String = talk_lines[index] if index >= 0 and index < talk_lines.size() else ""
+	return LocalizationManager.npc_talk_line(npc_id, index, fallback)
 
 func _physics_process(delta: float) -> void:
 	if current_state == NpcState.SLEEPING:
@@ -549,12 +572,11 @@ func is_merchant() -> bool:
 func is_blacksmith() -> bool:
 	return role_title == "Коваль" or npc_id == "npc_0003"
 
-## Повертає привітання залежно від поточного часу доби
+## Повертає локалізоване привітання залежно від поточного часу доби
 func get_current_greeting() -> String:
 	var tm: TimeManager = TimeManager.get_instance()
-	if tm != null and tm.is_night():
-		return greeting_night
-	return greeting_day
+	var night_now: bool = tm != null and tm.is_night()
+	return LocalizationManager.npc_greeting(npc_id, night_now, greeting_night if night_now else greeting_day)
 
 func _on_body_entered(body: Node2D) -> void:
 	if body is Player:

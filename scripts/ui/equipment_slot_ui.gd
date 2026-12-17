@@ -132,11 +132,11 @@ func refresh_slot(item: EquipmentData) -> void:
 			_enchant_label.show()
 		else:
 			_enchant_label.hide()
-		tooltip_text = "%s (%s · %s)\nПКМ або перетягни в сумку — зняти" % [
+		tooltip_text = LocalizationManager.tf("SLOT_EQUIPPED_TIP", [
 			item.get_display_name(),
 			ItemData.get_rarity_label_uk(item.rarity),
 			slot_caption
-		]
+		])
 		modulate = Color.WHITE
 	else:
 		_icon_rect.texture = null
@@ -150,7 +150,7 @@ func refresh_slot(item: EquipmentData) -> void:
 		_empty_label.text = slot_caption
 		_empty_label.visible = not has_icon
 		_enchant_label.hide()
-		tooltip_text = "%s (порожньо)\nПеретягни сюди спорядження" % slot_caption
+		tooltip_text = LocalizationManager.tf("SLOT_EMPTY_TIP", [slot_caption])
 		modulate = Color(0.92, 0.90, 0.86, 0.92)
 
 func _gui_input(event: InputEvent) -> void:

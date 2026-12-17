@@ -29,12 +29,20 @@ const GRID_COLUMNS: int = 8
 
 # Фільтри категорій: "Усі" (текст) + 5 іконкових категорій без тексту
 const FILTER_DEFINITIONS: Array[Dictionary] = [
-	{"id": "all",        "text": "Усі", "icon": "",                                          "tooltip": "Усі предмети"},
-	{"id": "weapon",     "text": "",    "icon": "res://ui/sprites/icons/cat_weapon.svg",     "tooltip": "Зброя"},
-	{"id": "armor",      "text": "",    "icon": "res://ui/sprites/icons/cat_armor.svg",      "tooltip": "Броня та спорядження"},
-	{"id": "accessory",  "text": "",    "icon": "res://ui/sprites/icons/cat_accessory.svg",  "tooltip": "Біжутерія та руни"},
-	{"id": "consumable", "text": "",    "icon": "res://ui/sprites/icons/cat_consumable.svg", "tooltip": "Витратні (зілля / сувої)"},
-	{"id": "resource",   "text": "",    "icon": "res://ui/sprites/icons/cat_resource.svg",   "tooltip": "Ресурси та інше"}
+	{"id": "all",        "text_key": "UI_ALL", "icon": "",                                          "tip_key": "INV_FILTER_ALL_TIP"},
+	{"id": "weapon",     "text_key": "",       "icon": "res://ui/sprites/icons/cat_weapon.svg",     "tip_key": "INV_FILTER_WEAPON_TIP"},
+	{"id": "armor",      "text_key": "",       "icon": "res://ui/sprites/icons/cat_armor.svg",      "tip_key": "INV_FILTER_ARMOR_TIP"},
+	{"id": "accessory",  "text_key": "",       "icon": "res://ui/sprites/icons/cat_accessory.svg",  "tip_key": "INV_FILTER_ACC_TIP"},
+	{"id": "consumable", "text_key": "",       "icon": "res://ui/sprites/icons/cat_consumable.svg", "tip_key": "INV_FILTER_CON_TIP"},
+	{"id": "resource",   "text_key": "",       "icon": "res://ui/sprites/icons/cat_resource.svg",   "tip_key": "INV_FILTER_RES_TIP"}
+]
+
+const SORT_OPTION_KEYS: Array[String] = [
+	"INV_SORT_RARITY",
+	"INV_SORT_TYPE",
+	"INV_SORT_NAME",
+	"INV_SORT_PRICE",
+	"INV_SORT_QTY"
 ]
 
 var _slot_scene: PackedScene = null
@@ -50,6 +58,7 @@ var _last_player_ref: Player = null
 var _sort_icon_desc: Texture2D = null
 var _sort_icon_asc: Texture2D = null
 var _btn_toggle_char: Button = null
+var _title_label: Label = null
 var _capacity_label: Label = null
 var _filter_buttons: Dictionary = {}
 var _search_edit: LineEdit = null
@@ -62,9 +71,13 @@ var _slots: Array[InventorySlotUI] = []
 var _trash_bar: PanelContainer = null
 var _trash_count_label: Label = null
 var _btn_trash_confirm: Button = null
+var _btn_trash_cancel: Button = null
+var _gold_box: HBoxContainer = null
 var _gold_label: Label = null
+var _prem_box: HBoxContainer = null
 var _premium_label: Label = null
 var _btn_trash: TrashDropButton = null
+var _btn_corner_close: Button = null
 
 func _ready() -> void:
 	name = "InventoryWindow"
@@ -76,6 +89,51 @@ func _ready() -> void:
 	if ResourceLoader.exists(ICON_SORT_ASC_PATH):
 		_sort_icon_asc = load(ICON_SORT_ASC_PATH) as Texture2D
 	_build_layout()
+	apply_localization()
+	var lm: LocalizationManager = LocalizationManager.get_instance()
+	if lm != null and not lm.language_changed.is_connected(_on_language_changed):
+		lm.language_changed.connect(_on_language_changed)
+
+func _exit_tree() -> void:
+	var lm: LocalizationManager = LocalizationManager.get_instance()
+	if lm != null and lm.language_changed.is_connected(_on_language_changed):
+		lm.language_changed.disconnect(_on_language_changed)
+
+func _on_language_changed(_locale: String) -> void:
+	apply_localization()
+	if _last_player_ref != null and is_instance_valid(_last_player_ref):
+		refresh_from_player(_last_player_ref, _selected_inventory_index)
+
+func apply_localization() -> void:
+	if _title_label != null:
+		_title_label.text = LocalizationManager.t("INV_TITLE")
+	if _capacity_label != null:
+		_capacity_label.tooltip_text = LocalizationManager.t("INV_CAP_TIP")
+	for f_def: Dictionary in FILTER_DEFINITIONS:
+		var f_id: String = str(f_def["id"])
+		var btn: Button = _filter_buttons.get(f_id) as Button
+		if btn != null:
+			var t_key: String = str(f_def["text_key"])
+			btn.text = LocalizationManager.t(t_key) if not t_key.is_empty() else ""
+			btn.tooltip_text = LocalizationManager.t(str(f_def["tip_key"]))
+	if _search_edit != null:
+		_search_edit.placeholder_text = LocalizationManager.t("INV_SEARCH_PLACEHOLDER")
+	if _sort_option != null:
+		for i: int in range(mini(_sort_option.item_count, SORT_OPTION_KEYS.size())):
+			_sort_option.set_item_text(i, LocalizationManager.t(SORT_OPTION_KEYS[i]))
+	if _btn_trash_cancel != null:
+		_btn_trash_cancel.text = LocalizationManager.t("UI_CANCEL")
+	if _gold_box != null:
+		_gold_box.tooltip_text = LocalizationManager.t("INV_GOLD_TIP")
+	if _prem_box != null:
+		_prem_box.tooltip_text = LocalizationManager.t("INV_PREM_TIP")
+	if _btn_trash != null:
+		_btn_trash.tooltip_text = LocalizationManager.t("INV_TRASH_TIP")
+	if _btn_corner_close != null:
+		_btn_corner_close.tooltip_text = LocalizationManager.t("INV_CLOSE_TIP")
+	set_character_panel_open(_character_panel_open)
+	_refresh_sort_dir_button()
+	_refresh_trash_button_style()
 
 func _build_layout() -> void:
 	# Фіксована ширина під 8 колонок (50px * 8 + відступи + постійний скролбар) для стикування з CharacterWindow
@@ -113,13 +171,13 @@ func _build_layout() -> void:
 	header.add_child(_btn_toggle_char)
 	set_character_panel_open(_character_panel_open)
 
-	var title_lbl: Label = Label.new()
-	title_lbl.text = "ІНВЕНТАР"
-	title_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	title_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	title_lbl.add_theme_font_size_override("font_size", 20)
-	title_lbl.add_theme_color_override("font_color", UIPalette.TEXT_PRIMARY)
-	header.add_child(title_lbl)
+	_title_label = Label.new()
+	_title_label.text = LocalizationManager.t("INV_TITLE")
+	_title_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_title_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_title_label.add_theme_font_size_override("font_size", 20)
+	_title_label.add_theme_color_override("font_color", UIPalette.TEXT_PRIMARY)
+	header.add_child(_title_label)
 
 	_capacity_label = Label.new()
 	_capacity_label.text = "0 / 32 / 80"
@@ -143,13 +201,13 @@ func _build_layout() -> void:
 
 	for f_def: Dictionary in FILTER_DEFINITIONS:
 		var f_id: String = str(f_def["id"])
-		var f_text: String = str(f_def["text"])
+		var f_text_key: String = str(f_def["text_key"])
 		var f_icon_path: String = str(f_def["icon"])
-		var f_tip: String = str(f_def["tooltip"])
+		var f_tip_key: String = str(f_def["tip_key"])
 
 		var btn: Button = Button.new()
-		btn.text = f_text
-		btn.tooltip_text = f_tip
+		btn.text = LocalizationManager.t(f_text_key) if not f_text_key.is_empty() else ""
+		btn.tooltip_text = LocalizationManager.t(f_tip_key)
 		btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		btn.custom_minimum_size = Vector2(0.0, 36.0)
 		btn.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -275,17 +333,17 @@ func _build_layout() -> void:
 	_btn_trash_confirm.pressed.connect(_on_trash_confirm_pressed)
 	tb_hbox.add_child(_btn_trash_confirm)
 
-	var btn_trash_cancel: Button = Button.new()
-	btn_trash_cancel.text = "Скасувати"
-	btn_trash_cancel.custom_minimum_size = Vector2(86.0, 30.0)
-	btn_trash_cancel.focus_mode = Control.FOCUS_NONE
-	btn_trash_cancel.add_theme_font_size_override("font_size", 13)
-	btn_trash_cancel.add_theme_stylebox_override("normal", sq_norm)
-	btn_trash_cancel.add_theme_stylebox_override("hover", sq_hov)
-	btn_trash_cancel.add_theme_stylebox_override("pressed", sq_norm)
-	btn_trash_cancel.add_theme_stylebox_override("focus", sq_hov)
-	btn_trash_cancel.pressed.connect(clear_trash_selection)
-	tb_hbox.add_child(btn_trash_cancel)
+	_btn_trash_cancel = Button.new()
+	_btn_trash_cancel.text = LocalizationManager.t("UI_CANCEL")
+	_btn_trash_cancel.custom_minimum_size = Vector2(86.0, 30.0)
+	_btn_trash_cancel.focus_mode = Control.FOCUS_NONE
+	_btn_trash_cancel.add_theme_font_size_override("font_size", 13)
+	_btn_trash_cancel.add_theme_stylebox_override("normal", sq_norm)
+	_btn_trash_cancel.add_theme_stylebox_override("hover", sq_hov)
+	_btn_trash_cancel.add_theme_stylebox_override("pressed", sq_norm)
+	_btn_trash_cancel.add_theme_stylebox_override("focus", sq_hov)
+	_btn_trash_cancel.pressed.connect(clear_trash_selection)
+	tb_hbox.add_child(_btn_trash_cancel)
 
 	vbox.add_child(HSeparator.new())
 
@@ -294,10 +352,10 @@ func _build_layout() -> void:
 	footer.add_theme_constant_override("separation", 14)
 	vbox.add_child(footer)
 
-	var gold_box: HBoxContainer = HBoxContainer.new()
-	gold_box.add_theme_constant_override("separation", 6)
-	gold_box.tooltip_text = "Золоті монети"
-	footer.add_child(gold_box)
+	_gold_box = HBoxContainer.new()
+	_gold_box.add_theme_constant_override("separation", 6)
+	_gold_box.tooltip_text = LocalizationManager.t("INV_GOLD_TIP")
+	footer.add_child(_gold_box)
 
 	var gold_icon: TextureRect = TextureRect.new()
 	gold_icon.custom_minimum_size = Vector2(22.0, 22.0)
@@ -305,19 +363,19 @@ func _build_layout() -> void:
 	gold_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	if ResourceLoader.exists(ICON_GOLD_PATH):
 		gold_icon.texture = load(ICON_GOLD_PATH) as Texture2D
-	gold_box.add_child(gold_icon)
+	_gold_box.add_child(gold_icon)
 
 	_gold_label = Label.new()
 	_gold_label.text = "0"
 	_gold_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_gold_label.add_theme_font_size_override("font_size", 16)
 	_gold_label.add_theme_color_override("font_color", UIPalette.CURRENCY_GOLD)
-	gold_box.add_child(_gold_label)
+	_gold_box.add_child(_gold_label)
 
-	var prem_box: HBoxContainer = HBoxContainer.new()
-	prem_box.add_theme_constant_override("separation", 6)
-	prem_box.tooltip_text = "Преміум-монети (тимчасово)"
-	footer.add_child(prem_box)
+	_prem_box = HBoxContainer.new()
+	_prem_box.add_theme_constant_override("separation", 6)
+	_prem_box.tooltip_text = LocalizationManager.t("INV_PREM_TIP")
+	footer.add_child(_prem_box)
 
 	var prem_icon: TextureRect = TextureRect.new()
 	prem_icon.custom_minimum_size = Vector2(22.0, 22.0)
@@ -325,14 +383,14 @@ func _build_layout() -> void:
 	prem_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	if ResourceLoader.exists(ICON_PREMIUM_PATH):
 		prem_icon.texture = load(ICON_PREMIUM_PATH) as Texture2D
-	prem_box.add_child(prem_icon)
+	_prem_box.add_child(prem_icon)
 
 	_premium_label = Label.new()
 	_premium_label.text = "0"
 	_premium_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_premium_label.add_theme_font_size_override("font_size", 16)
 	_premium_label.add_theme_color_override("font_color", UIPalette.CURRENCY_PREM)
-	prem_box.add_child(_premium_label)
+	_prem_box.add_child(_premium_label)
 
 	var footer_spacer: Control = Control.new()
 	footer_spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -354,7 +412,7 @@ func _build_layout() -> void:
 	_refresh_trash_button_style()
 
 	# Хрестик закриття впритул у верхньому правому куті вікна Інвентарю
-	UIPalette.attach_corner_close_button(self, func() -> void: close_requested.emit(), 24.0, 10.0, 10.0, "Закрити інвентар [I]")
+	_btn_corner_close = UIPalette.attach_corner_close_button(self, func() -> void: close_requested.emit(), 24.0, 10.0, 10.0, LocalizationManager.t("INV_CLOSE_TIP"))
 
 ## Оновлює вигляд кнопки відкриття/закриття лівої панелі Гравця
 func set_character_panel_open(is_open: bool) -> void:
@@ -362,7 +420,7 @@ func set_character_panel_open(is_open: bool) -> void:
 	if _btn_toggle_char == null:
 		return
 	_btn_toggle_char.text = "◄" if is_open else "►"
-	_btn_toggle_char.tooltip_text = "Сховати вікно Гравця та характеристик" if is_open else "Відкрити вікно Гравця та характеристик"
+	_btn_toggle_char.tooltip_text = LocalizationManager.t("INV_CHAR_HIDE_TIP") if is_open else LocalizationManager.t("INV_CHAR_SHOW_TIP")
 
 	var base_tex: String = TEX_BTN_SQ_ACTIVE if is_open else TEX_BTN_SQ_NORMAL
 	var st_norm: StyleBoxTexture = _make_ink_tex_style(base_tex, 10.0, 8.0, 6.0, 4.0)
@@ -406,9 +464,9 @@ func _refresh_trash_button_style() -> void:
 		_trash_bar.visible = _trash_mode
 	var count: int = _marked_for_delete.size()
 	if _trash_count_label != null:
-		_trash_count_label.text = "Обрано для видалення: %d" % count if count > 0 else "Оберіть речі або перетягніть на кошик"
+		_trash_count_label.text = LocalizationManager.tf("INV_TRASH_SELECTED", [count]) if count > 0 else LocalizationManager.t("INV_TRASH_EMPTY")
 	if _btn_trash_confirm != null:
-		_btn_trash_confirm.text = "Видалити (%d)" % count
+		_btn_trash_confirm.text = LocalizationManager.tf("INV_TRASH_BTN", [count])
 		_btn_trash_confirm.disabled = count <= 0
 
 func _make_ink_tex_style(
@@ -524,7 +582,7 @@ func _ensure_slot_count(target_count: int) -> void:
 
 func _matches_filters(item: ItemData) -> bool:
 	if not _search_query.is_empty():
-		var display_name: String = (item as EquipmentData).get_display_name() if item is EquipmentData else item.name
+		var display_name: String = (item as EquipmentData).get_display_name() if item is EquipmentData else item.get_localized_name()
 		if not display_name.to_lower().contains(_search_query):
 			return false
 
@@ -657,11 +715,11 @@ func _refresh_sort_dir_button() -> void:
 	if _sort_descending:
 		_btn_sort_dir.icon = _sort_icon_desc
 		_btn_sort_dir.text = "" if _sort_icon_desc != null else "↓"
-		_btn_sort_dir.tooltip_text = "Сортування: за спаданням (натисни, щоб змінити на зростання)"
+		_btn_sort_dir.tooltip_text = LocalizationManager.t("INV_SORT_DESC_TIP")
 	else:
 		_btn_sort_dir.icon = _sort_icon_asc
 		_btn_sort_dir.text = "" if _sort_icon_asc != null else "↑"
-		_btn_sort_dir.tooltip_text = "Сортування: за зростанням (натисни, щоб змінити на спадання)"
+		_btn_sort_dir.tooltip_text = LocalizationManager.t("INV_SORT_ASC_TIP")
 
 func _on_filter_pressed(filter_id: String) -> void:
 	_active_filter = filter_id

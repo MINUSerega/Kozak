@@ -1,0 +1,417 @@
+keys,uk,en,pl,ro,de,fr
+# --- ЗАГАЛЬНІ КНОПКИ ТА ДІАЛОГИ ---
+UI_CLOSE,Закрити,Close,Zamknij,Închide,Schließen,Fermer
+UI_CANCEL,Скасувати,Cancel,Anuluj,Anulează,Abbrechen,Annuler
+UI_CONFIRM,Підтвердити,Confirm,Potwierdź,Confirmă,Bestätigen,Confirmer
+UI_CONFIRM_TITLE,ПІДТВЕРДЖЕННЯ,CONFIRMATION,POTWIERDZENIE,CONFIRMARE,BESTÄTIGUNG,CONFIRMATION
+UI_DISCARD,Не зберігати,Don't Save,Nie zapisuj,Nu salva,Nicht speichern,Ne pas enregistrer
+UI_SAVE_AND_EXIT,Зберегти і вийти,Save & Exit,Zapisz i wyjdź,Salvează și ieși,Speichern & Beenden,Enregistrer et quitter
+UI_CLOSE_ESC,Закрити [Esc],Close [Esc],Zamknij [Esc],Închide [Esc],Schließen [Esc],Fermer [Esc]
+UI_CANCEL_ESC,Скасувати [Esc],Cancel [Esc],Anuluj [Esc],Anulează [Esc],Abbrechen [Esc],Annuler [Esc]
+UI_GOLD_SHORT,зол.,g,zł.,aur,Gold,or
+UI_PCS_SHORT,шт.,pcs,szt.,buc.,Stk.,pcs
+UI_ALL,Усі,All,Wszystkie,Toate,Alle,Tous
+UI_VERSION_FMT,версія: %s,version: %s,wersja: %s,versiune: %s,Version: %s,version : %s
+
+# --- ГОЛОВНЕ МЕНЮ ---
+MENU_CONTINUE,ПРОДОВЖИТИ,CONTINUE,KONTYNUUJ,CONTINUĂ,FORTFAHREN,CONTINUER
+MENU_PLAY,ГРАТИ,PLAY,GRAJ,JOACĂ,SPIELEN,JOUER
+MENU_NEW_GAME,НОВА ГРА,NEW GAME,NOWA GRA,JOC NOU,NEUES SPIEL,NOUVELLE PARTIE
+MENU_SETTINGS,НАЛАШТУВАННЯ,SETTINGS,USTAWIENIA,SETĂRI,EINSTELLUNGEN,PARAMÈTRES
+MENU_EXIT,ВИХІД,EXIT,WYJŚCIE,IEȘIRE,BEENDEN,QUITTER
+MENU_MAIN_MENU,ГОЛОВНЕ МЕНЮ,MAIN MENU,MENU GŁÓWNE,MENIU PRINCIPAL,HAUPTMENÜ,MENU PRINCIPAL
+MENU_EXIT_GAME,ВИХІД З ГРИ,EXIT GAME,WYJDŹ Z GRY,IEȘIRE DIN JOC,SPIEL BEENDEN,QUITTER LE JEU
+MENU_NEW_GAME_TITLE,ПОЧАТИ НОВУ ГРУ?,START NEW GAME?,ROZPOCZĄĆ NOWĄ GRĘ?,ÎNCEPI UN JOC NOU?,NEUES SPIEL STARTEN?,NOUVELLE PARTIE ?
+MENU_NEW_GAME_BODY,"У вас уже є збережений прогрес.\nЯкщо почати нову гру, поточне збереження буде видалено назавжди!","You already have saved progress.\nStarting a new game will permanently erase your current save!","Masz już zapisany postęp.\nRozpoczęcie nowej gry trwale usunie obecny zapis!","Ai deja progres salvat.\nÎnceperea unui joc nou va șterge definitiv salvarea actuală!","Du hast bereits gespeicherten Fortschritt.\nEin neues Spiel löscht den aktuellen Spielstand endgültig!","Vous avez déjà une sauvegarde.\nCommencer une nouvelle partie effacera définitivement votre progression !"
+MENU_NEW_GAME_BTN,Почати заново,Start Over,Zacznij od nowa,Începe din nou,Neu beginnen,Recommencer
+MENU_NEW_GAME_WARN,Цю дію неможливо скасувати.,This action cannot be undone.,Tej operacji nie można cofnąć.,Această acțiune nu poate fi anulată.,Diese Aktion kann nicht rückgängig gemacht werden.,Cette action est irréversible.
+MENU_EXIT_TITLE,ВИЙТИ З ГРИ?,EXIT GAME?,WYJŚĆ Z GRY?,IEȘI DIN JOC?,SPIEL BEENDEN?,QUITTER LE JEU ?
+MENU_EXIT_BODY,Ви впевнені що хочете закрити гру?,Are you sure you want to close the game?,Czy na pewno chcesz zamknąć grę?,Ești sigur că vrei să închizi jocul?,Möchtest du das Spiel wirklich beenden?,Voulez-vous vraiment quitter le jeu ?
+MENU_EXIT_BTN,Вийти,Exit,Wyjdź,Ieși,Beenden,Quitter
+MENU_QUIT_TO_MAIN_TITLE,ВИЙТИ В ГОЛОВНЕ МЕНЮ?,RETURN TO MAIN MENU?,WRÓCIĆ DO MENU GŁÓWNEGO?,REVII LA MENIUL PRINCIPAL?,ZUM HAUPTMENÜ?,RETOUR AU MENU PRINCIPAL ?
+MENU_QUIT_TO_MAIN_BODY,Поточний прогрес буде автоматично збережено перед виходом у головне меню.,Your current progress will be saved automatically before returning to the main menu.,Obecny postęp zostanie automatycznie zapisany przed powrotem do menu głównego.,Progresul actual va fi salvat automat înainte de a reveni la meniul principal.,Dein Fortschritt wird automatisch gespeichert bevor du zum Hauptmenü zurückkehrst.,Votre progression sera sauvegardée automatiquement avant de revenir au menu principal.
+MENU_QUIT_TO_MAIN_BTN,У головне меню,Main Menu,Menu główne,Meniu principal,Hauptmenü,Menu principal
+MENU_EXIT_DESKTOP_BODY,Поточний прогрес буде автоматично збережено перед виходом на робочий стіл.,Your current progress will be saved automatically before exiting to desktop.,Obecny postęp zostanie automatycznie zapisany przed wyjściem na pulpit.,Progresul actual va fi salvat automat înainte de a ieși pe desktop.,Dein Fortschritt wird automatisch gespeichert bevor du das Spiel beendest.,Votre progression sera sauvegardée automatiquement avant de quitter le jeu.
+MENU_EXIT_DESKTOP_BTN,Вийти з гри,Exit Game,Wyjdź z gry,Ieși din joc,Spiel beenden,Quitter le jeu
+
+# --- НАЛАШТУВАННЯ ---
+SET_TITLE,НАЛАШТУВАННЯ,SETTINGS,USTAWIENIA,SETĂRI,EINSTELLUNGEN,PARAMÈTRES
+SET_TAB_GRAPHICS,ГРАФІКА,GRAPHICS,GRAFIKA,GRAFICĂ,GRAFIK,GRAPHISMES
+SET_TAB_AUDIO,ЗВУК,AUDIO,DŹWIĘK,SUNET,AUDIO,AUDIO
+SET_TAB_UI,ІНТЕРФЕЙС,INTERFACE,INTERFEJS,INTERFAȚĂ,OBERFLÄCHE,INTERFACE
+SET_TAB_CONTROLS,КЕРУВАННЯ ТА ГЕЙМПАД,CONTROLS & GAMEPAD,STEROWANIE I PAD,CONTROL ȘI GAMEPAD,STEUERUNG & GAMEPAD,COMMANDES ET MANETTE
+SET_RESET_DEFAULTS,Скинути за замовчуванням,Reset to Defaults,Przywróć domyślne,Resetează implicit,Standard wiederherstellen,Réinitialiser
+SET_SAVE_CLOSE,Зберегти і закрити,Save & Close,Zapisz i zamknij,Salvează și închide,Speichern & Schließen,Enregistrer et fermer
+SET_UNSAVED_TITLE,НЕЗБЕРЕЖЕНІ НАЛАШТУВАННЯ,UNSAVED SETTINGS,NIEZAPISANE USTAWIENIA,SETĂRI NESALVATE,UNGESPEICHERTE EINSTELLUNGEN,PARAMÈTRES NON ENREGISTRÉS
+SET_UNSAVED_BODY,"Ви змінили параметри, але ще не зберегли їх.\nЗберегти зміни чи вийти та повернути попередні налаштування?","You have unsaved changes.\nSave your changes or discard them and revert to previous settings?","Masz niezapisane zmiany.\nZapisać zmiany czy odrzucić je i przywrócić poprzednie ustawienia?","Ai modificări nesalvate.\nSalvezi modificările sau le anulezi și revii la setările anterioare?","Du hast ungespeicherte Änderungen.\nÄnderungen speichern oder verwerfen und zurücksetzen?","Vous avez des modifications non enregistrées.\nEnregistrer les changements ou annuler et restaurer ?"
+SET_RESET_TITLE,СКИНУТИ НАЛАШТУВАННЯ?,RESET SETTINGS?,ZRESETOWAĆ USTAWIENIA?,RESETEZI SETĂRILE?,EINSTELLUNGEN ZURÜCKSETZEN?,RÉINITIALISER LES PARAMÈTRES ?
+SET_RESET_BODY,"Ви впевнені, що хочете скинути всі параметри графіки, звуку, інтерфейсу та керування до стандартних значень?","Are you sure you want to reset all graphics, audio, interface, and control settings to defaults?","Czy na pewno chcesz przywrócić domyślne ustawienia grafiki, dźwięku, interfejsu i sterowania?","Ești sigur că vrei să resetezi toate setările de grafică, sunet, interfață și control?","Möchtest du wirklich alle Grafik-, Audio-, Oberflächen- und Steuerungseinstellungen zurücksetzen?","Voulez-vous vraiment réinitialiser tous les paramètres graphiques, audio, d'interface et de commandes ?"
+SET_RESET_BTN,Скинути,Reset,Resetuj,Resetează,Zurücksetzen,Réinitialiser
+SET_LANGUAGE,Мова гри (застосовується миттєво),Game Language (instant switch),Język gry (zmiana natychmiastowa),Limba jocului (schimbare instant),Spielsprache (sofortiger Wechsel),Langue du jeu (changement immédiat)
+SET_FULLSCREEN,Повноекранний режим (клавіша F11),Fullscreen Mode (F11 key),Tryb pełnoekranowy (klawisz F11),Mod ecran complet (tasta F11),Vollbildmodus (Taste F11),Mode plein écran (touche F11)
+SET_RESOLUTION,Роздільна здатність (у віконному режимі),Resolution (Windowed Mode),Rozdzielczość (tryb okna),Rezoluție (mod fereastră),Auflösung (Fenstermodus),Résolution (mode fenêtré)
+SET_VSYNC,Вертикальна синхронізація (VSync),Vertical Sync (VSync),Synchronizacja pionowa (VSync),Sincronizare verticală (VSync),Vertikale Synchronisation (VSync),Synchronisation verticale (VSync)
+SET_MAX_FPS,Обмеження кадрів (Макс. FPS),Frame Rate Limit (Max FPS),Limit klatek (Maks. FPS),Limită cadre (Max FPS),Bildratenlimit (Max. FPS),Limite d'images (FPS max)
+SET_FPS_UNLIMITED,Без обмежень,Unlimited,Bez limitu,Nelimitat,Unbegrenzt,Illimité
+SET_MUTE_ALL,Вимкнути весь звук,Mute All Audio,Wycisz cały dźwięk,Dezactivează tot sunetul,Gesamten Ton stummschalten,Couper tout le son
+SET_VOL_MASTER,Загальна гучність,Master Volume,Głośność główna,Volum principal,Gesamtlautstärke,Volume général
+SET_VOL_MUSIC,Музика,Music,Muzyka,Muzică,Musik,Musique
+SET_VOL_SFX,Звукові ефекти (SFX),Sound Effects (SFX),Efekty dźwiękowe (SFX),Efecte sonore (SFX),Soundeffekte (SFX),Effets sonores (SFX)
+SET_HUD_HIDE_HINT,Гаряча клавіша сховати/показати весь інтерфейс: F9 (або Alt+H / L3 на геймпаді),Hotkey to hide/show all UI: F9 (or Alt+H / L3 on gamepad),Skrót ukrywania/pokazywania interfejsu: F9 (lub Alt+H / L3 na padzie),Tastă rapidă ascundere/afișare UI: F9 (sau Alt+H / L3 pe gamepad),Schnelltaste UI aus-/einblenden: F9 (oder Alt+H / L3 auf Gamepad),Raccourci masquer/afficher l'interface : F9 (ou Alt+H / L3 sur manette)
+SET_UI_DMG_DEALT,Показувати цифри нанесеної шкоди (ворогам),Show damage dealt numbers (to enemies),Pokaż liczby zadanych obrażeń (wrogom),Afișează daunele provocate (inamicilor),Verursachte Schadenszahlen anzeigen,Afficher les dégâts infligés (aux ennemis)
+SET_UI_DMG_TAKEN,Показувати цифри отриманої шкоди (гравцю),Show damage taken numbers (to player),Pokaż liczby otrzymanych obrażeń (graczowi),Afișează daunele primite (jucătorului),Erlittene Schadenszahlen anzeigen,Afficher les dégâts subis (par le joueur)
+SET_UI_HEAL,Показувати цифри лікування (+ХП),Show healing numbers (+HP),Pokaż liczby leczenia (+HP),Afișează numerele de vindecare (+HP),Heilungszahlen anzeigen (+LP),Afficher les soins (+PV)
+SET_UI_EVADE,Показувати написи ухилення (УХИЛЕННЯ),Show evade popups (EVADE),Pokaż napisy uników (UNIK),Afișează textul de eschivă (ESCHIVĂ),Ausweichen-Text anzeigen (AUSWEICHEN),Afficher les esquives (ESQUIVE)
+SET_UI_UNIT_FRAME,Показувати панель героя (HP / MP / Рівень) у лівому куті,Show hero frame (HP / MP / Level) in top-left,Pokaż ramkę bohatera (HP / MP / Poziom) w lewym rogu,Afișează panoul eroului (HP / MP / Nivel) în stânga-sus,Heldenleiste (LP / MP / Stufe) oben links anzeigen,Afficher le cadre du héros (PV / PM / Niveau) en haut à gauche
+SET_UI_OVERHEAD_HP,Показувати смужку ХП над головою гравця,Show overhead HP bar above player,Pokaż pasek HP nad głową gracza,Afișează bara HP deasupra eroului,LP-Balken über dem Spieler anzeigen,Afficher la barre de PV au-dessus du héros
+SET_UI_CLOCK_XP,Показувати нижню шкалу досвіду (XP),Show bottom experience bar (XP),Pokaż dolny pasek doświadczenia (XP),Afișează bara de experiență (XP),Untere Erfahrungsleiste (EP) anzeigen,Afficher la barre d'expérience (XP)
+SET_UI_HUD_BTNS,Показувати нижні кнопки HUD (Інвентар / Кодекс / Меню),Show bottom-right HUD buttons (Inventory / Codex / Menu),Pokaż dolne przyciski HUD (Ekwipunek / Kodeks / Menu),Afișează butoanele HUD de jos (Inventar / Codex / Meniu),Untere HUD-Schaltflächen anzeigen (Inventar / Kodex / Menü),Afficher les boutons HUD en bas (Inventaire / Codex / Menu)
+SET_UI_ENEMY_BARS,Показувати імена та смужки ХП над ворогами,Show enemy names and health bars,Pokaż nazwy i paski HP nad wrogami,Afișează numele și barele HP ale inamicilor,Gegnernamen und LP-Balken anzeigen,Afficher les noms et barres de PV des ennemis
+SET_UI_FPS,Показувати лічильник FPS,Show FPS counter,Pokaż licznik FPS,Afișează contorul FPS,FPS-Zähler anzeigen,Afficher le compteur de FPS
+SET_UI_FORCE_TOUCH,Примусово показувати сенсорні кнопки (Android/iOS тест),Force touch controls visible (Android/iOS test),Wymuś przyciski dotykowe (test Android/iOS),Forțează butoanele tactile (test Android/iOS),Touch-Steuerung erzwingen (Android/iOS-Test),Forcer les commandes tactiles (test Android/iOS)
+SET_GAMEPAD_ENABLE,Увімкнути керування геймпадом (Xbox / PlayStation / Bluetooth),Enable gamepad support (Xbox / PlayStation / Bluetooth),Włącz obsługę pada (Xbox / PlayStation / Bluetooth),Activează suportul pentru gamepad (Xbox / PlayStation / Bluetooth),Gamepad-Steuerung aktivieren (Xbox / PlayStation / Bluetooth),Activer la manette (Xbox / PlayStation / Bluetooth)
+SET_GAMEPAD_VIBRO,Вібрація геймпада під час ударів,Gamepad vibration on hits,Wibracje pada przy trafieniach,Vibrație gamepad la lovituri,Gamepad-Vibration bei Treffern,Vibration de la manette à l'impact
+SET_GAMEPAD_DEADZONE,Мертва зона стіка,Stick Deadzone,Martwa strefa drążka,Zonă moartă joystick,Stick-Totzone,Zone morte du stick
+SET_GAMEPAD_NONE,Геймпад не підключено (підключіть по USB або Bluetooth — запрацює автоматично),No gamepad detected (connect via USB or Bluetooth — works automatically),Nie wykryto pada (podłącz przez USB lub Bluetooth — zadziała automatycznie),Niciun gamepad conectat (conectează prin USB sau Bluetooth — funcționează automat),Kein Gamepad erkannt (per USB oder Bluetooth verbinden — funktioniert automatisch),Aucune manette détectée (connectez en USB ou Bluetooth — détection automatique)
+SET_GAMEPAD_CONNECTED,Підключено: %s,Connected: %s,Podłączono: %s,Conectat: %s,Verbunden: %s,Connectée : %s
+SET_CONTROLS_LEGEND,"Схема керування (ПК  |  Геймпад):\n• Рух:  A / D або Стрілки  |  Лівий стік / D-Pad\n• Атака:  ЛКМ (поза UI)  |  X / Square або RB / R1\n• Підняти / Дія:  E  |  A / Cross\n• Інвентар:  I  |  Y / Triangle або Select\n• Кодекс / Колекція:  K  (або кнопка у нижньому HUD)\n• Меню / Назад:  Esc  |  Start або B / Circle\n• Сховати / Показати весь UI:  F9 (Alt+H)  |  L3 (натиснути лівий стік)\n• Повний екран:  F11   |   Адмін-панель:  F1","Controls (PC  |  Gamepad):\n• Move:  A / D or Arrows  |  Left Stick / D-Pad\n• Attack:  LMB (outside UI)  |  X / Square or RB / R1\n• Loot / Interact:  E  |  A / Cross\n• Inventory:  I  |  Y / Triangle or Select\n• Codex / Collection:  K  (or bottom HUD button)\n• Menu / Back:  Esc  |  Start or B / Circle\n• Hide / Show UI:  F9 (Alt+H)  |  L3 (press left stick)\n• Fullscreen:  F11   |   Admin Panel:  F1","Sterowanie (PC  |  Pad):\n• Ruch:  A / D lub Strzałki  |  Lewy drążek / D-Pad\n• Atak:  LPM (poza UI)  |  X / Square lub RB / R1\n• Podnieś / Interakcja:  E  |  A / Cross\n• Ekwipunek:  I  |  Y / Triangle lub Select\n• Kodeks / Kolekcja:  K  (lub przycisk HUD)\n• Menu / Wstecz:  Esc  |  Start lub B / Circle\n• Ukryj / Pokaż UI:  F9 (Alt+H)  |  L3 (wciśnij lewy drążek)\n• Pełny ekran:  F11   |   Panel admina:  F1","Control (PC  |  Gamepad):\n• Mișcare:  A / D sau Săgeți  |  Stick stâng / D-Pad\n• Atac:  Click stânga (în afara UI)  |  X / Square sau RB / R1\n• Ridică / Acțiune:  E  |  A / Cross\n• Inventar:  I  |  Y / Triangle sau Select\n• Codex / Colecție:  K  (sau butonul HUD)\n• Meniu / Înapoi:  Esc  |  Start sau B / Circle\n• Ascunde / Afișează UI:  F9 (Alt+H)  |  L3 (apasă stick stâng)\n• Ecran complet:  F11   |   Panou admin:  F1","Steuerung (PC  |  Gamepad):\n• Bewegung:  A / D oder Pfeile  |  Linker Stick / D-Pad\n• Angriff:  LMT (außerhalb UI)  |  X / Quadrat oder RB / R1\n• Aufheben / Interaktion:  E  |  A / Kreuz\n• Inventar:  I  |  Y / Dreieck oder Select\n• Kodex / Sammlung:  K  (oder HUD-Schaltfläche)\n• Menü / Zurück:  Esc  |  Start oder B / Kreis\n• UI aus-/einblenden:  F9 (Alt+H)  |  L3 (linken Stick drücken)\n• Vollbild:  F11   |   Admin-Panel:  F1","Commandes (PC  |  Manette) :\n• Déplacement :  A / D ou Flèches  |  Stick gauche / Croix\n• Attaque :  Clic gauche (hors UI)  |  X / Carré ou RB / R1\n• Ramasser / Action :  E  |  A / Croix\n• Inventaire :  I  |  Y / Triangle ou Select\n• Codex / Collection :  K  (ou bouton HUD)\n• Menu / Retour :  Esc  |  Start ou B / Rond\n• Masquer / Afficher l'UI :  F9 (Alt+H)  |  L3 (clic stick gauche)\n• Plein écran :  F11   |   Panneau admin :  F1"
+
+# --- HUD, ЧАС ТА СМЕРТЬ ---
+HUD_HERO_DEFAULT,Герой,Hero,Bohater,Erou,Held,Héros
+HUD_AUTOSAVE_OK,Автозбереження ✓,Autosaved ✓,Autozapis ✓,Salvare automată ✓,Automatisch gespeichert ✓,Sauvegarde auto ✓
+HUD_TIP_INVENTORY,Інвентар [I],Inventory [I],Ekwipunek [I],Inventar [I],Inventar [I],Inventaire [I]
+HUD_TIP_CODEX,Кодекс / Колекція [K],Codex / Collection [K],Kodeks / Kolekcja [K],Codex / Colecție [K],Kodex / Sammlung [K],Codex / Collection [K]
+HUD_TIP_MENU,Меню [Esc],Menu [Esc],Menu [Esc],Meniu [Esc],Menü [Esc],Menu [Esc]
+HUD_DEATH_TITLE,ВИ ПОЛЯГЛИ У БОЮ,YOU HAVE FALLEN,POLEGŁEŚ W WALCE,AI CĂZUT ÎN LUPTĂ,DU BIST GEFALLEN,VOUS ÊTES TOMBÉ AU COMBAT
+HUD_DEATH_RESPAWN,Повернутись у хутір,Return to Village,Wróć do osady,Întoarce-te în sat,Ins Dorf zurückkehren,Retourner au village
+HUD_PAUSE_TITLE,МЕНЮ,MENU,MENU,MENIU,MENÜ,MENU
+HUD_LV_SHORT,Рів.%d,Lv.%d,Poz.%d,Niv.%d,St.%d,Niv.%d
+TIME_DAY_FMT,День %d • %02d:%02d,Day %d • %02d:%02d,Dzień %d • %02d:%02d,Ziua %d • %02d:%02d,Tag %d • %02d:%02d,Jour %d • %02d:%02d
+TIME_PHASE_DAWN,Світанок,Dawn,Świt,Zori,Morgengrauen,Aube
+TIME_PHASE_DAY,День,Day,Dzień,Zi,Tag,Jour
+TIME_PHASE_DUSK,Захід,Dusk,Zmierzch,Amurg,Abenddämmerung,Crépuscule
+TIME_PHASE_NIGHT,Ніч,Night,Noc,Noapte,Nacht,Nuit
+TOUCH_ACTION,"ДІЯ\n[E]","ACT\n[E]","AKCJA\n[E]","ACȚ.\n[E]","AKTION\n[E]","ACT.\n[E]"
+TOUCH_ATTACK,АТАКА,ATTACK,ATAK,ATAC,ANGRIFF,ATTAQUE
+COMBAT_CRIT,КРИТ! %d,CRIT! %d,KRYT! %d,CRIT! %d,KRIT! %d,CRIT ! %d
+COMBAT_EVADE,УХИЛЕННЯ,EVADE,UNIK,ESCHIVĂ,AUSWEICHEN,ESQUIVE
+
+# --- БОКОВЕ МЕНЮ (SideMenuDrawer) ---
+SM_CLOSE_TIP,Закрити меню [Esc],Close menu [Esc],Zamknij menu [Esc],Închide meniul [Esc],Menü schließen [Esc],Fermer le menu [Esc]
+SM_INVENTORY,Інвентар,Inventory,Ekwipunek,Inventar,Inventar,Inventaire
+SM_CHARACTER,Персонаж,Character,Postać,Personaj,Charakter,Personnage
+SM_CODEX,Кодекс,Codex,Kodeks,Codex,Kodex,Codex
+SM_SEC_SECTIONS,✦  РОЗДІЛИ,✦  SECTIONS,✦  SEKCJE,✦  SECȚIUNI,✦  BEREICHE,✦  SECTIONS
+SM_SEC_SYSTEM,✦  СИСТЕМА,✦  SYSTEM,✦  SYSTEM,✦  SISTEM,✦  SYSTEM,✦  SYSTÈME
+SM_INV_SUB,Сумка та лут,Bag & Loot,Torba i łup,Geantă și pradă,Beutel & Beute,Sac et butin
+SM_EQUIP_TITLE,Спорядження,Equipment,Ekwipunek,Echipament,Ausrüstung,Équipement
+SM_EQUIP_SUB,Стати героя,Hero Stats,Statystyki,Statistici,Heldenwerte,Stats du héros
+SM_CODEX_SUB,Бонуси колекцій,Collection Bonuses,Bonusy kolekcji,Bonusuri colecții,Sammlungsboni,Bonus de collection
+SM_SETTINGS_TITLE,Налаштування,Settings,Ustawienia,Setări,Einstellungen,Paramètres
+SM_SETTINGS_SUB,Звук • Графіка,Audio • Graphics,Dźwięk • Grafika,Sunet • Grafică,Audio • Grafik,Audio • Graphismes
+SM_SAVE_TITLE,Зберегти гру,Save Game,Zapisz grę,Salvează jocul,Spiel speichern,Sauvegarder
+SM_SAVE_SUB,Записати зараз,Save Now,Zapisz teraz,Salvează acum,Jetzt speichern,Enregistrer
+SM_SAVED_OK,Збережено ✓,Saved ✓,Zapisano ✓,Salvat ✓,Gespeichert ✓,Sauvegardé ✓
+SM_HOME_TITLE,Головне меню,Main Menu,Menu główne,Meniu principal,Hauptmenü,Menu principal
+SM_HOME_SUB,До титулу,Title Screen,Ekran tytułowy,Ecran titlu,Titelbildschirm,Écran titre
+SM_EXIT_TITLE,Вихід із гри,Exit Game,Wyjdź z gry,Ieșire din joc,Spiel beenden,Quitter le jeu
+SM_EXIT_SUB,На робочий стіл,To Desktop,Na pulpit,Pe desktop,Zum Desktop,Vers le bureau
+
+# --- ІНВЕНТАР ТА КОШИК ---
+INV_TITLE,ІНВЕНТАР,INVENTORY,EKWIPUNEK,INVENTAR,INVENTAR,INVENTAIRE
+INV_CAP_TIP,Зайнято / Відкрито слотів / Максимум,Used / Unlocked Slots / Max,Zajęte / Odblokowane / Maks.,Ocupate / Deblocate / Max,Belegt / Frei / Max.,Utilisés / Débloqués / Max
+INV_SEARCH_PLACEHOLDER,Пошук за назвою...,Search by name...,Szukaj po nazwie...,Caută după nume...,Nach Namen suchen...,Rechercher par nom...
+INV_FILTER_ALL_TIP,Усі предмети,All items,Wszystkie przedmioty,Toate obiectele,Alle Gegenstände,Tous les objets
+INV_FILTER_WEAPON_TIP,Зброя,Weapons,Broń,Arme,Waffen,Armes
+INV_FILTER_ARMOR_TIP,Броня та спорядження,Armor & Gear,Pancerz i ekwipunek,Armură și echipament,Rüstung & Ausrüstung,Armure et équipement
+INV_FILTER_ACC_TIP,Біжутерія та руни,Jewelry & Runes,Biżuteria i runy,Bijuterii și rune,Schmuck & Runen,Bijoux et runes
+INV_FILTER_CON_TIP,Витратні (зілля / сувої),Consumables (potions / scrolls),Użytkowe (mikstury / zwoje),Consumabile (poțiuni / pergamente),Verbrauchbar (Tränke / Schriftrollen),Consommables (potions / parchemins)
+INV_FILTER_RES_TIP,Ресурси та інше,Resources & Misc,Surowce i inne,Resurse și altele,Ressourcen & Sonstiges,Ressources et divers
+INV_SORT_RARITY,Рідкість,Rarity,Rzadkość,Raritate,Seltenheit,Rareté
+INV_SORT_TYPE,Тип,Type,Typ,Tip,Typ,Type
+INV_SORT_NAME,Назва,Name,Nazwa,Nume,Name,Nom
+INV_SORT_PRICE,Ціна,Price,Cena,Preț,Preis,Prix
+INV_SORT_QTY,Кількість,Quantity,Ilość,Cantitate,Menge,Quantité
+INV_SORT_DESC_TIP,Сортування: за спаданням (натисни щоб змінити),Sort: descending (click to toggle),Sortowanie: malejąco (kliknij aby zmienić),Sortare: descrescător (click pt. schimbare),Sortierung: absteigend (klicken zum Wechseln),Tri : décroissant (cliquer pour inverser)
+INV_SORT_ASC_TIP,Сортування: за зростанням (натисни щоб змінити),Sort: ascending (click to toggle),Sortowanie: rosnąco (kliknij aby zmienić),Sortare: crescător (click pt. schimbare),Sortierung: aufsteigend (klicken zum Wechseln),Tri : croissant (cliquer pour inverser)
+INV_CHAR_HIDE_TIP,Сховати вікно Гравця та характеристик,Hide Character & Stats panel,Ukryj okno Postaci i statystyk,Ascunde panoul Personaj și Statistici,Charakter- & Wertefenster ausblenden,Masquer le panneau Personnage et Stats
+INV_CHAR_SHOW_TIP,Відкрити вікно Гравця та характеристик,Show Character & Stats panel,Pokaż okno Postaci i statystyk,Deschide panoul Personaj și Statistici,Charakter- & Wertefenster öffnen,Afficher le panneau Personnage et Stats
+INV_GOLD_TIP,Золоті монети,Gold Coins,Złote monety,Monede de aur,Goldmünzen,Pièces d'or
+INV_PREM_TIP,Преміум-монети (тимчасово),Premium Coins (temporary),Monety premium (tymczasowo),Monede premium (temporar),Premium-Münzen (vorübergehend),Pièces premium (temporaire)
+INV_TRASH_TIP,"Кошик: перетягни предмет сюди або натисни, щоб обрати кілька речей (Ctrl+Клік)","Trash: drag an item here or click to select multiple items (Ctrl+Click)","Kosz: przeciągnij przedmiot lub kliknij, aby wybrać wiele (Ctrl+Klik)","Coș: trage un obiect aici sau apasă pt. selecție multiplă (Ctrl+Click)","Papierkorb: Gegenstand hierher ziehen oder klicken für Mehrfachauswahl (Strg+Klick)","Corbeille : glissez un objet ici ou cliquez pour une sélection multiple (Ctrl+Clic)"
+INV_CLOSE_TIP,Закрити інвентар [I],Close Inventory [I],Zamknij ekwipunek [I],Închide inventarul [I],Inventar schließen [I],Fermer l'inventaire [I]
+INV_TRASH_EMPTY,Оберіть речі або перетягніть на кошик,Select items or drag to trash,Wybierz przedmioty lub przeciągnij do kosza,Selectează obiecte sau trage la coș,Gegenstände wählen oder in den Papierkorb ziehen,Sélectionnez ou glissez vers la corbeille
+INV_TRASH_SELECTED,Обрано для видалення: %d,Selected to delete: %d,Wybrano do usunięcia: %d,Selectate pt. ștergere: %d,Zum Löschen gewählt: %d,Sélectionnés : %d
+INV_TRASH_BTN,Видалити (%d),Delete (%d),Usuń (%d),Șterge (%d),Löschen (%d),Supprimer (%d)
+INV_LOCKED_SLOT_TIP,"Закритий слот (розширюється поясом, мішечком або бронею)","Locked slot (unlocked via belt, pouch, or armor)","Zablokowany slot (odblokowywany przez pas, sakwę lub zbroję)","Slot blocat (deblocat prin curea, săculeț sau armură)","Gesperrter Platz (erweiterbar durch Gürtel, Beutel oder Rüstung)","Emplacement verrouillé (débloqué via ceinture, bourse ou armure)"
+INV_DEL_TITLE,ВИДАЛИТИ ПРЕДМЕТИ?,DELETE ITEMS?,USUNĄĆ PRZEDMIOTY?,ȘTERGI OBIECTELE?,GEGENSTÄNDE LÖSCHEN?,SUPPRIMER LES OBJETS ?
+INV_DEL_QTY_FMT,Кількість для видалення: %d із %d шт.,Quantity to delete: %d of %d,Ilość do usunięcia: %d z %d,Cantitate de șters: %d din %d,Menge zum Löschen: %d von %d,Quantité à supprimer : %d sur %d
+INV_DEL_BTN_QTY,Видалити (%d шт.),Delete (%d),Usuń (%d szt.),Șterge (%d buc.),Löschen (%d Stk.),Supprimer (%d)
+INV_DEL_BTN_FOREVER,Видалити назавжди,Delete Forever,Usuń na zawsze,Șterge definitiv,Endgültig löschen,Supprimer définitivement
+INV_DEL_ONE_PCS,1 шт.,1 pc,1 szt.,1 buc.,1 Stk.,1 pc
+INV_DEL_HALF,Половина,Half,Połowa,Jumătate,Hälfte,Moitié
+INV_DEL_STACK_DESC,"Оберіть кількість для видалення:\n• %s (у стаку %d шт.)","Choose quantity to delete:\n• %s (stack of %d)","Wybierz ilość do usunięcia:\n• %s (w stosie %d szt.)","Alege cantitatea de șters:\n• %s (stivă de %d)","Menge zum Löschen wählen:\n• %s (Stapel: %d)","Choisissez la quantité à supprimer :\n• %s (pile de %d)"
+INV_DEL_SINGLE_DESC,"Ви впевнені, що хочете назавжди видалити:\n%s?","Are you sure you want to permanently delete:\n%s?","Czy na pewno chcesz trwale usunąć:\n%s?","Ești sigur că vrei să ștergi definitiv:\n%s?","Möchtest du Folgendes endgültig löschen:\n%s?","Voulez-vous vraiment supprimer définitivement :\n%s ?"
+INV_DEL_MULTI_DESC,"Ви впевнені, що хочете назавжди видалити обрані речі (%d шт.)?\n%s","Are you sure you want to permanently delete selected items (%d)?\n%s","Czy na pewno chcesz trwale usunąć wybrane przedmioty (%d)?\n%s","Ești sigur că vrei să ștergi definitiv obiectele selectate (%d)?\n%s","Möchtest du die ausgewählten Gegenstände (%d) endgültig löschen?\n%s","Voulez-vous vraiment supprimer définitivement ces objets (%d) ?\n%s"
+INV_DEL_AND_MORE,...та ще %d шт.,...and %d more,...i jeszcze %d,...și încă %d,...und %d weitere,...et %d autres
+INV_DEL_VALUABLE_WARN,"Увага: серед обраних є рідкісні, епічні або легендарні предмети!","Warning: selection includes Rare, Epic, or Legendary items!","Uwaga: wśród wybranych są rzadkie, epickie lub legendarne przedmioty!","Atenție: selecția include obiecte Rare, Epice sau Legendare!","Achtung: Auswahl enthält seltene, epische oder legendäre Gegenstände!","Attention : la sélection contient des objets rares, épiques ou légendaires !"
+
+# --- ВІКНО ПЕРСОНАЖА ТА ХАРАКТЕРИСТИК ---
+CHAR_TITLE,ГРАВЕЦЬ,PLAYER,GRACZ,JUCĂTOR,SPIELER,JOUEUR
+CHAR_RUNES,Руни,Runes,Runy,Rune,Runen,Runes
+CHAR_STATS_TITLE,ХАРАКТЕРИСТИКИ,STATISTICS,STATYSTYKI,STATISTICI,WERTE,STATISTIQUES
+CHAR_BONUSES_TITLE,БОНУСИ ПЕРСОНАЖА,CHARACTER BONUSES,BONUSY POSTACI,BONUSURI PERSONAJ,CHARAKTERBONI,BONUS DU PERSONNAGE
+CHAR_POINTS_FMT,Атрибути · Вільних очок: %d,Attributes · Free Points: %d,Atrybuty · Wolne punkty: %d,Atribute · Puncte libere: %d,Attribute · Freie Punkte: %d,Attributs · Points libres : %d
+CHAR_ALLOC_TIP,Вкласти 1 очко у: %s,Spend 1 point in: %s,Przydziel 1 punkt w: %s,Alocă 1 punct în: %s,1 Punkt investieren in: %s,Dépenser 1 point en : %s
+CHAR_BONUS_CODEX_PREFIX,Кодекс: %s,Codex: %s,Kodeks: %s,Codex: %s,Kodex: %s,Codex : %s
+CHAR_BONUS_SLOTS_FMT,+%d слотів інвентарю від спорядження,+%d inventory slots from gear,+%d slotów ekwipunku ze sprzętu,+%d sloturi inventar din echipament,+%d Inventarplätze durch Ausrüstung,+%d emplacements d'inventaire (équipement)
+CHAR_BONUS_EMPTY,"Відкрийте колекції в Кодексі [K], щоб отримати постійні PvE-бонуси.","Complete Codex [K] collections to unlock permanent PvE bonuses.","Ukończ kolekcje w Kodeksie [K], aby zdobyć stałe bonusy PvE.","Completează colecțiile din Codex [K] pentru bonusuri PvE permanente.","Vervollständige Kodex-Sammlungen [K] für dauerhafte PvE-Boni.","Complétez le Codex [K] pour débloquer des bonus PvE permanents."
+ATTR_STR_SHORT,СИЛ,STR,SIŁ,FOR,STÄ,FOR
+ATTR_DEX_SHORT,СПР,DEX,ZWR,DEX,GES,DEX
+ATTR_INT_SHORT,ІНТ,INT,INT,INT,INT,INT
+ATTR_CON_SHORT,ВИТ,CON,WYT,CON,KON,CON
+ATTR_LCK_SHORT,УДЧ,LCK,SZC,NOR,GLÜ,CHA
+ATTR_STR_FULL,Сила — підвищує фізичну шкоду,Strength — increases physical damage,Siła — zwiększa obrażenia fizyczne,Forță — crește daunele fizice,Stärke — erhöht physischen Schaden,Force — augmente les dégâts physiques
+ATTR_DEX_FULL,"Спритність — шанс криту, ухилення та швидкість","Dexterity — crit chance, evasion, and speed","Zręczność — szansa kryta, unik i szybkość","Dexteritate — șansă critică, eschivă și viteză","Geschicklichkeit — Krit-Chance, Ausweichen & Tempo","Dextérité — critique, esquive et vitesse"
+ATTR_INT_FULL,Інтелект — підсилює магічну шкоду,Intelligence — increases magic damage,Inteligencja — zwiększa obrażenia magiczne,Inteligență — crește daunele magice,Intelligenz — erhöht magischen Schaden,Intelligence — augmente les dégâts magiques
+ATTR_CON_FULL,Витривалість — збільшує максимальне здоров'я,Constitution — increases maximum health,Wytrzymałość — zwiększa maksymalne zdrowie,Constituție — crește sănătatea maximă,Konstitution — erhöht maximale Lebenspunkte,Constitution — augmente la santé maximale
+ATTR_LCK_FULL,Удача — шанс рідкісного дропу та криту,Luck — rare drop rate and crit chance,Szczęście — szansa na rzadki łup i kryta,Noroc — șansă la pradă rară și critică,Glück — seltene Beute & Krit-Chance,Chance — butin rare et coup critique
+STAT_PHYS_ATK,Фіз. атака,Phys. Attack,Atak fiz.,Atac fizic,Phys. Angriff,Attaque phys.
+STAT_MAG_ATK,Маг. атака,Magic Attack,Atak mag.,Atac magic,Mag. Angriff,Attaque mag.
+STAT_ARMOR,Фіз. захист,Phys. Defense,Obrona fiz.,Apărare fiz.,Phys. Abwehr,Défense phys.
+STAT_ATK_SPD,Швидк. атаки,Attack Speed,Szybk. ataku,Viteză atac,Angriffstempo,Vitesse d'att.
+STAT_HEALTH,Здоров'я,Health,Zdrowie,Sănătate,Gesundheit,Santé
+STAT_CRIT_CHANCE,Шанс криту,Crit Chance,Szansa kryta,Șansă critică,Krit-Chance,Chance crit.
+STAT_CRIT_MULT,Сила криту,Crit Damage,Siła kryta,Daune critice,Krit-Schaden,Dégâts crit.
+STAT_EVASION,Ухилення,Evasion,Unik,Eschivă,Ausweichen,Esquive
+STAT_MOVE_SPD,Швидк. руху,Move Speed,Szybk. ruchu,Viteză mișcare,Lauftempo,Vitesse
+STAT_LIFESTEAL,Вампіризм,Life Steal,Kradzież życia,Furt de viață,Lebensraub,Vol de vie
+STAT_PHYS_DMG_LONG,Фізична шкода,Physical Damage,Obrażenia fizyczne,Daune fizice,Physischer Schaden,Dégâts physiques
+STAT_PHYS_DEF_LONG,Фізичний захист,Physical Defense,Obrona fizyczna,Apărare fizică,Physische Abwehr,Défense physique
+STAT_STR_LONG,Сила,Strength,Siła,Forță,Stärke,Force
+STAT_DEX_LONG,Спритність,Dexterity,Zręczność,Dexteritate,Geschicklichkeit,Dextérité
+STAT_INT_LONG,Інтелект,Intelligence,Inteligencja,Inteligență,Intelligenz,Intelligence
+STAT_CON_LONG,Витривалість,Constitution,Wytrzymałość,Constituție,Konstitution,Constitution
+STAT_MOVE_SPD_LONG,Швидкість руху,Movement Speed,Prędkość ruchu,Viteză de mișcare,Bewegungstempo,Vitesse de déplacement
+STAT_INV_SLOTS_LONG,Слоти інвентарю,Inventory Slots,Sloty ekwipunku,Sloturi inventar,Inventarplätze,Emplacements de sac
+
+# --- СЛОТИ СПОРЯДЖЕННЯ, РІДКІСНІСТЬ, КАРТКА ПРЕДМЕТА ---
+SLOT_HEAD,Капелюх,Helmet,Hełm,Coif,Helm,Casque
+SLOT_OUTERWEAR,Верхній одяг,Outerwear,Okrycie,Haină,Oberbekleidung,Manteau
+SLOT_OFFHAND,Маг. палиця,Offhand,Druga ręka,Mâna stângă,Nebenhand,Main gauche
+SLOT_BELT,Пояс,Belt,Pas,Curea,Gürtel,Ceinture
+SLOT_FEET,Чоботи,Boots,Buty,Cizme,Stiefel,Bottes
+SLOT_LEGS,Штани,Trousers,Spodnie,Pantaloni,Hose,Pantalon
+SLOT_WEAPON,Топірець,Weapon,Broń,Armă,Waffe,Arme
+SLOT_CHEST,Сорочка,Chest,Pancerz,Pieptar,Brust,Torse
+SLOT_AMULET,Намисто,Amulet,Amulet,Amuletă,Amulett,Amulette
+SLOT_RING_1,Перстень 1,Ring 1,Pierścień 1,Inel 1,Ring 1,Anneau 1
+SLOT_RING_2,Перстень 2,Ring 2,Pierścień 2,Inel 2,Ring 2,Anneau 2
+SLOT_KNIFE,Ніж,Dagger,Sztylet,Pumnal,Dolch,Dague
+SLOT_POUCH,Мішечок,Pouch,Sakwa,Săculeț,Beutel,Bourse
+SLOT_RUNE,Руна,Rune,Runa,Rună,Rune,Rune
+SLOT_LONG_WEAPON,Топірець / Зброя,Weapon,Broń,Armă,Waffe,Arme
+SLOT_LONG_OFFHAND,Магічна палиця,Staff / Offhand,Laska / Druga ręka,Toiag / Mână stângă,Stab / Nebenhand,Bâton / Main gauche
+SLOT_LONG_HEAD,Шолом / Капелюх,Helmet / Hat,Hełm / Czapka,Coif / Pălărie,Helm / Kopfbedeckung,Casque / Chapeau
+SLOT_LONG_CHEST,Жупан / Сорочка,Armor / Tunic,Żupan / Koszula,Armură / Tunică,Rüstung / Tunika,Armure / Tunique
+SLOT_LONG_RING,Перстень,Ring,Pierścień,Inel,Ring,Anneau
+SLOT_LONG_RUNE,Руна / Реліквія,Rune / Relic,Runa / Relikt,Rună / Relicvă,Rune / Relikt,Rune / Relique
+SLOT_LONG_DEFAULT,Спорядження,Equipment,Ekwipunek,Echipament,Ausrüstung,Équipement
+SLOT_EMPTY_TIP,"%s (порожньо)\nПеретягни сюди спорядження","%s (empty)\nDrag equipment here","%s (pusty)\nPrzeciągnij tutaj ekwipunek","%s (gol)\nTrage echipamentul aici","%s (leer)\nAusrüstung hierher ziehen","%s (vide)\nGlissez un équipement ici"
+SLOT_EQUIPPED_TIP,"%s (%s · %s)\nПКМ або перетягни в сумку — зняти","%s (%s · %s)\nRight-click or drag to bag to unequip","%s (%s · %s)\nPPM lub przeciągnij do torby — zdejmij","%s (%s · %s)\nClick dreapta sau trage în geantă — dezechipează","%s (%s · %s)\nRechtsklick oder in Beutel ziehen — ablegen","%s (%s · %s)\nClic droit ou glisser dans le sac — retirer"
+RARITY_COMMON,Звичайне,Common,Zwykły,Comun,Gewöhnlich,Commun
+RARITY_UNCOMMON,Незвичайне,Uncommon,Niezwykły,Neobișnuit,Ungewöhnlich,Peu commun
+RARITY_RARE,Рідкісне,Rare,Rzadki,Rar,Selten,Rare
+RARITY_EPIC,Епічне,Epic,Epicki,Epic,Episch,Épique
+RARITY_LEGENDARY,Легендарне,Legendary,Legendarny,Legendar,Legendär,Légendaire
+TYPE_WEAPON,Зброя,Weapon,Broń,Armă,Waffe,Arme
+TYPE_ARMOR,Броня,Armor,Pancerz,Armură,Rüstung,Armure
+TYPE_CONSUMABLE,Витратне,Consumable,Użytkowy,Consumabil,Verbrauchbar,Consommable
+TYPE_RESOURCE,Ресурс,Resource,Surowiec,Resursă,Ressource,Ressource
+TYPE_QUEST,Квестове,Quest,Zadaniowy,Misiune,Quest,Quête
+TYPE_MISC,Різне,Misc,Różne,Diverse,Sonstiges,Divers
+CARD_EQUIPPED_BADGE,✦ СПОРЯДЖЕНО,✦ EQUIPPED,✦ ZAŁOŻONO,✦ ECHIPAT,✦ AUSGERÜSTET,✦ ÉQUIPÉ
+CARD_SELL_PRICE_ONE,Ціна продажу: %d зол.,Sell price: %d g,Cena sprzedaży: %d zł.,Preț vânzare: %d aur,Verkaufspreis: %d Gold,Prix de vente : %d or
+CARD_SELL_PRICE_STACK,Ціна продажу: %d зол. (разом: %d зол.),Sell price: %d g (total: %d g),Cena sprzedaży: %d zł. (razem: %d zł.),Preț vânzare: %d aur (total: %d aur),Verkaufspreis: %d Gold (gesamt: %d Gold),Prix de vente : %d or (total : %d or)
+CARD_NO_DESC,Опис відсутній.,No description.,Brak opisu.,Fără descriere.,Keine Beschreibung.,Aucune description.
+CARD_HINT_EQUIP,ПКМ — одягнути  •  Перетягни на гравця або за вікно,RMB — equip  •  Drag to player or outside window,PPM — załóż  •  Przeciągnij na gracza lub poza okno,Click dr. — echipează  •  Trage pe erou sau în afară,RMT — anlegen  •  Auf Held oder nach außen ziehen,Clic dr. — équiper  •  Glisser sur le héros ou dehors
+CARD_HINT_USE,ПКМ — використати  •  На кошик — видалити,RMB — use  •  Drag to trash to delete,PPM — użyj  •  Na kosz — usuń,Click dr. — folosește  •  La coș — șterge,RMT — benutzen  •  In Papierkorb — löschen,Clic dr. — utiliser  •  Corbeille — supprimer
+CARD_HINT_MISC,На кошик — видалити  •  За межі вікна — викинути,Drag to trash to delete  •  Outside window to drop,Na kosz — usuń  •  Poza okno — wyrzuć,La coș — șterge  •  În afara ferestrei — aruncă,In Papierkorb — löschen  •  Nach außen — ablegen,Corbeille — supprimer  •  Hors fenêtre — jeter
+CARD_BTN_REPLACE,Замінити спорядження,Replace Gear,Zamień sprzęt,Înlocuiește,Ausrüstung tauschen,Remplacer
+CARD_BTN_EQUIP,Одягнути,Equip,Załóż,Echipează,Anlegen,Équiper
+CARD_BTN_USE,Використати,Use,Użyj,Folosește,Benutzen,Utiliser
+CARD_BTN_DROP,Викинути на землю,Drop on Ground,Wyrzuć na ziemię,Aruncă pe jos,Auf den Boden werfen,Jeter au sol
+CARD_EFFECT_LABEL,Ефект,Effect,Efekt,Efect,Effekt,Effet
+CARD_EFFECT_HEAL,Відновлює здоров'я,Restores health,Przywraca zdrowie,Reface sănătatea,Stellt Gesundheit wieder her,Restaure la santé
+
+# --- КОДЕКС ---
+CODEX_TITLE,КОДЕКС / КОЛЕКЦІЯ ПРЕДМЕТІВ,CODEX / ITEM COLLECTION,KODEKS / KOLEKCJA PRZEDMIOTÓW,CODEX / COLECȚIE DE OBIECTE,KODEX / GEGENSTANDSSAMMLUNG,CODEX / COLLECTION D'OBJETS
+CODEX_PROGRESS_FMT,Завершено: %d / %d,Completed: %d / %d,Ukończono: %d / %d,Completate: %d / %d,Abgeschlossen: %d / %d,Terminées : %d / %d
+CODEX_ACTIVE_NONE,Активні перманентні бонуси: поки що немає,Active permanent bonuses: none yet,Aktywne stałe bonusy: na razie brak,Bonusuri permanente active: niciunul încă,Aktive dauerhafte Boni: noch keine,Bonus permanents actifs : aucun
+CODEX_ACTIVE_FMT,Активні перманентні бонуси: %s,Active permanent bonuses: %s,Aktywne stałe bonusy: %s,Bonusuri permanente active: %s,Aktive dauerhafte Boni: %s,Bonus permanents actifs : %s
+CODEX_DEFAULT_STATUS,"Реєструй знайдені предмети й дублікати назавжди, щоб підсилити характеристики персонажа.","Register found items and duplicates permanently to boost your hero's stats.","Rejestruj znalezione przedmioty i duplikaty na stałe, aby wzmocnić statystyki bohatera.","Înregistrează definitiv obiectele găsite și duplicatele pentru a-ți întări eroul.","Registriere gefundene Gegenstände dauerhaft, um die Werte deines Helden zu stärken.","Enregistrez définitivement vos objets et doublons pour renforcer votre héros."
+CODEX_CLOSE_BTN,Закрити Кодекс [K],Close Codex [K],Zamknij Kodeks [K],Închide Codexul [K],Kodex schließen [K],Fermer le Codex [K]
+CODEX_BONUS_ACTIVE,✦ АКТИВНО: %s,✦ ACTIVE: %s,✦ AKTYWNE: %s,✦ ACTIV: %s,✦ AKTIV: %s,✦ ACTIF : %s
+CODEX_BONUS_LOCKED,Бонус: %s,Bonus: %s,Bonus: %s,Bonus: %s,Bonus: %s,Bonus : %s
+CODEX_ITEM_ROW_FMT,%s — здано: %d / %d   (у сумці: %d),%s — registered: %d / %d   (in bag: %d),%s — oddano: %d / %d   (w torbie: %d),%s — depus: %d / %d   (în geantă: %d),%s — abgegeben: %d / %d   (im Beutel: %d),%s — déposé : %d / %d   (en sac : %d)
+CODEX_BTN_DONE,Зареєстровано ✓,Registered ✓,Zarejestrowano ✓,Înregistrat ✓,Registriert ✓,Enregistré ✓
+CODEX_BTN_SUBMIT,Здати (+%d),Submit (+%d),Oddaj (+%d),Depune (+%d),Abgeben (+%d),Déposer (+%d)
+CODEX_BTN_MISSING,Немає в сумці,Not in bag,Brak w torbie,Lipsă din geantă,Nicht im Beutel,Absent du sac
+CODEX_CONFIRM_TITLE,ЗДАТИ В КОДЕКС?,REGISTER IN CODEX?,ODDAĆ DO KODEKSU?,DEPUI ÎN CODEX?,IM KODEX REGISTRIEREN?,ENREGISTRER AU CODEX ?
+CODEX_CONFIRM_BODY,"Зареєструвати «%s» у колекцію?\nПредмет буде назавжди забрано з інвентарю.","Register ""%s"" in your collection?\nThe item will be permanently consumed from your inventory.","Zarejestrować „%s” w kolekcji?\nPrzedmiot zostanie na stałe usunięty z ekwipunku.","Înregistrezi «%s» în colecție?\nObiectul va fi consumat definitiv din inventar.","„%s“ in der Sammlung registrieren?\nDer Gegenstand wird dauerhaft aus dem Inventar entfernt.","Enregistrer « %s » dans la collection ?\nL'objet sera définitivement retiré de votre inventaire."
+CODEX_CONFIRM_BTN,Зареєструвати,Register,Zarejestruj,Înregistrează,Registrieren,Enregistrer
+CODEX_STATUS_DONE,КОЛЕКЦІЮ ЗАВЕРШЕНО! Отримано перманентний бонус: %s!,COLLECTION COMPLETED! Permanent bonus unlocked: %s!,KOLEKCJA UKOŃCZONA! Zdobyto stały bonus: %s!,COLECȚIE COMPLETATĂ! Bonus permanent primit: %s!,SAMMLUNG ABGESCHLOSSEN! Dauerhafter Bonus erhalten: %s!,COLLECTION TERMINÉE ! Bonus permanent obtenu : %s !
+CODEX_STATUS_REG,Зареєстровано в Кодекс: %s x%d.,Registered in Codex: %s x%d.,Zarejestrowano w Kodeksie: %s x%d.,Înregistrat în Codex: %s x%d.,Im Kodex registriert: %s x%d.,Enregistré au Codex : %s x%d.
+CODEX_CAT_HUNTING,Мисливство,Hunting,Łowiectwo,Vânătoare,Jagd,Chasse
+CODEX_CAT_GATHERING,Збір ресурсів,Gathering,Zbieractwo,Cules resurse,Sammeln,Récolte
+CODEX_CAT_CRAFTING,Ремесло,Crafting,Rzemiosło,Meșteșug,Handwerk,Artisanat
+CODEX_CAT_EQUIPMENT,Спорядження,Equipment,Ekwipunek,Echipament,Ausrüstung,Équipement
+CODEX_CAT_ENCHANTING,Заточка,Enchanting,Ulepszanie,Îmbunătățire,Verzaubern,Enchantement
+
+# --- NPC ДІАЛОГ, КРАМНИЦЯ ТА КУЗНЯ ---
+NPC_PROMPT_TALK,[E] Поговорити,[E] Talk,[E] Porozmawiaj,[E] Vorbește,[E] Sprechen,[E] Parler
+NPC_BTN_TRADE,Торгувати,Trade,Handluj,Comerț,Handeln,Commercer
+NPC_BTN_WORKSHOP,Кузня (Крафт / Заточка),Forge (Craft / Enchant),Kuźnia (Rzemiosło / Ulepsz),Fierărie (Craft / Upgrade),Schmiede (Herstellen / Aufwerten),Forge (Artisanat / Enchanter)
+NPC_BTN_TALK,Розпитати,Ask,Zapytaj,Întreabă,Nachfragen,Discuter
+NPC_BTN_BYE,До зустрічі,Farewell,Do zobaczenia,La revedere,Auf Wiedersehen,Au revoir
+SHOP_TITLE_FMT,КРАМНИЦЯ — %s,SHOP — %s,SKLEP — %s,MAGAZIN — %s,LADEN — %s,BOUTIQUE — %s
+SHOP_DEFAULT_STATUS,Оберіть товар для купівлі або продайте здобич з інвентарю.,Choose goods to buy or sell loot from your inventory.,Wybierz towar do kupienia lub sprzedaj łup z ekwipunku.,Alege marfa de cumpărat sau vinde prada din inventar.,Wähle Waren zum Kaufen oder verkaufe Beute aus deinem Inventar.,Choisissez des articles à acheter ou vendez votre butin.
+SHOP_TAB_BUY,Купити у торговця,Buy from Merchant,Kup u kupca,Cumpără de la negustor,Beim Händler kaufen,Acheter au marchand
+SHOP_TAB_SELL,Продати зі своєї сумки,Sell from Bag,Sprzedaj z torby,Vinde din geantă,Aus Beutel verkaufen,Vendre du sac
+SHOP_CLOSE_BTN,Закрити крамницю,Close Shop,Zamknij sklep,Închide magazinul,Laden schließen,Fermer la boutique
+SHOP_BTN_BUY,Купити (%d зол.),Buy (%d g),Kup (%d zł.),Cumpără (%d aur),Kaufen (%d Gold),Acheter (%d or)
+SHOP_EMPTY_BAG,У твоїй сумці зараз немає предметів для продажу.,You have no items to sell in your bag.,Nie masz w torbie przedmiotów na sprzedaż.,Nu ai obiecte de vândut în geantă.,Du hast keine Gegenstände zum Verkaufen im Beutel.,Vous n'avez aucun objet à vendre dans votre sac.
+SHOP_SELL_UNIT_FMT,Ціна продажу: %d зол. / шт.,Sell price: %d g / ea,Cena sprzedaży: %d zł. / szt.,Preț vânzare: %d aur / buc.,Verkaufspreis: %d Gold / Stk.,Prix de vente : %d or / u.
+SHOP_BTN_SELL_ONE,Продати (+%d),Sell (+%d),Sprzedaj (+%d),Vinde (+%d),Verkaufen (+%d),Vendre (+%d)
+SHOP_BTN_SELL_ALL,Все (+%d),All (+%d),Wszystko (+%d),Tot (+%d),Alle (+%d),Tout (+%d)
+SHOP_NO_GOLD,Недостатньо золота для купівлі!,Not enough gold!,Za mało złota!,Aur insuficient!,Nicht genug Gold!,Pas assez d'or !
+SHOP_BOUGHT_FMT,Куплено: %s (-%d зол.),Bought: %s (-%d g),Kupiono: %s (-%d zł.),Cumpărat: %s (-%d aur),Gekauft: %s (-%d Gold),Acheté : %s (-%d or)
+SHOP_SOLD_FMT,Продано: %s x%d (+%d зол.),Sold: %s x%d (+%d g),Sprzedano: %s x%d (+%d zł.),Vândut: %s x%d (+%d aur),Verkauft: %s x%d (+%d Gold),Vendu : %s x%d (+%d or)
+SHOP_SHORT_DMG,+%d Шкода,+%d Damage,+%d Obrażenia,+%d Daune,+%d Schaden,+%d Dégâts
+SHOP_SHORT_DEF,+%d Броня,+%d Armor,+%d Pancerz,+%d Armură,+%d Rüstung,+%d Armure
+SHOP_SHORT_STR,+%d Сила,+%d Strength,+%d Siła,+%d Forță,+%d Stärke,+%d Force
+SHOP_SHORT_SPD,+%d Шв.,+%d Spd,+%d Szybk.,+%d Vit.,+%d Tempo,+%d Vit.
+BS_TITLE_FMT,КУЗНЯ — %s,FORGE — %s,KUŹNIA — %s,FIERĂRIE — %s,SCHMIEDE — %s,FORGE — %s
+BS_DEFAULT_TITLE,Майстерня,Workshop,Warsztat,Atelier,Werkstatt,Atelier
+BS_DEFAULT_STATUS,"Крафть матеріали й спорядження, розбирай зайві речі або заточуй клинки (до +3 безпечно!).","Craft materials & gear, salvage extra equipment, or enchant blades (safe up to +3!).","Wytwarzaj materiały i sprzęt, rozkładaj zbędne rzeczy lub ulepszaj broń (bezpiecznie do +3!).","Făurește materiale și echipament, reciclează obiectele vechi sau îmbunătățește armele (sigur până la +3!).","Stelle Materialien & Ausrüstung her, zerlege Überflüssiges oder werte Klingen auf (bis +3 sicher!).","Forgez matériaux et équipements, recyclez vos surplus ou enchantez vos lames (sûr jusqu'à +3 !)."
+BS_TAB_CRAFT,Крафт,Craft,Rzemiosło,Făurire,Herstellen,Artisanat
+BS_TAB_SALVAGE,Утилізація,Salvage,Rozkład,Reciclare,Zerlegen,Recyclage
+BS_TAB_ENCHANT,Заточка (+1..+15),Enchant (+1..+15),Ulepszanie (+1..+15),Îmbunătățire (+1..+15),Aufwerten (+1..+15),Enchantement (+1..+15)
+BS_CLOSE_BTN,Вийти з кузні,Leave Forge,Wyjdź z kuźni,Ieși din fierărie,Schmiede verlassen,Quitter la forge
+BS_GOLD_WORD,Золото: %d,Gold: %d,Złoto: %d,Aur: %d,Gold: %d,Or : %d
+BS_REQ_FMT,Потрібно: %s,Requires: %s,Wymaga: %s,Necesită: %s,Benötigt: %s,Requis : %s
+BS_BTN_CRAFT,Скрафтити,Craft,Wytwórz,Făurește,Herstellen,Fabriquer
+BS_CRAFTED_FMT,Скрафчено: %s x%d!,Crafted: %s x%d!,Wytworzono: %s x%d!,Făurit: %s x%d!,Hergestellt: %s x%d!,Fabriqué : %s x%d !
+BS_CRAFT_FAIL,Недостатньо ресурсів або золота для крафту.,Not enough resources or gold to craft.,Za mało surowców lub złota.,Resurse sau aur insuficient.,Nicht genug Ressourcen oder Gold.,Ressources ou or insuffisants.
+BS_YIELD_FMT,Отримаєш: %s,Yield: %s,Otrzymasz: %s,Primești: %s,Ertrag: %s,Vous obtiendrez : %s
+BS_BTN_SALVAGE,Розібрати,Salvage,Rozłóż,Reciclează,Zerlegen,Recycler
+BS_SALVAGE_EMPTY,У сумці немає зайвого спорядження для утилізації (одягнені речі спершу зніми).,No spare gear in your bag to salvage (unequip worn items first).,Brak zbędnego sprzętu w torbie (najpierw zdejmij noszone rzeczy).,Nu ai echipament de rezervă în geantă (dezechipează mai întâi).,Keine überflüssige Ausrüstung im Beutel (angelegte zuerst ablegen).,Aucun équipement libre à recycler (retirez d'abord les objets portés).
+BS_SALVAGE_TITLE,РОЗІБРАТИ ПРЕДМЕТ?,SALVAGE ITEM?,ROZŁOŻYĆ PRZEDMIOT?,RECICLEZI OBIECTUL?,GEGENSTAND ZERLEGEN?,RECYCLER L'OBJET ?
+BS_SALVAGE_BODY,"Ви впевнені, що хочете назавжди розібрати «%s»?\nОтримаєш: %s","Are you sure you want to permanently salvage ""%s""?\nYield: %s","Czy na pewno chcesz trwale rozłożyć „%s”?\nOtrzymasz: %s","Ești sigur că vrei să reciclezi definitiv «%s»?\nPrimești: %s","Möchtest du „%s“ wirklich dauerhaft zerlegen?\nErtrag: %s","Voulez-vous vraiment recycler définitivement « %s » ?\nGain : %s"
+BS_SALVAGE_WARN,Увага: це цінне або заточене спорядження — його не можна буде повернути!,Warning: this is valuable or enchanted gear — it cannot be recovered!,Uwaga: to cenny lub ulepszony sprzęt — nie będzie można go odzyskać!,Atenție: acesta este echipament valoros sau îmbunătățit — nu poate fi recuperat!,Achtung: Dies ist wertvolle oder aufgewertete Ausrüstung — unwiederbringlich!,Attention : cet équipement est précieux ou enchanté — perte définitive !
+BS_SALVAGED_FMT,Утилізовано %s → %s,Salvaged %s → %s,Rozłożono %s → %s,Reciclat %s → %s,Zerlegt %s → %s,Recyclé %s → %s
+BS_SCROLLS_SUMMARY,"Твої сувої:  %s: %d   |   %s: %d   (до +%d безпечно 100%%!)","Your scrolls:  %s: %d   |   %s: %d   (100%% safe up to +%d!)","Twoje zwoje:  %s: %d   |   %s: %d   (do +%d bezpiecznie 100%%!)","Pergamentele tale:  %s: %d   |   %s: %d   (100%% sigur până la +%d!)","Deine Schriftrollen:  %s: %d   |   %s: %d   (bis +%d zu 100%% sicher!)","Vos parchemins :  %s : %d   |   %s : %d   (100%% sûr jusqu'à +%d !)"
+BS_ENCHANT_EMPTY,"У тебе немає зброї, броні чи біжутерії для заточки.","You have no weapons, armor, or jewelry to enchant.","Nie masz broni, pancerza ani biżuterii do ulepszenia.","Nu ai arme, armuri sau bijuterii de îmbunătățit.","Du hast keine Waffen, Rüstungen oder Schmuck zum Aufwerten.","Vous n'avez aucune arme, armure ou bijou à enchanter."
+BS_TAG_EQUIPPED,[На тобі] ,[Equipped] ,[Założone] ,[Echipat] ,[Angelegt] ,[Équipé] 
+BS_TAG_BAG,[У сумці] ,[In Bag] ,[W torbie] ,[În geantă] ,[Im Beutel] ,[En sac] 
+BS_ENCHANT_MAX,Досягнуто максимальний рівень заточки (+%d)!,Maximum enchant level reached (+%d)!,Osiągnięto maksymalny poziom ulepszenia (+%d)!,Nivel maxim de îmbunătățire atins (+%d)!,Maximale Aufwertungsstufe erreicht (+%d)!,Niveau d'enchantement maximum atteint (+%d) !
+BS_RISK_SAFE,Безпечно,Safe,Bezpieczne,Sigur,Sicher,Sûr
+BS_RISK_CRYSTAL,Ризик кристалізації!,Risk of breaking!,Ryzyko zniszczenia!,Risc de distrugere!,Bruchrisiko!,Risque de destruction !
+BS_ENCHANT_ROW_FMT,%s • Шанс: %d%% (%s) • %s + %d зол.,%s • Chance: %d%% (%s) • %s + %d g,%s • Szansa: %d%% (%s) • %s + %d zł.,%s • Șansă: %d%% (%s) • %s + %d aur,%s • Chance: %d%% (%s) • %s + %d Gold,%s • Chance : %d%% (%s) • %s + %d or
+BS_BTN_MAX,МАКС,MAX,MAKS,MAX,MAX,MAX
+BS_BTN_ENCHANT,Заточити → +%d,Enchant → +%d,Ulepsz → +%d,Îmbunătățește → +%d,Aufwerten → +%d,Enchanter → +%d
+BS_PREVIEW_DMG,Шкода: %d → %d,Damage: %d → %d,Obrażenia: %d → %d,Daune: %d → %d,Schaden: %d → %d,Dégâts : %d → %d
+BS_PREVIEW_ARMOR,Броня: %d → %d,Armor: %d → %d,Pancerz: %d → %d,Armură: %d → %d,Rüstung: %d → %d,Armure : %d → %d
+BS_PREVIEW_BONUS,Бонуси атрибутів зростуть (+8%),Attribute bonuses will increase (+8%),Bonusy atrybutów wzrosną (+8%),Bonusurile de atribute cresc (+8%),Attributboni steigen (+8%),Les bonus d'attributs augmentent (+8%)
+BS_NO_SCROLL_GOLD,Недостатньо сувоїв заточки або золота!,Not enough enchant scrolls or gold!,Za mało zwojów ulepszania lub złota!,Pergamente sau aur insuficient!,Nicht genug Schriftrollen oder Gold!,Pas assez de parchemins ou d'or !
+BS_RISKY_TITLE,РИЗИКОВАНА ЗАТОЧКА (+%d)!,RISKY ENCHANT (+%d)!,RYZYKOWNE ULEPSZANIE (+%d)!,ÎMBUNĂTĂȚIRE RISCANTE (+%d)!,RISKANTE AUFWERTUNG (+%d)!,ENCHANTEMENT RISQUÉ (+%d) !
+BS_RISKY_BODY,"Заточити «%s» до +%d?\nШанс успіху: %d%% • Вартість: %d зол. + сувій.","Enchant ""%s"" to +%d?\nSuccess chance: %d%% • Cost: %d g + scroll.","Ulepszyć „%s” do +%d?\nSzansa powodzenia: %d%% • Koszt: %d zł. + zwój.","Îmbunătățești «%s» la +%d?\nȘansă de succes: %d%% • Cost: %d aur + pergament.","„%s“ auf +%d aufwerten?\nErfolgschance: %d%% • Kosten: %d Gold + Schriftrolle.","Enchanter « %s » à +%d ?\nChance de succès : %d%% • Coût : %d or + parchemin."
+BS_RISKY_BTN,Ризикнути,Take Risk,Zaryzykuj,Riscă,Riskieren,Tenter
+BS_RISKY_WARN,У разі невдачі предмет буде назавжди знищено й розбито на Магічні Кристали!,On failure the item will be permanently destroyed into Magic Crystals!,W razie niepowodzenia przedmiot zostanie zniszczony w Magiczne Kryształy!,La eșec obiectul va fi distrus definitiv în Cristale Magice!,Bei Fehlschlag wird der Gegenstand dauerhaft in Magische Kristalle zerbrochen!,En cas d'échec l'objet sera définitivement brisé en Cristaux Magiques !
+BS_ENCHANT_OK,УСПІХ! Предмет загартовано до %s!,SUCCESS! Item forged to %s!,SUKCES! Przedmiot ulepszono do %s!,SUCCES! Obiect îmbunătățit la %s!,ERFOLG! Gegenstand aufgewertet zu %s!,SUCCÈS ! Objet forgé en %s !
+BS_ENCHANT_FAIL,ЗЛАМ! %s не витримав заточки й розсипався на %s x%d.,BROKEN! %s shattered into %s x%d.,ZNISZCZONO! %s rozpadł się na %s x%d.,DISTRUS! %s s-a sfărâmat în %s x%d.,ZERBROCHEN! %s zerfiel in %s x%d.,BRISÉ ! %s s'est brisé en %s x%d.
+RECIPE_CAT_MATERIALS,Матеріали,Materials,Materiały,Materiale,Materialien,Matériaux
+RECIPE_CAT_POTIONS_SCROLLS,Зілля та Сувої,Potions & Scrolls,Mikstury i Zwoje,Poțiuni și Pergamente,Tränke & Rollen,Potions et Parchemins
+RECIPE_CAT_EQUIPMENT,Спорядження,Equipment,Ekwipunek,Echipament,Ausrüstung,Équipement
+
+# --- СВІТ: РЕСУРСИ ТА ЛУТ ---
+WORLD_PROMPT_TREE,[E] Зрубати дерево,[E] Chop Tree,[E] Zetnij drzewo,[E] Taie copacul,[E] Baum fällen,[E] Couper l'arbre
+WORLD_PROMPT_ORE,[E] Видобути руду,[E] Mine Ore,[E] Wydobądź rudę,[E] Extrage minereu,[E] Erz abbauen,[E] Miner le minerai
+WORLD_PROMPT_HERB,[E] Зібрати траву,[E] Gather Herb,[E] Zbierz zioło,[E] Culege planta,[E] Kraut sammeln,[E] Cueillir l'herbe
+WORLD_PROMPT_LOOT,[E] Підняти лут,[E] Pick up Loot,[E] Podnieś łup,[E] Ridică prada,[E] Beute aufheben,[E] Ramasser le butin
+
+# --- РОЗШИРЕНІ НАЛАШТУВАННЯ (ГРА, РЕЖИМ ВІКНА, ГАММА, ПРИВ'ЯЗКА КЛАВІШ, ОПИСИ) ---
+SET_TAB_GAME,ГРА,GAME,GRA,JOC,SPIEL,JEU
+SET_SAVE_CHANGES,Зберегти зміни,Save Changes,Zapisz zmiany,Salvează modificările,Änderungen speichern,Enregistrer
+SET_BACK,Назад,Back,Wstecz,Înapoi,Zurück,Retour
+SET_ADAPTIVE_HUD,Адаптивний HUD (приглушувати у спокої),Adaptive HUD (fade out when idle),Adaptacyjny HUD (wygaszaj w spokoju),HUD adaptiv (estompare în repaus),Adaptives HUD (bei Ruhe ausblenden),HUD adaptatif (atténuer au repos)
+SET_TUTORIAL_HINTS,Показувати підказки керування,Show control & tutorial hints,Pokaż podpowiedzi sterowania,Afișează indiciile de control,Steuerungshinweise anzeigen,Afficher les astuces de commandes
+SET_SCREEN_SHAKE,Тряска камери під час сильних ударів,Camera shake on heavy hits,Wstrząs kamery przy silnych ciosach,Tremurat cameră la lovituri puternice,Kamerawackeln bei schweren Treffern,Tremblement de caméra aux coups forts
+SET_WINDOW_MODE,Режим вікна (клавіша F11),Window Mode (F11 key),Tryb okna (klawisz F11),Mod fereastră (tasta F11),Fenstermodus (Taste F11),Mode d'affichage (touche F11)
+SET_WIN_FULLSCREEN,Повний екран,Fullscreen,Pełny ekran,Ecran complet,Vollbild,Plein écran
+SET_WIN_BORDERLESS,Без рамок,Borderless,Bez ramek,Fără margini,Randlos,Sans bordure
+SET_WIN_WINDOWED,Віконний,Windowed,Okno,Fereastră,Fenster,Fenêtré
+SET_BRIGHTNESS,Яскравість / Гамма-корекція,Brightness / Gamma Correction,Jasność / Korekcja gamma,Luminozitate / Corecție gamma,Helligkeit / Gamma-Korrektur,Luminosité / Correction gamma
+SET_KEYBINDS_HEADER,✦  ПРИВ'ЯЗКА КЛАВІШ (ПК),✦  KEY BINDINGS (PC),✦  PRZYPISANIE KLAWISZY (PC),✦  ASIGNARE TASTE (PC),✦  TASTENBELEGUNG (PC),✦  RACCOURCIS CLAVIER (PC)
+SET_GAMEPAD_HEADER,✦  ГЕЙМПАД,✦  GAMEPAD,✦  PAD,✦  GAMEPAD,✦  GAMEPAD,✦  MANETTE
+SET_KEY_RESET_BTN,Скинути клавіші,Reset Keys,Resetuj klawisze,Resetează tastele,Tasten zurücksetzen,Réinitialiser touches
+SET_KEY_PRESS_PROMPT,Натисніть клавішу...,Press a key...,Naciśnij klawisz...,Apasă o tastă...,Taste drücken...,Appuyez sur une touche...
+KEY_ACT_LEFT,Рух ліворуч (+ Стрілка ←),Move Left (+ Left Arrow),Ruch w lewo (+ Strzałka ←),Mișcare stânga (+ Săgeată ←),Nach links (+ Pfeil ←),Aller à gauche (+ Flèche ←)
+KEY_ACT_RIGHT,Рух праворуч (+ Стрілка →),Move Right (+ Right Arrow),Ruch w prawo (+ Strzałka →),Mișcare dreapta (+ Săgeată →),Nach rechts (+ Pfeil →),Aller à droite (+ Flèche →)
+KEY_ACT_ATTACK,Атака (+ ЛКМ поза UI),Attack (+ LMB outside UI),Atak (+ LPM poza UI),Atac (+ Click st. în afara UI),Angriff (+ LMT außerhalb UI),Attaque (+ Clic g. hors UI)
+KEY_ACT_INTERACT,Підняти лут / Взаємодія,Pick up Loot / Interact,Podnieś łup / Interakcja,Ridică prada / Acțiune,Beute aufheben / Interaktion,Ramasser / Interagir
+KEY_ACT_INVENTORY,Відкрити Інвентар,Open Inventory,Otwórz ekwipunek,Deschide inventarul,Inventar öffnen,Ouvrir l'inventaire
+KEY_ACT_CODEX,Відкрити Кодекс / Колекцію,Open Codex / Collection,Otwórz Kodeks / Kolekcję,Deschide Codexul / Colecția,Kodex / Sammlung öffnen,Ouvrir le Codex / Collection
+KEY_ACT_TOGGLE_HUD,Сховати / Показати весь UI,Hide / Show All UI,Ukryj / Pokaż cały UI,Ascunde / Afișează tot UI,Gesamtes UI aus-/einblenden,Masquer / Afficher toute l'UI
+SET_DESC_DEFAULT,Наведіть курсор на параметр щоб побачити його пояснення.,Hover over any setting to see its description.,Najedź kursorem na opcję aby zobaczyć opis.,Trece cu cursorul peste o opțiune pentru descriere.,Fahre über eine Option um ihre Beschreibung zu sehen.,Survolez un paramètre pour voir sa description.
+SET_DESC_LANGUAGE,Змінює мову всього інтерфейсу предметів діалогів NPC та назв ворогів миттєво без перезапуску.,Changes the language of all UI items NPC dialogues and enemy names instantly without restart.,Zmienia język całego interfejsu przedmiotów dialogów NPC i wrogów natychmiast bez restartu.,Schimbă limba întregii interfețe obiectelor dialogurilor NPC și inamicilor instant fără restart.,Ändert die Sprache von Oberfläche Gegenständen NPC-Dialogen und Gegnern sofort ohne Neustart.,Change la langue de toute l'interface des objets des dialogues PNJ et des ennemis instantanément.
+SET_DESC_ADAPTIVE_HUD,У спокійній прогулянці панель HUD плавно приглушується та миттєво повертається у бою або при дії.,Softly fades the HUD while exploring peacefully and restores it instantly in combat or on action.,Delikatnie wygasza HUD podczas spokojnej eksploracji i natychmiast przywraca w walce lub akcji.,Estompează HUD-ul în explorare liniștită și îl readuce instant în luptă sau la acțiune.,Blendet das HUD beim ruhigen Erkunden sanft aus und im Kampf oder bei Aktionen sofort wieder ein.,Atténue doucement le HUD en exploration paisible et le réaffiche aussitôt en combat ou action.
+SET_DESC_TUTORIAL_HINTS,Показує додаткові підказки керування в картках предметів та вікнах меню.,Shows extra control tips inside item cards and menu windows.,Wyświetla dodatkowe wskazówki sterowania w kartach przedmiotów i menu.,Afișează sfaturi suplimentare de control în fișele obiectelor și meniuri.,Zeigt zusätzliche Steuerungstipps in Gegenstandskarten und Menüs.,Affiche des conseils de commandes supplémentaires dans les fiches d'objets et menus.
+SET_DESC_SCREEN_SHAKE,Додає легкий відгук камери під час потужних та критичних ударів.,Adds subtle camera feedback during heavy and critical hits.,Dodaje delikatny wstrząs kamery przy ciężkich i krytycznych trafieniach.,Adaugă un ușor tremurat al camerei la lovituri grele și critice.,Fügt dezentes Kamerawackeln bei schweren und kritischen Treffern hinzu.,Ajoute une légère secousse de caméra lors des coups puissants et critiques.
+SET_DESC_WINDOW_MODE,Режим «Без рамок» ідеальний для двох моніторів — швидке перемикання без мигання екрана.,Borderless mode is ideal for dual monitors — instant switching without screen flicker.,Tryb bez ramek jest idealny dla dwóch monitorów — szybkie przełączanie bez migania.,Modul fără margini e ideal pentru două monitoare — comutare rapidă fără pâlpâire.,Randlos ist ideal für zwei Monitore — schnelles Wechseln ohne Bildschirmflackern.,Le mode sans bordure est idéal pour deux écrans — bascule instantanée sans scintillement.
+SET_DESC_RESOLUTION,Застосовується у віконному режимі. У повноекранному гра автоматично підлаштовується під монітор.,Applies in Windowed mode. In Fullscreen or Borderless the game adapts automatically to your monitor.,Działa w trybie okna. Na pełnym ekranie gra automatycznie dopasowuje się do monitora.,Se aplică în modul fereastră. Pe ecran complet jocul se adaptează automat la monitor.,Gilt im Fenstermodus. Im Vollbild passt sich das Spiel automatisch an den Monitor an.,S'applique en mode fenêtré. En plein écran le jeu s'adapte automatiquement à votre moniteur.
+SET_DESC_VSYNC,Усуває розриви зображення синхронізуючи частоту кадрів із герцовкою монітора.,Eliminates screen tearing by syncing frames to your monitor's refresh rate.,Eliminuje rozrywanie obrazu synchronizując klatki z odświeżaniem monitora.,Elimină ruperea imaginii sincronizând cadrele cu rata de reîmprospătare a monitorului.,Verhindert Tearing durch Synchronisation mit der Bildwiederholrate des Monitors.,Élimine le déchirement d'image en synchronisant les images avec la fréquence de l'écran.
+SET_DESC_MAX_FPS,Обмежує максимальну частоту кадрів щоб зменшити навантаження на відеокарту та нагрів.,Caps maximum framerate to reduce GPU load heat and fan noise.,Ogranicza liczbę klatek aby zmniejszyć obciążenie karty graficznej i hałas.,Limitează cadrele pe secundă pentru a reduce consumul GPU și încălzirea.,Begrenzt die Bildrate um GPU-Last Wärme und Lüftergeräusche zu reduzieren.,Limite le nombre d'images par seconde pour réduire la charge GPU et la chauffe.
+SET_DESC_BRIGHTNESS,Регулює загальну гамму екрана — корисно для комфортної видимості вночі на різних моніторах.,Adjusts overall screen gamma — helpful for comfortable night visibility across different monitors.,Reguluje ogólną gammę ekranu — pomocne dla komfortowej widoczności w nocy na różnych monitorach.,Reglează gama ecranului — util pentru vizibilitate confortabilă pe timp de noapte.,Passt den Bildschirm-Gammawert an — hilfreich für gute Sichtbarkeit bei Nacht.,Ajuste le gamma global — utile pour une bonne visibilité de nuit selon votre écran.
+SET_DESC_AUDIO,Регулює баланс гучності між музикою звуковими ефектами та загальним звуком.,Adjusts volume balance between music sound effects and master output.,Reguluje balans głośności między muzyką efektami dźwiękowymi a dźwiękiem głównym.,Reglează balansul volumului între muzică efecte sonore și volumul principal.,Regelt die Lautstärkebalance zwischen Musik Soundeffekten und Gesamtlautstärke.,Ajuste l'équilibre sonore entre musique effets sonores et volume général.
+SET_DESC_HUD_TOGGLES,Увімкніть або вимкніть окремі елементи бойового HUD для максимально чистого екрана.,Toggle individual gameplay HUD elements for a cleaner screen.,Włącz lub wyłącz wybrane elementy HUD dla czystszego ekranu.,Activează sau dezactivează elemente individuale HUD pentru un ecran mai curat.,Schalte einzelne HUD-Elemente für einen aufgeräumteren Bildschirm ein oder aus.,Activez ou masquez chaque élément du HUD pour un écran plus épuré.
+SET_DESC_KEYBINDS,Натисніть на кнопку клавіші та введіть нову клавішу на клавіатурі (Esc — скасувати). Підтримує будь-які розкладки.,Click a key button then press a new key on your keyboard (Esc to cancel). Works with QWERTY & AZERTY.,Kliknij przycisk klawisza i naciśnij nowy klawisz (Esc aby anulować). Obsługuje różne układy klawiatur.,Apasă pe o tastă și introdu noua tastă dorită (Esc pentru anulare). Compatibil cu orice layout.,Klicke auf eine Taste und drücke die gewünschte neue Taste (Esc zum Abbrechen).,Cliquez sur une touche puis appuyez sur la nouvelle touche (Échap pour annuler). Compatible AZERTY/QWERTY.
+SET_DESC_GAMEPAD,Автоматична підтримка геймпадів Xbox PlayStation та Bluetooth із вібрацією при ударах.,Automatic support for Xbox PlayStation and Bluetooth controllers with hit vibration.,Automatyczna obsługa padów Xbox PlayStation i Bluetooth z wibracjami przy ciosach.,Suport automat pentru controllere Xbox PlayStation și Bluetooth cu vibrații.,Automatische Unterstützung für Xbox- PlayStation- und Bluetooth-Controller mit Vibration.,Prise en charge automatique des manettes Xbox PlayStation et Bluetooth avec vibration.
+SET_DESC_DEADZONE,Визначає мінімальне відхилення стіка щоб уникнути випадкового руху персонажа.,Sets minimum stick tilt threshold to prevent unwanted character drift.,Określa minimalne wychylenie drążka zapobiegając przypadkowemu ruchowi.,Stabilește pragul minim al stick-ului pentru a preveni mișcarea involuntară.,Legt den Mindestauschlag des Sticks fest um ungewolltes Driften zu verhindern.,Définit le seuil minimal du stick pour éviter tout mouvement involontaire.
+
+# --- АВТОРИ (CREDITS) ---
+MENU_CREDITS,АВТОРИ,CREDITS,AUTORZY,CREDITE,MITWIRKENDE,CRÉDITS
+CREDITS_TITLE,АВТОРИ ТА ПОРЯДОК СТВОРЕННЯ,CREDITS,AUTORZY,CREDITE,MITWIRKENDE,CRÉDITS
+CREDITS_ROLE_CREATOR,Ідея • Геймдизайн • Художнє оформлення,Concept • Game Design • Art Direction,Pomysł • Projekt gry • Oprawa graficzna,Concept • Game Design • Direcție artistică,Konzept • Spieldesign • Art Direction,Concept • Game Design • Direction artistique
+CREDITS_NAME_CREATOR,Незалежна розробка (Автор проєкту),Independent Development (Project Creator),Niezależna produkcja (Twórca projektu),Dezvoltare independentă (Creatorul proiectului),Unabhängige Entwicklung (Projektleitung),Développement indépendant (Créateur du projet)
+CREDITS_ROLE_TECH,Архітектура та Програмування,Architecture & Engineering,Architektura i Programowanie,Arhitectură și Programare,Architektur & Programmierung,Architecture et Programmation
+CREDITS_NAME_TECH,GDScript 2.0 • Кросплатформне ядро (PC / Android / iOS),GDScript 2.0 • Cross-Platform Core (PC / Android / iOS),GDScript 2.0 • Wieloplatformowe jądro (PC / Android / iOS),GDScript 2.0 • Nucleu multiplatformă (PC / Android / iOS),GDScript 2.0 • Plattformübergreifender Kern (PC / Android / iOS),GDScript 2.0 • Cœur multiplateforme (PC / Android / iOS)
+CREDITS_ROLE_ENGINE,Ігровий рушій,Game Engine,Silnik gry,Motor grafic,Spiel-Engine,Moteur de jeu
+CREDITS_NAME_ENGINE,Godot Engine 4.8 (MIT License),Godot Engine 4.8 (MIT License),Godot Engine 4.8 (Licencja MIT),Godot Engine 4.8 (Licență MIT),Godot Engine 4.8 (MIT-Lizenz),Godot Engine 4.8 (Licence MIT)
+CREDITS_ROLE_FONT,Типографіка,Typography,Typografia,Tipografie,Typografie,Typographie
+CREDITS_NAME_FONT,Alegreya Font Family — Huerta Tipográfica (SIL OFL),Alegreya Font Family — Huerta Tipográfica (SIL OFL),Alegreya Font Family — Huerta Tipográfica (SIL OFL),Alegreya Font Family — Huerta Tipográfica (SIL OFL),Alegreya Font Family — Huerta Tipográfica (SIL OFL),Police Alegreya — Huerta Tipográfica (SIL OFL)
+CREDITS_FOOTER_NOTE,Дякуємо за тестування та підтримку розробки!,Thank you for playing and supporting development!,Dziękujemy za grę i wsparcie rozwoju!,Mulțumim pentru joc și susținerea dezvoltării!,Vielen Dank fürs Spielen und deine Unterstützung!,Merci d'avoir joué et soutenu le développement !
+
+# --- НОВІ ІКОНКИ HUD ТА РОЗДІЛИ-ЗАГЛУШКИ (КВЕСТИ, СКІЛИ, ЩОДЕННІ НАГОРОДИ) ---
+HUD_TIP_QUESTS,Квести (незабаром),Quests (coming soon),Zadania (wkrótce),Misiuni (în curând),Quests (demnächst),Quêtes (bientôt)
+HUD_TIP_SKILLS,Навички (незабаром),Skills (coming soon),Umiejętności (wkrótce),Abilități (în curând),Fähigkeiten (demnächst),Compétences (bientôt)
+HUD_TIP_DAILY,Щоденні нагороди (незабаром),Daily Rewards (coming soon),Nagrody dzienne (wkrótce),Recompense zilnice (în curând),Tägliche Belohnungen (demnächst),Récompenses quotidiennes (bientôt)
+SM_QUESTS_TITLE,Квести,Quests,Zadania,Misiuni,Quests,Quêtes
+SM_SKILLS_TITLE,Навички,Skills,Umiejętności,Abilități,Fähigkeiten,Compétences
+SM_DAILY_TITLE,Нагороди,Daily Gifts,Nagrody,Recompense,Belohnungen,Récompenses
+UI_COMING_SOON,Незабаром,Coming Soon,Wkrótce,În curând,Demnächst,Bientôt
+UI_FEATURE_SOON_FMT,✦ %s — у розробці (незабаром),✦ %s — in development (coming soon),✦ %s — w produkcji (wkrótce),✦ %s — în dezvoltare (în curând),✦ %s — in Entwicklung (demnächst),✦ %s — en développement (bientôt)
+SET_PROMO_HEADER,✦ ПРОМОКОД,✦ PROMO CODE,✦ KOD PROMOCYJNY,✦ COD PROMOȚIONAL,✦ PROMO-CODE,✦ CODE PROMO
+SET_PROMO_PLACEHOLDER,Введіть промокод...,Enter promo code...,Wpisz kod promocyjny...,Introdu codul promoțional...,Promo-Code eingeben...,Entrez le code promo...
+SET_PROMO_BTN,Активувати,Redeem,Aktywuj,Activează,Einlösen,Activer
+SET_DESC_PROMO,"Введіть подарунковий або тестовий промокод, щоб отримати нагороду в активній грі.","Enter a gift or bonus promo code to claim rewards in your active game.","Wpisz kod podarunkowy lub bonusowy, aby odebrać nagrodę w aktywnej grze.","Introdu un cod cadou sau bonus pentru a primi recompense în jocul activ.","Gib einen Geschenk- oder Bonus-Code ein, um Belohnungen im aktiven Spiel zu erhalten.","Entrez un code cadeau ou bonus pour recevoir des récompenses dans la partie active."
+PROMO_ERR_EMPTY,Введіть промокод перед активацією.,Please enter a promo code first.,Najpierw wpisz kod promocyjny.,Introdu mai întâi un cod promoțional.,Bitte gib zuerst einen Promo-Code ein.,Veuillez d'abord saisir un code promo.
+PROMO_ERR_NO_GAME,Спочатку увійдіть у гру (завантажте або почніть світ), щоб активувати промокод.,Enter the game world first to redeem a promo code.,Najpierw wejdź do gry, aby aktywować kod promocyjny.,Intră mai întâi în joc pentru a activa un cod promoțional.,Betritt zuerst die Spielwelt, um einen Promo-Code einzulösen.,Entrez d'abord dans le jeu pour activer un code promo.
+PROMO_ERR_INVALID,Невірний або неактивний промокод.,Invalid or inactive promo code.,Nieprawidłowy lub nieaktywny kod promocyjny.,Cod promoțional invalid sau inactiv.,Ungültiger oder inaktiver Promo-Code.,Code promo invalide ou inactif.
+PROMO_ERR_USED,Цей промокод уже активовано в цьому збереженні.,This promo code has already been redeemed in this save.,Ten kod promocyjny został już aktywowany w tym zapisie.,Acest cod promoțional a fost deja activat în această salvare.,Dieser Promo-Code wurde in diesem Spielstand bereits eingelöst.,Ce code promo a déjà été activé dans cette sauvegarde.
+PROMO_ERR_NOT_STARTED,Термін дії цього промокоду ще не настав.,This promo code is not active yet.,Ten kod promocyjny nie jest jeszcze aktywny.,Acest cod promoțional nu este încă activ.,Dieser Promo-Code ist noch nicht aktiv.,Ce code promo n'est pas encore actif.
+PROMO_ERR_EXPIRED,Термін дії цього промокоду вже закінчився.,This promo code has expired.,Ten kod promocyjny już wygasł.,Acest cod promoțional a expirat.,Dieser Promo-Code ist bereits abgelaufen.,Ce code promo a expiré.
+PROMO_ERR_OUT_OF_SEASON,Цей святковий промокод діє лише під час відповідної події.,This seasonal promo code is only active during its event.,Ten świąteczny kod działa tylko podczas odpowiedniego wydarzenia.,Acest cod sezonier este activ doar în timpul evenimentului.,Dieser saisonale Promo-Code ist nur während des Events aktiv.,Ce code saisonnier n'est actif que pendant son événement.
+PROMO_SUCCESS_FMT,Промокод активовано! Отримано: %s,Promo code redeemed! Received: %s,Kod aktywowany! Otrzymano: %s,Cod activat! Ai primit: %s,Promo-Code eingelöst! Erhalten: %s,Code activé ! Reçu : %s
+PROMO_REWARD_GOLD_FMT,%d золота,%d gold,%d złota,%d aur,%d Gold,%d or
+PROMO_REWARD_PREM_FMT,%d преміум-монет,%d premium coins,%d monet premium,%d monede premium,%d Premium-Münzen,%d pièces premium

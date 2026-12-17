@@ -18,6 +18,7 @@ extends CanvasLayer
 @onready var hud_buff_bar: HBoxContainer = get_node_or_null("GameplayHUD/PlayerUnitFrame/HeroNameRow/HUDBuffBar") as HBoxContainer
 @onready var xp_bar_bottom: ProgressBar = get_node_or_null("GameplayHUD/HUDExperienceBar") as ProgressBar
 @onready var hud_icon_bar: Control = get_node_or_null("GameplayHUD/HUDIconBar") as Control
+@onready var death_title_label: Label = get_node_or_null("DeathScreen/VBoxContainer/DeathTitle") as Label
 @onready var btn_respawn: BaseButton = get_node_or_null("DeathScreen/VBoxContainer/RespawnButton") as BaseButton
 @onready var btn_inventory_open: BaseButton = get_node_or_null("GameplayHUD/HUDIconBar/BtnInventoryOpen") as BaseButton
 @onready var btn_codex_open: BaseButton = get_node_or_null("GameplayHUD/HUDIconBar/BtnCodexOpen") as BaseButton
@@ -25,17 +26,49 @@ extends CanvasLayer
 
 # --- МЕНЮ ПАУЗИ ---
 @onready var pause_menu: Control = $SystemMenu/PauseMenu as Control
+@onready var pause_title_label: Label = get_node_or_null("SystemMenu/PauseMenu/VBoxContainer/PauseTitle") as Label
 @onready var btn_resume: BaseButton = $SystemMenu/PauseMenu/VBoxContainer/BtnResume as BaseButton
 @onready var btn_settings: BaseButton = $SystemMenu/PauseMenu/VBoxContainer/BtnSettings as BaseButton
 @onready var btn_quit: BaseButton = $SystemMenu/PauseMenu/VBoxContainer/BtnQuit as BaseButton
 @onready var btn_exit_game: BaseButton = get_node_or_null("SystemMenu/PauseMenu/VBoxContainer/BtnExitGame") as BaseButton
 
+## Використовувати виїзне бокове меню праворуч (без паузи). Вимкни, щоб повернути старе центральне меню паузи.
+@export var use_side_menu: bool = true
+
 var player_node: Player = null
 var game_paused: bool = false
 var selected_slot_index: int = -1
 var _fps_timer: float = 0.0
+var _adaptive_hud_idle_timer: float = 0.0
+var _adaptive_hud_dimmed: bool = false
+var _adaptive_hud_tween: Tween = null
+const ADAPTIVE_HUD_IDLE_DELAY: float = 5.0
+const ADAPTIVE_HUD_DIM_ALPHA: float = 0.24
+
+# Нові різьблені золоті іконки HUD на компактних тушевих медальйонах
+const ICON_HUD_MENU: String = "res://ui/sprites/icons/icon_menu_gold.png"
+const ICON_HUD_INVENTORY: String = "res://ui/sprites/icons/icon_inventory_gold.png"
+const ICON_HUD_CODEX: String = "res://ui/sprites/icons/icon_codex_gold.png"
+const ICON_HUD_QUESTS: String = "res://ui/sprites/icons/icon_quest_gold.png"
+const ICON_HUD_SKILLS: String = "res://ui/sprites/icons/icon_skills_gold.png"
+const ICON_HUD_DAILY: String = "res://ui/sprites/icons/icon_daily_gold.png"
+const TEX_HUD_ICON_BG_NORMAL: String = "res://ui/sprites/hud_icon_bg_normal.png"
+const TEX_HUD_ICON_BG_HOVER: String = "res://ui/sprites/hud_icon_bg_hover.png"
+const TEX_HUD_ICON_BG_PRESSED: String = "res://ui/sprites/hud_icon_bg_pressed.png"
+const HUD_ICON_WIDTH: float = 48.0
+const HUD_ICON_HEIGHT: float = 42.0
+const HUD_ICON_PAD_X: float = 11.0
+const HUD_ICON_PAD_Y: float = 8.0
 
 # Програмні модулі інтерфейсу
+var _btn_daily_open: Button = null
+var _btn_skills_open: Button = null
+var _btn_quests_open: Button = null
+var _hud_icon_style_normal: StyleBoxTexture = null
+var _hud_icon_style_hover: StyleBoxTexture = null
+var _hud_icon_style_pressed: StyleBoxTexture = null
+var _feature_toast_label: Label = null
+var _feature_toast_tween: Tween = null
 var _world_drop_zone: WorldDropZone = null
 var _inventory_dock: HBoxContainer = null
 var _character_window: CharacterWindow = null
@@ -47,20 +80,25 @@ var _dialogue_window: NpcDialogueWindow = null
 var _shop_window: ShopWindow = null
 var _blacksmith_window: BlacksmithWindow = null
 var _codex_window: CodexWindow = null
+var _side_menu_drawer: SideMenuDrawer = null
 var _confirm_dialog: ConfirmDialog = null
 var _delete_confirm_overlay: Control = null
+var _delete_confirm_title: Label = null
 var _delete_confirm_desc: Label = null
 var _delete_confirm_warn: Label = null
 var _delete_qty_box: VBoxContainer = null
 var _delete_qty_label: Label = null
 var _delete_qty_slider: HSlider = null
+var _delete_btn_one: Button = null
+var _delete_btn_half: Button = null
+var _delete_btn_all: Button = null
+var _delete_btn_cancel: Button = null
 var _delete_confirm_btn: Button = null
 var _pending_delete_indices: Array[int] = []
 var _pending_delete_qty: int = 1
 var _pending_delete_max_qty: int = 1
 var _active_npc: NpcBase = null
-var _hud_clock_banner: Control = null
-var _hud_clock_label: Label = null
+var _hud_xp_percent_label: Label = null
 var _fps_label: Label = null
 var _autosave_label: Label = null
 
@@ -104,6 +142,8 @@ func _ready() -> void:
 		btn_menu_open.pressed.connect(_on_menu_button_pressed)
 
 	# 4. Створюємо адаптивні вікна персонажа, інвентарю, сенсорних кнопок та налаштувань
+	_center_hud_bar_labels()
+	_setup_frameless_hud_icon_bar()
 	_setup_dynamic_ui_panels()
 
 	# 5. Підписуємося на глобальні налаштування, ігровий час та збереження
@@ -114,10 +154,13 @@ func _ready() -> void:
 	var tm: TimeManager = TimeManager.get_instance()
 	if tm != null:
 		tm.time_updated.connect(_on_time_updated)
-		_refresh_clock_label()
 	var save_mgr: SaveManager = SaveManager.get_instance()
 	if save_mgr != null:
 		save_mgr.game_saved.connect(_on_game_saved)
+	var lm: LocalizationManager = LocalizationManager.get_instance()
+	if lm != null and not lm.language_changed.is_connected(_on_language_changed):
+		lm.language_changed.connect(_on_language_changed)
+	_apply_ui_localization()
 	_apply_ui_settings()
 
 	# 6. Шукаємо гравця і підключаємо сигнали
@@ -141,6 +184,8 @@ func _ready() -> void:
 			player_node.stats.stats_recalculated.connect(_on_stats_changed)
 		if player_node.experience != null:
 			player_node.experience.stat_points_changed.connect(_on_player_meta_changed)
+		if player_node.codex != null:
+			player_node.codex.codex_updated.connect(_on_inventory_or_equipment_changed)
 
 		if player_node.stats != null and player_node.health != null and health_bar != null:
 			var max_hp_init: float = player_node.stats.get_stat("max_health")
@@ -157,12 +202,220 @@ func _ready() -> void:
 		_refresh_all_ui()
 
 func _process(delta: float) -> void:
-	if _fps_label == null or not _fps_label.visible:
+	if _fps_label != null and _fps_label.visible:
+		_fps_timer += delta
+		if _fps_timer >= 0.3:
+			_fps_timer = 0.0
+			_fps_label.text = "FPS: %d" % Engine.get_frames_per_second()
+
+	_update_adaptive_hud(delta)
+
+## Плавне приглушення HUD у спокійній прогулянці (коли увімкнено «Адаптивний HUD»)
+func _update_adaptive_hud(delta: float) -> void:
+	if gameplay_hud == null:
 		return
-	_fps_timer += delta
-	if _fps_timer >= 0.3:
-		_fps_timer = 0.0
-		_fps_label.text = "FPS: %d" % Engine.get_frames_per_second()
+	var settings: GameSettings = GameSettings.get_instance()
+	var enabled: bool = settings != null and settings.adaptive_hud and not settings.hud_hidden
+	if not enabled:
+		if _adaptive_hud_dimmed or gameplay_hud.modulate.a < 0.99:
+			_set_adaptive_hud_dimmed(false)
+		_adaptive_hud_idle_timer = 0.0
+		return
+
+	var any_ui_open: bool = (
+		game_paused
+		or (windows != null and windows.visible)
+		or (_codex_window != null and _codex_window.visible)
+		or (_side_menu_drawer != null and _side_menu_drawer.is_menu_open())
+		or (_settings_window != null and _settings_window.visible)
+		or _is_any_npc_window_open()
+		or get_viewport().gui_get_hovered_control() != null
+	)
+	var player_busy: bool = (
+		player_node != null
+		and is_instance_valid(player_node)
+		and (player_node.is_attacking or player_node.is_dead)
+	)
+	if any_ui_open or player_busy:
+		_wake_adaptive_hud()
+		return
+
+	_adaptive_hud_idle_timer += delta
+	if not _adaptive_hud_dimmed and _adaptive_hud_idle_timer >= ADAPTIVE_HUD_IDLE_DELAY:
+		_set_adaptive_hud_dimmed(true)
+
+func _wake_adaptive_hud() -> void:
+	_adaptive_hud_idle_timer = 0.0
+	if _adaptive_hud_dimmed:
+		_set_adaptive_hud_dimmed(false)
+
+func _set_adaptive_hud_dimmed(dim: bool) -> void:
+	_adaptive_hud_dimmed = dim
+	if gameplay_hud == null:
+		return
+	if _adaptive_hud_tween != null and _adaptive_hud_tween.is_valid():
+		_adaptive_hud_tween.kill()
+	var target_a: float = ADAPTIVE_HUD_DIM_ALPHA if dim else 1.0
+	var dur: float = 0.55 if dim else 0.18
+	_adaptive_hud_tween = create_tween()
+	_adaptive_hud_tween.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+	_adaptive_hud_tween.tween_property(gameplay_hud, "modulate:a", target_a, dur)
+
+## Точне вертикальне й горизонтальне центрування цифр на смужках HP і MP у верхньому лівому HUD
+func _center_hud_bar_labels() -> void:
+	for bar_lbl: Label in [hp_label, mp_label]:
+		if bar_lbl == null:
+			continue
+		bar_lbl.set_anchors_preset(Control.PRESET_FULL_RECT)
+		bar_lbl.anchor_left = 0.0
+		bar_lbl.anchor_top = 0.0
+		bar_lbl.anchor_right = 1.0
+		bar_lbl.anchor_bottom = 1.0
+		bar_lbl.offset_left = 0.0
+		bar_lbl.offset_right = 0.0
+		bar_lbl.offset_top = 0.0
+		bar_lbl.offset_bottom = 0.0
+		bar_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		bar_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+
+## Переводить нижню праву панель іконок HUD у компактні золоті іконки на круглих тушевих медальйонах
+func _setup_frameless_hud_icon_bar() -> void:
+	if hud_icon_bar == null:
+		return
+
+	_hud_icon_style_normal = _make_hud_medallion_style(TEX_HUD_ICON_BG_NORMAL)
+	_hud_icon_style_hover = _make_hud_medallion_style(TEX_HUD_ICON_BG_HOVER)
+	_hud_icon_style_pressed = _make_hud_medallion_style(TEX_HUD_ICON_BG_PRESSED)
+
+	hud_icon_bar.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+	hud_icon_bar.anchor_left = 1.0
+	hud_icon_bar.anchor_right = 1.0
+	hud_icon_bar.anchor_top = 1.0
+	hud_icon_bar.anchor_bottom = 1.0
+	hud_icon_bar.offset_left = -360.0
+	hud_icon_bar.offset_right = -16.0
+	hud_icon_bar.offset_top = -54.0
+	hud_icon_bar.offset_bottom = -10.0
+	hud_icon_bar.clip_contents = false
+	hud_icon_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	if hud_icon_bar is HBoxContainer:
+		var hbox: HBoxContainer = hud_icon_bar as HBoxContainer
+		hbox.alignment = BoxContainer.ALIGNMENT_END
+		hbox.add_theme_constant_override("separation", 6)
+
+	# Створюємо 3 нові кнопки-заглушки: Щоденні нагороди, Навички, Квести
+	_btn_daily_open = _create_frameless_hud_button("BtnDailyOpen", ICON_HUD_DAILY, func() -> void: _show_coming_soon_toast("SM_DAILY_TITLE"))
+	_btn_skills_open = _create_frameless_hud_button("BtnSkillsOpen", ICON_HUD_SKILLS, func() -> void: _show_coming_soon_toast("SM_SKILLS_TITLE"))
+	_btn_quests_open = _create_frameless_hud_button("BtnQuestsOpen", ICON_HUD_QUESTS, func() -> void: _show_coming_soon_toast("SM_QUESTS_TITLE"))
+
+	hud_icon_bar.add_child(_btn_daily_open)
+	hud_icon_bar.add_child(_btn_skills_open)
+	hud_icon_bar.add_child(_btn_quests_open)
+
+	# Переводимо існуючі кнопки Інвентарю, Кодексу та Меню на нові золоті іконки без рамок і фону
+	_style_frameless_hud_icon_btn(btn_codex_open, ICON_HUD_CODEX)
+	_style_frameless_hud_icon_btn(btn_inventory_open, ICON_HUD_INVENTORY)
+	_style_frameless_hud_icon_btn(btn_menu_open, ICON_HUD_MENU)
+
+	# Чіткий порядок зліва направо (Меню завжди в крайньому правому куті)
+	var ordered_btns: Array[BaseButton] = [
+		_btn_daily_open,
+		_btn_skills_open,
+		_btn_quests_open,
+		btn_codex_open,
+		btn_inventory_open,
+		btn_menu_open
+	]
+	var child_idx: int = 0
+	for b: BaseButton in ordered_btns:
+		if b != null and b.get_parent() == hud_icon_bar:
+			hud_icon_bar.move_child(b, child_idx)
+			child_idx += 1
+
+func _create_frameless_hud_button(node_name: String, icon_path: String, on_pressed: Callable) -> Button:
+	var btn: Button = Button.new()
+	btn.name = node_name
+	btn.pressed.connect(on_pressed)
+	_style_frameless_hud_icon_btn(btn, icon_path)
+	return btn
+
+func _make_hud_medallion_style(tex_path: String) -> StyleBoxTexture:
+	var st: StyleBoxTexture = StyleBoxTexture.new()
+	if ResourceLoader.exists(tex_path):
+		st.texture = load(tex_path) as Texture2D
+	st.content_margin_left = HUD_ICON_PAD_X
+	st.content_margin_right = HUD_ICON_PAD_X
+	st.content_margin_top = HUD_ICON_PAD_Y
+	st.content_margin_bottom = HUD_ICON_PAD_Y
+	return st
+
+func _style_frameless_hud_icon_btn(btn: BaseButton, icon_path: String) -> void:
+	if btn == null:
+		return
+
+	btn.mouse_filter = Control.MOUSE_FILTER_STOP
+	btn.focus_mode = Control.FOCUS_NONE
+	btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	btn.custom_minimum_size = Vector2(HUD_ICON_WIDTH, HUD_ICON_HEIGHT)
+	btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	btn.pivot_offset = Vector2(HUD_ICON_WIDTH * 0.5, HUD_ICON_HEIGHT * 0.5)
+
+	btn.add_theme_stylebox_override("normal", _hud_icon_style_normal)
+	btn.add_theme_stylebox_override("hover", _hud_icon_style_hover)
+	btn.add_theme_stylebox_override("pressed", _hud_icon_style_pressed)
+	btn.add_theme_stylebox_override("focus", _hud_icon_style_hover)
+	btn.add_theme_stylebox_override("disabled", _hud_icon_style_normal)
+
+	btn.add_theme_color_override("icon_normal_color", Color(1.0, 1.0, 1.0, 0.96))
+	btn.add_theme_color_override("icon_hover_color", Color(1.16, 1.10, 1.00, 1.0))
+	btn.add_theme_color_override("icon_pressed_color", Color(0.84, 0.78, 0.70, 1.0))
+
+	if btn is Button:
+		var regular_btn: Button = btn as Button
+		regular_btn.text = ""
+		regular_btn.flat = false
+		regular_btn.expand_icon = true
+		regular_btn.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		if ResourceLoader.exists(icon_path):
+			regular_btn.icon = load(icon_path) as Texture2D
+
+	if not btn.has_meta("hud_hover_bound"):
+		btn.set_meta("hud_hover_bound", true)
+		btn.mouse_entered.connect(func() -> void: _animate_hud_icon_scale(btn, 1.10))
+		btn.mouse_exited.connect(func() -> void: _animate_hud_icon_scale(btn, 1.0))
+		btn.button_down.connect(func() -> void: _animate_hud_icon_scale(btn, 0.93))
+		btn.button_up.connect(func() -> void:
+			var target: float = 1.10 if btn.is_hovered() else 1.0
+			_animate_hud_icon_scale(btn, target)
+		)
+
+func _animate_hud_icon_scale(btn: Control, target_scale: float) -> void:
+	if btn == null or not is_instance_valid(btn):
+		return
+	btn.pivot_offset = btn.size * 0.5
+	var tween: Tween = create_tween()
+	tween.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tween.tween_property(btn, "scale", Vector2(target_scale, target_scale), 0.10)
+
+## Коротке повідомлення для розділів-заглушок (Квести, Навички, Щоденні нагороди)
+func _show_coming_soon_toast(feature_title_key: String) -> void:
+	if _feature_toast_label == null:
+		return
+	var settings: GameSettings = GameSettings.get_instance()
+	if settings != null and settings.hud_hidden:
+		return
+	var feature_name: String = LocalizationManager.t(feature_title_key)
+	_feature_toast_label.text = LocalizationManager.tf("UI_FEATURE_SOON_FMT", [feature_name])
+	if _feature_toast_tween != null and _feature_toast_tween.is_valid():
+		_feature_toast_tween.kill()
+	_feature_toast_label.modulate.a = 0.0
+	_feature_toast_label.show()
+	_feature_toast_tween = create_tween()
+	_feature_toast_tween.tween_property(_feature_toast_label, "modulate:a", 1.0, 0.16)
+	_feature_toast_tween.tween_interval(1.6)
+	_feature_toast_tween.tween_property(_feature_toast_label, "modulate:a", 0.0, 0.45)
+	_feature_toast_tween.tween_callback(_feature_toast_label.hide)
 
 ## Створення об'єднаного вікна Гравця + Інвентарю з Drag & Drop, картки предмета, сенсорних кнопок та налаштувань
 func _setup_dynamic_ui_panels() -> void:
@@ -247,42 +500,30 @@ func _setup_dynamic_ui_panels() -> void:
 		_touch_controls.attack_pressed.connect(_on_touch_attack_pressed)
 		gameplay_hud.add_child(_touch_controls)
 
-		# Годинник ігрового часу зверху по центру екрана на темній тушевій стрічці
-		_hud_clock_banner = Control.new()
-		_hud_clock_banner.name = "HUDClockBanner"
-		_hud_clock_banner.set_anchors_preset(Control.PRESET_CENTER_TOP)
-		_hud_clock_banner.anchor_left = 0.5
-		_hud_clock_banner.anchor_right = 0.5
-		_hud_clock_banner.anchor_top = 0.0
-		_hud_clock_banner.anchor_bottom = 0.0
-		_hud_clock_banner.offset_left = -140.0
-		_hud_clock_banner.offset_right = 140.0
-		_hud_clock_banner.offset_top = 6.0
-		_hud_clock_banner.offset_bottom = 42.0
-		_hud_clock_banner.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		gameplay_hud.add_child(_hud_clock_banner)
-
-		const CLOCK_BANNER_TEX: String = "res://ui/sprites/hud_clock_banner.png"
-		if ResourceLoader.exists(CLOCK_BANNER_TEX):
-			var clock_bg: TextureRect = TextureRect.new()
-			clock_bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-			clock_bg.texture = load(CLOCK_BANNER_TEX) as Texture2D
-			clock_bg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-			clock_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			_hud_clock_banner.add_child(clock_bg)
-
-		_hud_clock_label = Label.new()
-		_hud_clock_label.name = "HUDClockLabel"
-		_hud_clock_label.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-		_hud_clock_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		_hud_clock_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		_hud_clock_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		_hud_clock_label.add_theme_font_size_override("font_size", 14)
-		_hud_clock_label.add_theme_color_override("font_color", Color(0.93, 0.88, 0.78))
-		_hud_clock_label.add_theme_color_override("font_outline_color", Color(0.03, 0.03, 0.03))
-		_hud_clock_label.add_theme_constant_override("outline_size", 2)
-		_hud_clock_label.text = "День 1 • 08:00 (День)"
-		_hud_clock_banner.add_child(_hud_clock_label)
+		# Показник відсотка досвіду в лівому нижньому кутку прямо над 3px шкалою XP (EXP 64.28%)
+		_hud_xp_percent_label = Label.new()
+		_hud_xp_percent_label.name = "HUDExpPercentLabel"
+		_hud_xp_percent_label.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
+		_hud_xp_percent_label.anchor_left = 0.0
+		_hud_xp_percent_label.anchor_right = 0.0
+		_hud_xp_percent_label.anchor_top = 1.0
+		_hud_xp_percent_label.anchor_bottom = 1.0
+		_hud_xp_percent_label.offset_left = 14.0
+		_hud_xp_percent_label.offset_right = 240.0
+		_hud_xp_percent_label.offset_top = -31.0
+		_hud_xp_percent_label.offset_bottom = -6.0
+		_hud_xp_percent_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+		_hud_xp_percent_label.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
+		_hud_xp_percent_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_hud_xp_percent_label.add_theme_font_size_override("font_size", 16)
+		_hud_xp_percent_label.add_theme_color_override("font_color", UIPalette.GOLD_BRIGHT)
+		_hud_xp_percent_label.add_theme_color_override("font_outline_color", UIPalette.TEXT_OUTLINE)
+		_hud_xp_percent_label.add_theme_constant_override("outline_size", 4)
+		_hud_xp_percent_label.add_theme_color_override("font_shadow_color", Color(0.0, 0.0, 0.0, 0.78))
+		_hud_xp_percent_label.add_theme_constant_override("shadow_offset_x", 0)
+		_hud_xp_percent_label.add_theme_constant_override("shadow_offset_y", 1)
+		_hud_xp_percent_label.text = "EXP 0.00%"
+		gameplay_hud.add_child(_hud_xp_percent_label)
 
 		# Ненав'язливий індикатор автозбереження у верхньому лівому/нижньому куті HUD
 		_autosave_label = Label.new()
@@ -306,6 +547,28 @@ func _setup_dynamic_ui_panels() -> void:
 		_autosave_label.hide()
 		gameplay_hud.add_child(_autosave_label)
 
+		# Ненав'язливе повідомлення про розділи в розробці (Квести / Навички / Щоденні нагороди)
+		_feature_toast_label = Label.new()
+		_feature_toast_label.name = "HUDFeatureToast"
+		_feature_toast_label.set_anchors_preset(Control.PRESET_CENTER_TOP)
+		_feature_toast_label.anchor_left = 0.5
+		_feature_toast_label.anchor_right = 0.5
+		_feature_toast_label.anchor_top = 0.0
+		_feature_toast_label.anchor_bottom = 0.0
+		_feature_toast_label.offset_left = -260.0
+		_feature_toast_label.offset_right = 260.0
+		_feature_toast_label.offset_top = 18.0
+		_feature_toast_label.offset_bottom = 50.0
+		_feature_toast_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		_feature_toast_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		_feature_toast_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_feature_toast_label.add_theme_font_size_override("font_size", 16)
+		_feature_toast_label.add_theme_color_override("font_color", UIPalette.GOLD_BRIGHT)
+		_feature_toast_label.add_theme_color_override("font_outline_color", UIPalette.TEXT_OUTLINE)
+		_feature_toast_label.add_theme_constant_override("outline_size", 4)
+		_feature_toast_label.hide()
+		gameplay_hud.add_child(_feature_toast_label)
+
 	_dialogue_window = NpcDialogueWindow.new()
 	_dialogue_window.trade_requested.connect(_on_npc_trade_requested)
 	_dialogue_window.workshop_requested.connect(_on_npc_workshop_requested)
@@ -323,6 +586,18 @@ func _setup_dynamic_ui_panels() -> void:
 	_codex_window = CodexWindow.new()
 	_codex_window.closed.connect(_on_codex_closed)
 	add_child(_codex_window)
+
+	_side_menu_drawer = SideMenuDrawer.new()
+	_side_menu_drawer.inventory_requested.connect(_on_side_menu_inventory_requested)
+	_side_menu_drawer.character_requested.connect(_on_side_menu_character_requested)
+	_side_menu_drawer.codex_requested.connect(_on_side_menu_codex_requested)
+	_side_menu_drawer.coming_soon_requested.connect(_on_side_menu_coming_soon_requested)
+	_side_menu_drawer.settings_requested.connect(_on_side_menu_settings_requested)
+	_side_menu_drawer.save_game_requested.connect(_on_side_menu_save_requested)
+	_side_menu_drawer.main_menu_requested.connect(_on_quit_pressed)
+	_side_menu_drawer.exit_game_requested.connect(_on_exit_game_pressed)
+	_side_menu_drawer.closed.connect(_sync_touch_controls_state)
+	add_child(_side_menu_drawer)
 
 	_settings_window = SettingsWindow.new()
 	add_child(_settings_window)
@@ -361,12 +636,12 @@ func _build_delete_confirm_modal() -> void:
 	vbox.add_theme_constant_override("separation", 12)
 	panel.add_child(vbox)
 
-	var title_lbl: Label = Label.new()
-	title_lbl.text = "ВИДАЛИТИ ПРЕДМЕТИ?"
-	title_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	title_lbl.add_theme_font_size_override("font_size", 21)
-	title_lbl.add_theme_color_override("font_color", Color(0.96, 0.56, 0.46))
-	vbox.add_child(title_lbl)
+	_delete_confirm_title = Label.new()
+	_delete_confirm_title.text = LocalizationManager.t("INV_DEL_TITLE")
+	_delete_confirm_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_delete_confirm_title.add_theme_font_size_override("font_size", 21)
+	_delete_confirm_title.add_theme_color_override("font_color", Color(0.96, 0.56, 0.46))
+	vbox.add_child(_delete_confirm_title)
 
 	vbox.add_child(HSeparator.new())
 
@@ -417,17 +692,17 @@ func _build_delete_confirm_modal() -> void:
 	presets_row.add_theme_constant_override("separation", 8)
 	_delete_qty_box.add_child(presets_row)
 
-	var btn_one: Button = _make_compact_modal_btn("1 шт.", 72.0)
-	btn_one.pressed.connect(func() -> void: _set_delete_qty(1))
-	presets_row.add_child(btn_one)
+	_delete_btn_one = _make_compact_modal_btn(LocalizationManager.t("INV_DEL_ONE_PCS"), 72.0)
+	_delete_btn_one.pressed.connect(func() -> void: _set_delete_qty(1))
+	presets_row.add_child(_delete_btn_one)
 
-	var btn_half: Button = _make_compact_modal_btn("Половина", 96.0)
-	btn_half.pressed.connect(func() -> void: _set_delete_qty(maxi(1, int(floor(float(_pending_delete_max_qty) * 0.5)))))
-	presets_row.add_child(btn_half)
+	_delete_btn_half = _make_compact_modal_btn(LocalizationManager.t("INV_DEL_HALF"), 96.0)
+	_delete_btn_half.pressed.connect(func() -> void: _set_delete_qty(maxi(1, int(floor(float(_pending_delete_max_qty) * 0.5)))))
+	presets_row.add_child(_delete_btn_half)
 
-	var btn_all: Button = _make_compact_modal_btn("Усі", 76.0)
-	btn_all.pressed.connect(func() -> void: _set_delete_qty(_pending_delete_max_qty))
-	presets_row.add_child(btn_all)
+	_delete_btn_all = _make_compact_modal_btn(LocalizationManager.t("UI_ALL"), 76.0)
+	_delete_btn_all.pressed.connect(func() -> void: _set_delete_qty(_pending_delete_max_qty))
+	presets_row.add_child(_delete_btn_all)
 
 	_delete_confirm_warn = Label.new()
 	_delete_confirm_warn.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -442,15 +717,15 @@ func _build_delete_confirm_modal() -> void:
 	btn_row.add_theme_constant_override("separation", 16)
 	vbox.add_child(btn_row)
 
-	var btn_cancel: Button = Button.new()
-	btn_cancel.text = "Скасувати"
-	btn_cancel.custom_minimum_size = Vector2(160.0, 44.0)
-	btn_cancel.focus_mode = Control.FOCUS_NONE
-	btn_cancel.pressed.connect(_close_delete_confirm_modal)
-	btn_row.add_child(btn_cancel)
+	_delete_btn_cancel = Button.new()
+	_delete_btn_cancel.text = LocalizationManager.t("UI_CANCEL")
+	_delete_btn_cancel.custom_minimum_size = Vector2(160.0, 44.0)
+	_delete_btn_cancel.focus_mode = Control.FOCUS_NONE
+	_delete_btn_cancel.pressed.connect(_close_delete_confirm_modal)
+	btn_row.add_child(_delete_btn_cancel)
 
 	_delete_confirm_btn = Button.new()
-	_delete_confirm_btn.text = "Видалити назавжди"
+	_delete_confirm_btn.text = LocalizationManager.t("INV_DEL_BTN_FOREVER")
 	_delete_confirm_btn.custom_minimum_size = Vector2(196.0, 44.0)
 	_delete_confirm_btn.focus_mode = Control.FOCUS_NONE
 	_delete_confirm_btn.add_theme_color_override("font_color", Color(1.0, 0.62, 0.56))
@@ -492,9 +767,9 @@ func _set_delete_qty(new_qty: int) -> void:
 	if _delete_qty_slider != null and not is_equal_approx(_delete_qty_slider.value, float(_pending_delete_qty)):
 		_delete_qty_slider.set_value_no_signal(float(_pending_delete_qty))
 	if _delete_qty_label != null:
-		_delete_qty_label.text = "Кількість для видалення: %d із %d шт." % [_pending_delete_qty, _pending_delete_max_qty]
+		_delete_qty_label.text = LocalizationManager.tf("INV_DEL_QTY_FMT", [_pending_delete_qty, _pending_delete_max_qty])
 	if _delete_confirm_btn != null and _delete_qty_box != null and _delete_qty_box.visible:
-		_delete_confirm_btn.text = "Видалити (%d шт.)" % _pending_delete_qty
+		_delete_confirm_btn.text = LocalizationManager.tf("INV_DEL_BTN_QTY", [_pending_delete_qty])
 
 ## Застосування всіх перемикачів видимості інтерфейсу з GameSettings
 func _apply_ui_settings() -> void:
@@ -507,17 +782,17 @@ func _apply_ui_settings() -> void:
 		gameplay_hud.visible = not hide_all
 	if hide_all and windows != null:
 		windows.hide()
+	if hide_all and _side_menu_drawer != null and _side_menu_drawer.is_menu_open():
+		_side_menu_drawer.close_menu(true)
 
 	if player_unit_frame != null:
 		player_unit_frame.visible = settings.show_hud_health_bar
 	elif health_bar != null:
 		health_bar.visible = settings.show_hud_health_bar
-	if _hud_clock_banner != null:
-		_hud_clock_banner.visible = settings.show_hud_info_bar
-	elif _hud_clock_label != null:
-		_hud_clock_label.visible = settings.show_hud_info_bar
 	if xp_bar_bottom != null:
 		xp_bar_bottom.visible = settings.show_hud_info_bar
+	if _hud_xp_percent_label != null:
+		_hud_xp_percent_label.visible = settings.show_hud_info_bar
 	if hud_icon_bar != null:
 		hud_icon_bar.visible = settings.show_inventory_button
 	elif btn_inventory_open != null:
@@ -533,14 +808,8 @@ func _on_hud_hidden_changed(_is_hidden: bool) -> void:
 	_apply_ui_settings()
 
 func _on_time_updated(_hour: float, _day: int) -> void:
-	_refresh_clock_label()
-
-func _refresh_clock_label() -> void:
-	if _hud_clock_label == null:
-		return
-	var tm: TimeManager = TimeManager.get_instance()
-	if tm != null:
-		_hud_clock_label.text = "%s (%s)" % [tm.get_formatted_time(), tm.get_phase_name_uk()]
+	if _side_menu_drawer != null and _side_menu_drawer.is_menu_open():
+		_side_menu_drawer.refresh_clock()
 
 func _on_game_saved(_slot: int, success: bool) -> void:
 	if not success or _autosave_label == null:
@@ -568,6 +837,55 @@ func _exit_tree() -> void:
 	var save_mgr: SaveManager = SaveManager.get_instance()
 	if save_mgr != null and save_mgr.game_saved.is_connected(_on_game_saved):
 		save_mgr.game_saved.disconnect(_on_game_saved)
+	var lm: LocalizationManager = LocalizationManager.get_instance()
+	if lm != null and lm.language_changed.is_connected(_on_language_changed):
+		lm.language_changed.disconnect(_on_language_changed)
+
+func _on_language_changed(_locale: String) -> void:
+	_apply_ui_localization()
+	_refresh_all_ui()
+
+func _apply_ui_localization() -> void:
+	if _btn_daily_open != null:
+		_btn_daily_open.tooltip_text = LocalizationManager.t("HUD_TIP_DAILY")
+	if _btn_skills_open != null:
+		_btn_skills_open.tooltip_text = LocalizationManager.t("HUD_TIP_SKILLS")
+	if _btn_quests_open != null:
+		_btn_quests_open.tooltip_text = LocalizationManager.t("HUD_TIP_QUESTS")
+	if btn_inventory_open != null:
+		btn_inventory_open.tooltip_text = LocalizationManager.t("HUD_TIP_INVENTORY")
+	if btn_codex_open != null:
+		btn_codex_open.tooltip_text = LocalizationManager.t("HUD_TIP_CODEX")
+	if btn_menu_open != null:
+		btn_menu_open.tooltip_text = LocalizationManager.t("HUD_TIP_MENU")
+	if _autosave_label != null:
+		_autosave_label.text = LocalizationManager.t("HUD_AUTOSAVE_OK")
+	if death_title_label != null:
+		death_title_label.text = LocalizationManager.t("HUD_DEATH_TITLE")
+	if btn_respawn != null:
+		btn_respawn.text = LocalizationManager.t("HUD_DEATH_RESPAWN")
+	if pause_title_label != null:
+		pause_title_label.text = LocalizationManager.t("HUD_PAUSE_TITLE")
+	if btn_resume != null:
+		btn_resume.text = LocalizationManager.t("MENU_CONTINUE")
+	if btn_settings != null:
+		btn_settings.text = LocalizationManager.t("MENU_SETTINGS")
+	if btn_quit != null:
+		btn_quit.text = LocalizationManager.t("MENU_MAIN_MENU")
+	if btn_exit_game != null:
+		btn_exit_game.text = LocalizationManager.t("MENU_EXIT_GAME")
+	if _delete_confirm_title != null:
+		_delete_confirm_title.text = LocalizationManager.t("INV_DEL_TITLE")
+	if _delete_btn_one != null:
+		_delete_btn_one.text = LocalizationManager.t("INV_DEL_ONE_PCS")
+	if _delete_btn_half != null:
+		_delete_btn_half.text = LocalizationManager.t("INV_DEL_HALF")
+	if _delete_btn_all != null:
+		_delete_btn_all.text = LocalizationManager.t("UI_ALL")
+	if _delete_btn_cancel != null:
+		_delete_btn_cancel.text = LocalizationManager.t("UI_CANCEL")
+	if _delete_confirm_btn != null and (_delete_qty_box == null or not _delete_qty_box.visible):
+		_delete_confirm_btn.text = LocalizationManager.t("INV_DEL_BTN_FOREVER")
 
 ## Примусове увімкнення/вимкнення мобільних кнопок (для тесту на ПК з Адмін-панелі)
 func set_touch_controls_override(enabled: bool) -> void:
@@ -597,7 +915,8 @@ func _sync_touch_controls_state() -> void:
 	var settings_open: bool = _settings_window != null and _settings_window.visible
 	var npc_ui_open: bool = _is_any_npc_window_open()
 	var codex_open: bool = _codex_window != null and _codex_window.visible
-	_touch_controls.set_gameplay_active(not hide_all and not inv_open and not game_paused and not dead_open and not settings_open and not npc_ui_open and not codex_open)
+	var side_menu_open: bool = _side_menu_drawer != null and _side_menu_drawer.is_menu_open()
+	_touch_controls.set_gameplay_active(not hide_all and not inv_open and not game_paused and not dead_open and not settings_open and not npc_ui_open and not codex_open and not side_menu_open)
 
 func _is_any_npc_window_open() -> bool:
 	return (
@@ -610,6 +929,8 @@ func _is_any_npc_window_open() -> bool:
 func open_npc_dialogue(npc: NpcBase) -> void:
 	if npc == null or not is_instance_valid(npc) or game_paused:
 		return
+	if _side_menu_drawer != null and _side_menu_drawer.is_menu_open():
+		_side_menu_drawer.close_menu(true)
 	if windows != null and windows.visible:
 		toggle_inventory()
 	_active_npc = npc
@@ -666,6 +987,8 @@ func toggle_codex() -> void:
 		var settings: GameSettings = GameSettings.get_instance()
 		if settings != null and settings.hud_hidden:
 			settings.toggle_hud_hidden()
+		if _side_menu_drawer != null and _side_menu_drawer.is_menu_open():
+			_side_menu_drawer.close_menu(true)
 		if windows != null and windows.visible:
 			toggle_inventory()
 		close_npc_windows()
@@ -737,7 +1060,8 @@ func _refresh_hud_info() -> void:
 	if level_badge_label != null:
 		level_badge_label.text = str(lvl)
 	if hero_name_label != null:
-		hero_name_label.text = player_node.hero_name if not player_node.hero_name.is_empty() else "Герой"
+		var is_default_hero: bool = player_node.hero_name.is_empty() or player_node.hero_name == "Герой"
+		hero_name_label.text = LocalizationManager.t("HUD_HERO_DEFAULT") if is_default_hero else player_node.hero_name
 	if stat_points_badge != null:
 		stat_points_badge.visible = free_pts > 0
 		if free_pts > 0:
@@ -750,6 +1074,12 @@ func _refresh_hud_info() -> void:
 		else:
 			xp_bar_bottom.max_value = 100.0
 			xp_bar_bottom.value = 100.0
+	if _hud_xp_percent_label != null:
+		if xp_next > 0:
+			var xp_pct: float = clampf((float(xp_cur) / float(xp_next)) * 100.0, 0.0, 99.99)
+			_hud_xp_percent_label.text = "EXP %.2f%%" % xp_pct
+		else:
+			_hud_xp_percent_label.text = "EXP MAX"
 
 ## Перемикання відкритості лівої панелі Гравця зі збереженням стану в GameSettings
 func _on_toggle_character_panel_requested() -> void:
@@ -788,6 +1118,8 @@ func _refresh_all_ui() -> void:
 	_refresh_hud_info()
 	if _character_window != null and player_node != null:
 		_character_window.refresh_from_player(player_node)
+	if _side_menu_drawer != null and _side_menu_drawer.is_menu_open() and player_node != null:
+		_side_menu_drawer.refresh_from_player(player_node)
 
 # --- ОБРОБНИКИ ДІЙ ІЗ ПРЕДМЕТАМИ ТА ХАРАКТЕРИСТИКАМИ ---
 func _on_slot_quick_action_requested(slot_index: int) -> void:
@@ -855,7 +1187,7 @@ func _on_delete_items_requested(indices: Array[int]) -> void:
 			valid.append(idx)
 			var item: ItemData = player_node.inventory[idx]
 			if item != null:
-				var title_str: String = (item as EquipmentData).get_display_name() if item is EquipmentData else item.name
+				var title_str: String = (item as EquipmentData).get_display_name() if item is EquipmentData else item.get_localized_name()
 				if item.quantity > 1:
 					title_str += " x%d" % item.quantity
 				names.append(title_str)
@@ -871,7 +1203,7 @@ func _on_delete_items_requested(indices: Array[int]) -> void:
 	for i: int in range(max_preview):
 		preview_lines.append("• " + names[i])
 	if names.size() > max_preview:
-		preview_lines.append("...та ще %d шт." % (names.size() - max_preview))
+		preview_lines.append(LocalizationManager.tf("INV_DEL_AND_MORE", [names.size() - max_preview]))
 
 	var single_stack_item: ItemData = null
 	if valid.size() == 1:
@@ -884,28 +1216,28 @@ func _on_delete_items_requested(indices: Array[int]) -> void:
 		_delete_qty_slider.max_value = float(_pending_delete_max_qty)
 		_delete_qty_box.visible = true
 		_set_delete_qty(1)
-		_delete_confirm_desc.text = "Оберіть кількість для видалення:\n• %s (у стаку %d шт.)" % [
-			single_stack_item.name,
+		_delete_confirm_desc.text = LocalizationManager.tf("INV_DEL_STACK_DESC", [
+			single_stack_item.get_localized_name(),
 			single_stack_item.quantity
-		]
+		])
 	else:
 		_pending_delete_max_qty = 1
 		_pending_delete_qty = 1
 		if _delete_qty_box != null:
 			_delete_qty_box.visible = false
 		if _delete_confirm_btn != null:
-			_delete_confirm_btn.text = "Видалити назавжди"
+			_delete_confirm_btn.text = LocalizationManager.t("INV_DEL_BTN_FOREVER")
 		if valid.size() == 1:
-			_delete_confirm_desc.text = "Ви впевнені, що хочете назавжди видалити:\n%s?" % preview_lines[0]
+			_delete_confirm_desc.text = LocalizationManager.tf("INV_DEL_SINGLE_DESC", [preview_lines[0]])
 		else:
-			_delete_confirm_desc.text = "Ви впевнені, що хочете назавжди видалити обрані речі (%d шт.)?\n%s" % [
+			_delete_confirm_desc.text = LocalizationManager.tf("INV_DEL_MULTI_DESC", [
 				valid.size(),
 				"\n".join(preview_lines)
-			]
+			])
 
 	_delete_confirm_warn.visible = has_valuable
 	if has_valuable:
-		_delete_confirm_warn.text = "Увага: серед обраних є рідкісні, епічні або легендарні предмети!"
+		_delete_confirm_warn.text = LocalizationManager.t("INV_DEL_VALUABLE_WARN")
 
 	_delete_confirm_overlay.show()
 
@@ -985,6 +1317,8 @@ func _input(event: InputEvent) -> void:
 			return
 		if windows != null and windows.visible:
 			toggle_inventory()
+		elif use_side_menu and _side_menu_drawer != null:
+			toggle_side_menu()
 		else:
 			toggle_pause()
 		get_viewport().set_input_as_handled()
@@ -1011,6 +1345,8 @@ func toggle_inventory() -> void:
 
 	windows.visible = not windows.visible
 	if windows.visible:
+		if _side_menu_drawer != null and _side_menu_drawer.is_menu_open():
+			_side_menu_drawer.close_menu(true)
 		_refresh_all_ui()
 	else:
 		selected_slot_index = -1
@@ -1033,6 +1369,7 @@ func toggle_pause() -> void:
 
 # --- РЕАКЦІЇ НА СТАН ГРАВЦЯ ---
 func _on_health_changed(new_health: float) -> void:
+	_wake_adaptive_hud()
 	if health_bar != null:
 		var max_hp_now: float = health_bar.max_value
 		if player_node != null and is_instance_valid(player_node) and player_node.stats != null:
@@ -1056,6 +1393,7 @@ func _on_player_meta_changed(_value: int) -> void:
 	_refresh_all_ui()
 
 func _on_experience_changed(_cur_xp: int, _next_xp: int) -> void:
+	_wake_adaptive_hud()
 	_refresh_hud_info()
 	if _character_window != null and windows != null and windows.visible and player_node != null:
 		_character_window.refresh_from_player(player_node)
@@ -1073,6 +1411,8 @@ func _on_player_died() -> void:
 		_item_action_card.close_card()
 	if _settings_window != null:
 		_settings_window.close_settings()
+	if _side_menu_drawer != null and _side_menu_drawer.is_menu_open():
+		_side_menu_drawer.close_menu(true)
 	if windows != null:
 		windows.hide()
 	if system_menu != null:
@@ -1081,11 +1421,74 @@ func _on_player_died() -> void:
 		death_screen.show()
 	_sync_touch_controls_state()
 
+## Перемикання виїзного бокового меню (без паузи світу)
+func toggle_side_menu() -> void:
+	if _side_menu_drawer == null:
+		return
+	if _side_menu_drawer.is_menu_open():
+		_side_menu_drawer.close_menu()
+		_sync_touch_controls_state()
+		return
+
+	var settings: GameSettings = GameSettings.get_instance()
+	if settings != null and settings.hud_hidden:
+		settings.toggle_hud_hidden()
+	if windows != null and windows.visible:
+		toggle_inventory()
+	if _codex_window != null and _codex_window.visible:
+		_codex_window.close_codex()
+	if _is_any_npc_window_open():
+		close_npc_windows()
+
+	_side_menu_drawer.open_menu(player_node)
+	_sync_touch_controls_state()
+
+func _on_side_menu_inventory_requested() -> void:
+	if _side_menu_drawer != null:
+		_side_menu_drawer.close_menu(true)
+	if windows != null and not windows.visible:
+		toggle_inventory()
+
+func _on_side_menu_character_requested() -> void:
+	if _side_menu_drawer != null:
+		_side_menu_drawer.close_menu(true)
+	_apply_character_panel_state(true)
+	var settings: GameSettings = GameSettings.get_instance()
+	if settings != null and not settings.show_character_panel:
+		settings.show_character_panel = true
+		settings.save_settings()
+	if windows != null and not windows.visible:
+		toggle_inventory()
+
+func _on_side_menu_codex_requested() -> void:
+	if _side_menu_drawer != null:
+		_side_menu_drawer.close_menu(true)
+	toggle_codex()
+
+func _on_side_menu_coming_soon_requested(feature_title_key: String) -> void:
+	if _side_menu_drawer != null:
+		_side_menu_drawer.close_menu(true)
+	_show_coming_soon_toast(feature_title_key)
+
+func _on_side_menu_settings_requested() -> void:
+	if _side_menu_drawer != null:
+		_side_menu_drawer.close_menu(true)
+	_on_settings_pressed()
+
+func _on_side_menu_save_requested() -> void:
+	var save_mgr: SaveManager = SaveManager.get_instance()
+	if save_mgr != null:
+		if save_mgr.save_game(save_mgr.active_slot) and _side_menu_drawer != null:
+			_side_menu_drawer.show_save_feedback()
+
 # --- ОБРОБНИКИ КНОПОК ---
 func _on_menu_button_pressed() -> void:
 	if player_node == null or not is_instance_valid(player_node) or player_node.is_dead:
 		return
-	# Закриваємо поверхневі вікна, щоб системне меню відкривалось чисто поверх гри
+	if use_side_menu and _side_menu_drawer != null:
+		toggle_side_menu()
+		return
+	# Закриваємо поверхневі вікна, щоб класичне меню паузи відкривалось чисто поверх гри
 	if _codex_window != null and _codex_window.visible:
 		_codex_window.close_codex()
 	if _is_any_npc_window_open():
@@ -1107,11 +1510,11 @@ func _on_respawn_pressed() -> void:
 func _on_quit_pressed() -> void:
 	if _confirm_dialog != null:
 		_confirm_dialog.open_confirm(
-			"ВИЙТИ В ГОЛОВНЕ МЕНЮ?",
-			"Поточний прогрес буде автоматично збережено перед виходом у головне меню.",
-			"У головне меню",
+			LocalizationManager.t("MENU_QUIT_TO_MAIN_TITLE"),
+			LocalizationManager.t("MENU_QUIT_TO_MAIN_BODY"),
+			LocalizationManager.t("MENU_QUIT_TO_MAIN_BTN"),
 			_execute_quit_to_menu,
-			"Скасувати",
+			LocalizationManager.t("UI_CANCEL"),
 			false
 		)
 		return
@@ -1127,11 +1530,11 @@ func _execute_quit_to_menu() -> void:
 func _on_exit_game_pressed() -> void:
 	if _confirm_dialog != null:
 		_confirm_dialog.open_confirm(
-			"ВИЙТИ З ГРИ?",
-			"Поточний прогрес буде автоматично збережено перед виходом на робочий стіл.",
-			"Вийти з гри",
+			LocalizationManager.t("MENU_EXIT_TITLE"),
+			LocalizationManager.t("MENU_EXIT_DESKTOP_BODY"),
+			LocalizationManager.t("MENU_EXIT_DESKTOP_BTN"),
 			_execute_exit_game,
-			"Скасувати",
+			LocalizationManager.t("UI_CANCEL"),
 			true
 		)
 		return

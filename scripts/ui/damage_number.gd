@@ -3,7 +3,7 @@ class_name DamageNumber
 
 ## Створення спливаючого числа шкоди (звичайного або критичного)
 static func spawn_damage(parent: Node, world_pos: Vector2, amount: int, is_critical: bool, is_player_target: bool = false) -> void:
-	var text_val: String = ("КРИТ! %d" % amount) if is_critical else str(amount)
+	var text_val: String = LocalizationManager.tf("COMBAT_CRIT", [amount], "КРИТ! %d") if is_critical else str(amount)
 	var color: Color = Color(1.0, 0.82, 0.22) if is_critical else (Color(1.0, 0.32, 0.32) if is_player_target else Color(1.0, 1.0, 1.0))
 	spawn(parent, world_pos, text_val, color, is_critical)
 
@@ -15,7 +15,7 @@ static func spawn_heal(parent: Node, world_pos: Vector2, amount: int) -> void:
 
 ## Створення напису ухилення
 static func spawn_evade(parent: Node, world_pos: Vector2) -> void:
-	spawn(parent, world_pos, "УХИЛЕННЯ", Color(0.60, 0.85, 1.0), false)
+	spawn(parent, world_pos, LocalizationManager.t("COMBAT_EVADE", "УХИЛЕННЯ"), Color(0.60, 0.85, 1.0), false)
 
 ## Базовий спавнер анімованого бойового тексту в координатах світу
 static func spawn(parent: Node, world_pos: Vector2, text_value: String, color: Color, is_critical: bool = false) -> void:

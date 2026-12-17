@@ -15,6 +15,8 @@ var _gameplay_active: bool = true
 
 var _left_box: HBoxContainer = null
 var _right_box: HBoxContainer = null
+var _btn_interact: Button = null
+var _btn_attack: Button = null
 
 func _ready() -> void:
 	name = "TouchControls"
@@ -22,7 +24,25 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_build_controls()
 	_apply_safe_area_margins()
+	_apply_localization()
 	_refresh_visibility()
+	var lm: LocalizationManager = LocalizationManager.get_instance()
+	if lm != null and not lm.language_changed.is_connected(_on_language_changed):
+		lm.language_changed.connect(_on_language_changed)
+
+func _exit_tree() -> void:
+	var lm: LocalizationManager = LocalizationManager.get_instance()
+	if lm != null and lm.language_changed.is_connected(_on_language_changed):
+		lm.language_changed.disconnect(_on_language_changed)
+
+func _on_language_changed(_locale: String) -> void:
+	_apply_localization()
+
+func _apply_localization() -> void:
+	if _btn_interact != null:
+		_btn_interact.text = LocalizationManager.t("TOUCH_ACTION")
+	if _btn_attack != null:
+		_btn_attack.text = LocalizationManager.t("TOUCH_ATTACK")
 
 ## Чи має платформа активувати сенсорні кнопки за замовчуванням (Android / iOS / тачскрін)
 func is_mobile_or_touch_device() -> bool:
@@ -97,15 +117,15 @@ func _build_controls() -> void:
 	_right_box.alignment = BoxContainer.ALIGNMENT_END
 	add_child(_right_box)
 
-	var btn_interact: Button = _create_touch_button("ДІЯ\n[E]", Vector2(88.0, 88.0), Color(0.76, 1.02, 0.80, 0.86), 18)
-	btn_interact.size_flags_vertical = Control.SIZE_SHRINK_END
-	btn_interact.pressed.connect(_on_interact_pressed)
-	_right_box.add_child(btn_interact)
+	_btn_interact = _create_touch_button("ДІЯ\n[E]", Vector2(88.0, 88.0), Color(0.76, 1.02, 0.80, 0.86), 18)
+	_btn_interact.size_flags_vertical = Control.SIZE_SHRINK_END
+	_btn_interact.pressed.connect(_on_interact_pressed)
+	_right_box.add_child(_btn_interact)
 
-	var btn_attack: Button = _create_touch_button("АТАКА", Vector2(104.0, 104.0), Color(1.18, 0.68, 0.62, 0.90), 20)
-	btn_attack.size_flags_vertical = Control.SIZE_SHRINK_END
-	btn_attack.pressed.connect(_on_attack_pressed)
-	_right_box.add_child(btn_attack)
+	_btn_attack = _create_touch_button("АТАКА", Vector2(104.0, 104.0), Color(1.18, 0.68, 0.62, 0.90), 20)
+	_btn_attack.size_flags_vertical = Control.SIZE_SHRINK_END
+	_btn_attack.pressed.connect(_on_attack_pressed)
+	_right_box.add_child(_btn_attack)
 
 func _create_touch_button(caption: String, min_size: Vector2, tint_color: Color, font_size: int) -> Button:
 	var btn: Button = Button.new()

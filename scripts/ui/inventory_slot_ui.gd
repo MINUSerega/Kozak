@@ -161,7 +161,7 @@ func set_slot_data(
 		_trash_overlay.visible = false
 		_trash_badge.visible = false
 		_lock_icon.visible = true
-		tooltip_text = "Закритий слот (розширюється поясом, мішечком або бронею)"
+		tooltip_text = LocalizationManager.t("INV_LOCKED_SLOT_TIP")
 		modulate = Color(0.60, 0.60, 0.64, 0.72)
 		return
 
@@ -170,7 +170,7 @@ func set_slot_data(
 	if item != null:
 		if _icon_rect != null:
 			_icon_rect.texture = item.icon
-		var disp_name: String = (item as EquipmentData).get_display_name() if item is EquipmentData else item.name
+		var disp_name: String = (item as EquipmentData).get_display_name() if item is EquipmentData else item.get_localized_name()
 		tooltip_text = "%s (%s)" % [disp_name, ItemData.get_rarity_label_uk(item.rarity)]
 
 		_rarity_bg.color = ItemData.get_rarity_bg_color(item.rarity)

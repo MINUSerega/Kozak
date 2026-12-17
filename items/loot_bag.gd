@@ -12,14 +12,28 @@ var player_in_range: Node2D = null
 
 func _ready() -> void:
 	if label != null:
+		label.text = LocalizationManager.t("WORLD_PROMPT_LOOT")
 		label.hide()
 
 	body_entered.connect(_on_body_entered)
 	body_exited.connect(_on_body_exited)
 
+	var lm: LocalizationManager = LocalizationManager.get_instance()
+	if lm != null and not lm.language_changed.is_connected(_on_language_changed):
+		lm.language_changed.connect(_on_language_changed)
+
 	# Автоматичне очищення мішка через заданий час
 	var despawn_timer: SceneTreeTimer = get_tree().create_timer(lifetime_seconds)
 	despawn_timer.timeout.connect(_on_despawn_timeout)
+
+func _exit_tree() -> void:
+	var lm: LocalizationManager = LocalizationManager.get_instance()
+	if lm != null and lm.language_changed.is_connected(_on_language_changed):
+		lm.language_changed.disconnect(_on_language_changed)
+
+func _on_language_changed(_locale: String) -> void:
+	if label != null:
+		label.text = LocalizationManager.t("WORLD_PROMPT_LOOT")
 
 func _on_despawn_timeout() -> void:
 	if is_instance_valid(self):

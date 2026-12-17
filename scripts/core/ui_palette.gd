@@ -23,9 +23,14 @@ const TEXT_SECONDARY: Color  = Color("#B5AB9A") # Спокійний сіро-б
 const TEXT_MUTED: Color      = Color("#7D7568") # Приглушений текст (підказки, неактивні елементи)
 const TEXT_OUTLINE: Color    = Color("#080706") # М'яка темна обводка тексту на HUD
 
+# --- ПІДПИСИ У СВІТІ (Єдиний стиль над головою) ---
+const WORLD_ENEMY_NAME: Color = Color("#F5F3EE") # Чистий світло-білий для всіх ворогів
+const WORLD_NPC_NAME: Color   = Color("#E8D3A2") # Ледь золотисто-бронзовий світлий для NPC
+const WORLD_LABEL_FONT_SIZE: int = 14
+
 # --- ШКАЛИ HUD ---
-const HP_LIGHT: Color        = Color("#B5312A") # Матовий рубіново-цегляний (верх HP)
-const HP_DARK: Color         = Color("#7A1B17") # Глибокий рубіновий (низ HP)
+const HP_LIGHT: Color        = Color("#EB2A20") # Яскравий насичений червоний (верх HP)
+const HP_DARK: Color         = Color("#9E130F") # Глибокий рубіновий (низ HP)
 const MP_LIGHT: Color        = Color("#4E7299") # Матовий сланцево-синій (верх MP)
 const MP_DARK: Color         = Color("#304B6B") # Глибокий сталево-синій (низ MP)
 const XP_GOLD: Color         = Color("#D4AF5A") # Тонка золота смужка досвіду (3 px)
@@ -61,6 +66,12 @@ const RARITY_LEGENDARY_TEXT: Color   = Color("#F5B74E")
 
 # --- СПІЛЬНИЙ КОМПОНЕНТ КНОПКИ ЗАКРИТТЯ У САМОМУ КУТІ ВІКНА ---
 const ICON_CLOSE_PATH: String = "res://ui/sprites/icons/icon_close_ink.png"
+const TEX_HUD_BAR_TRACK: String = "res://ui/sprites/hud_bar_track_ink.png"
+const TEX_HUD_HP_FILL: String = "res://ui/sprites/hud_hp_bar_ink.png"
+
+# Єдиний екранний розмір ХП-бару над головою для Гравця, Ворогів і Ресурсів (тонкий, як на деревах/камінні)
+const OVERHEAD_HP_SCREEN_WIDTH: float = 86.0
+const OVERHEAD_HP_SCREEN_HEIGHT: float = 7.0
 
 ## Створює безрамкову кнопку закриття з мальованим кованим бронзовим хрестиком
 static func create_close_button(btn_size: float = 24.0, tooltip: String = "Закрити") -> Button:
@@ -129,3 +140,102 @@ static func attach_corner_close_button(
 	btn.pressed.connect(on_pressed)
 	overlay.add_child(btn)
 	return btn
+
+## Єдина стилізація ХП-бару над головою (1-в-1 із зафіксованим HUD ХП-баром у лівому верхньому кутку)
+## Компенсує масштаб батьківського вузла, щоб розмір на екрані завжди був однаковим для Гравця і всіх Ворогів
+static func style_overhead_hp_bar(
+	bar: Range,
+	parent_scale: Vector2,
+	local_top_y: float,
+	screen_width: float = OVERHEAD_HP_SCREEN_WIDTH,
+	screen_height: float = OVERHEAD_HP_SCREEN_HEIGHT
+) -> void:
+	if bar == null:
+		return
+
+	var sx: float = maxf(0.05, absf(parent_scale.x))
+	var sy: float = maxf(0.05, absf(parent_scale.y))
+
+	# Внутрішня роздільність 2x для чіткості рваних країв текстури
+	var base_w: float = screen_width * 2.0
+	var base_h: float = screen_height * 2.0
+
+	if bar is TextureProgressBar:
+		var tbar: TextureProgressBar = bar as TextureProgressBar
+		if ResourceLoader.exists(TEX_HUD_BAR_TRACK):
+			tbar.texture_under = load(TEX_HUD_BAR_TRACK) as Texture2D
+		if ResourceLoader.exists(TEX_HUD_HP_FILL):
+			tbar.texture_progress = load(TEX_HUD_HP_FILL) as Texture2D
+		tbar.nine_patch_stretch = true
+		tbar.stretch_margin_left = 10
+		tbar.stretch_margin_right = 10
+		tbar.stretch_margin_top = 2
+		tbar.stretch_margin_bottom = 2
+		tbar.tint_under = Color.WHITE
+		tbar.tint_progress = Color.WHITE
+	elif bar is ProgressBar:
+		var pbar: ProgressBar = bar as ProgressBar
+		pbar.show_percentage = false
+		var bg_st: StyleBoxTexture = StyleBoxTexture.new()
+		if ResourceLoader.exists(TEX_HUD_BAR_TRACK):
+			bg_st.texture = load(TEX_HUD_BAR_TRACK) as Texture2D
+		bg_st.texture_margin_left = 10.0
+		bg_st.texture_margin_right = 10.0
+		bg_st.texture_margin_top = 2.0
+		bg_st.texture_margin_bottom = 2.0
+		var fill_st: StyleBoxTexture = StyleBoxTexture.new()
+		if ResourceLoader.exists(TEX_HUD_HP_FILL):
+			fill_st.texture = load(TEX_HUD_HP_FILL) as Texture2D
+		fill_st.texture_margin_left = 10.0
+		fill_st.texture_margin_right = 10.0
+		fill_st.texture_margin_top = 2.0
+		fill_st.texture_margin_bottom = 2.0
+		pbar.add_theme_stylebox_override("background", bg_st)
+		pbar.add_theme_stylebox_override("fill", fill_st)
+
+	bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	bar.custom_minimum_size = Vector2(base_w, base_h)
+	bar.size = Vector2(base_w, base_h)
+	bar.pivot_offset = Vector2.ZERO
+	bar.scale = Vector2(0.5 / sx, 0.5 / sy)
+	bar.offset_left = -(screen_width * 0.5) / sx
+	bar.offset_right = bar.offset_left + base_w
+	bar.offset_top = local_top_y
+	bar.offset_bottom = local_top_y + base_h
+
+	# Вимикаємо вплив нічного затемнення/ліхтарів, щоб колір ХП завжди збігався з HUD
+	var unshaded: CanvasItemMaterial = CanvasItemMaterial.new()
+	unshaded.light_mode = CanvasItemMaterial.LIGHT_MODE_UNSHADED
+	bar.material = unshaded
+
+## Єдина стилізація підписів над головою у світі (Вороги, NPC, Ресурси)
+## Компенсує масштаб батьківського вузла та гарантує однаковий шрифт і читабельність удень і вночі
+static func style_world_label(
+	lbl: Label,
+	text_color: Color,
+	parent_scale: Vector2 = Vector2.ONE,
+	font_size: int = WORLD_LABEL_FONT_SIZE
+) -> void:
+	if lbl == null:
+		return
+
+	var sx: float = maxf(0.05, absf(parent_scale.x))
+	var sy: float = maxf(0.05, absf(parent_scale.y))
+
+	lbl.label_settings = null
+	lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	lbl.modulate = Color.WHITE
+	lbl.add_theme_font_size_override("font_size", font_size)
+	lbl.add_theme_color_override("font_color", text_color)
+	lbl.add_theme_color_override("font_outline_color", TEXT_OUTLINE)
+	lbl.add_theme_constant_override("outline_size", 4)
+	lbl.add_theme_color_override("font_shadow_color", Color(0.0, 0.0, 0.0, 0.65))
+	lbl.add_theme_constant_override("shadow_offset_x", 0)
+	lbl.add_theme_constant_override("shadow_offset_y", 1)
+	lbl.pivot_offset = Vector2.ZERO
+	lbl.scale = Vector2(1.0 / sx, 1.0 / sy)
+
+	var unshaded: CanvasItemMaterial = CanvasItemMaterial.new()
+	unshaded.light_mode = CanvasItemMaterial.LIGHT_MODE_UNSHADED
+	lbl.material = unshaded

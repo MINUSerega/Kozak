@@ -1,0 +1,19 @@
+[remap]
+
+importer="csv_translation"
+type="Translation"
+uid="uid://bwdswrwdlt31p"
+
+[deps]
+
+files=["res://data/localization/content_locale.uk.translation", "res://data/localization/content_locale.en.translation", "res://data/localization/content_locale.pl.translation", "res://data/localization/content_locale.ro.translation", "res://data/localization/content_locale.de.translation", "res://data/localization/content_locale.fr.translation"]
+
+source_file="res://data/localization/content_locale.csv"
+dest_files=["res://data/localization/content_locale.uk.translation", "res://data/localization/content_locale.en.translation", "res://data/localization/content_locale.pl.translation", "res://data/localization/content_locale.ro.translation", "res://data/localization/content_locale.de.translation", "res://data/localization/content_locale.fr.translation"]
+
+[params]
+
+compress=1
+delimiter=0
+unescape_keys=false
+unescape_translations=true

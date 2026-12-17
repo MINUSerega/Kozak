@@ -4,20 +4,23 @@ class_name CodexWindow
 ## Сигнал закриття вікна Кодексу
 signal closed
 
-const ALL_CATEGORY: String = "Усі"
+const ALL_CATEGORY_KEY: String = "__all__"
 const TEX_SUBPANEL: String = "res://ui/sprites/subpanel_ink.png"
 const TEX_SLOT_FRAME: String = "res://ui/sprites/slot_ink.png"
 const TEX_TAB_ACTIVE: String = "res://ui/sprites/tab_ink_active.png"
 const TEX_TAB_INACTIVE: String = "res://ui/sprites/tab_ink_inactive.png"
 
 var _player: Player = null
-var _selected_category: String = ALL_CATEGORY
+var _selected_category: String = ALL_CATEGORY_KEY
 
+var _title_label: Label = null
 var _progress_label: Label = null
 var _bonuses_label: Label = null
 var _status_label: Label = null
 var _filter_bar: HBoxContainer = null
 var _entries_list: VBoxContainer = null
+var _btn_close: Button = null
+var _btn_corner_close: Button = null
 var _confirm_dialog: ConfirmDialog = null
 
 func _ready() -> void:
@@ -25,7 +28,32 @@ func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	_build_ui()
+	apply_localization()
+	var lm: LocalizationManager = LocalizationManager.get_instance()
+	if lm != null and not lm.language_changed.is_connected(_on_language_changed):
+		lm.language_changed.connect(_on_language_changed)
 	hide()
+
+func _exit_tree() -> void:
+	var lm: LocalizationManager = LocalizationManager.get_instance()
+	if lm != null and lm.language_changed.is_connected(_on_language_changed):
+		lm.language_changed.disconnect(_on_language_changed)
+
+func _on_language_changed(_locale: String) -> void:
+	apply_localization()
+	if visible:
+		_rebuild_filters()
+		refresh_codex()
+
+func apply_localization() -> void:
+	if _title_label != null:
+		_title_label.text = LocalizationManager.t("CODEX_TITLE")
+	if _btn_close != null:
+		_btn_close.text = LocalizationManager.t("CODEX_CLOSE_BTN")
+	if _btn_corner_close != null:
+		_btn_corner_close.tooltip_text = LocalizationManager.t("CODEX_CLOSE_BTN")
+	if _status_label != null:
+		_status_label.text = LocalizationManager.t("CODEX_DEFAULT_STATUS")
 
 func _build_ui() -> void:
 	var backdrop: ColorRect = ColorRect.new()
@@ -53,12 +81,12 @@ func _build_ui() -> void:
 	header.add_theme_constant_override("separation", 12)
 	root_vbox.add_child(header)
 
-	var title: Label = Label.new()
-	title.text = "КОДЕКС / КОЛЕКЦІЯ ПРЕДМЕТІВ"
-	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	title.add_theme_font_size_override("font_size", 22)
-	title.add_theme_color_override("font_color", UIPalette.TEXT_PRIMARY)
-	header.add_child(title)
+	_title_label = Label.new()
+	_title_label.text = LocalizationManager.t("CODEX_TITLE")
+	_title_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_title_label.add_theme_font_size_override("font_size", 22)
+	_title_label.add_theme_color_override("font_color", UIPalette.TEXT_PRIMARY)
+	header.add_child(_title_label)
 
 	_progress_label = Label.new()
 	_progress_label.text = "Завершено: 0 / 0"
@@ -127,14 +155,14 @@ func _build_ui() -> void:
 	footer.alignment = BoxContainer.ALIGNMENT_END
 	root_vbox.add_child(footer)
 
-	var btn_close: Button = Button.new()
-	btn_close.text = "Закрити Кодекс [K]"
-	btn_close.custom_minimum_size = Vector2(210.0, 44.0)
-	btn_close.focus_mode = Control.FOCUS_NONE
-	btn_close.pressed.connect(close_codex)
-	footer.add_child(btn_close)
+	_btn_close = Button.new()
+	_btn_close.text = LocalizationManager.t("CODEX_CLOSE_BTN")
+	_btn_close.custom_minimum_size = Vector2(210.0, 44.0)
+	_btn_close.focus_mode = Control.FOCUS_NONE
+	_btn_close.pressed.connect(close_codex)
+	footer.add_child(_btn_close)
 
-	UIPalette.attach_corner_close_button(panel, close_codex, 26.0, 10.0, 10.0, "Закрити Кодекс [K]")
+	_btn_corner_close = UIPalette.attach_corner_close_button(panel, close_codex, 26.0, 10.0, 10.0, LocalizationManager.t("CODEX_CLOSE_BTN"))
 
 	_confirm_dialog = ConfirmDialog.new()
 	add_child(_confirm_dialog)
@@ -144,7 +172,8 @@ func open_codex(player: Player) -> void:
 	if player == null or not is_instance_valid(player):
 		return
 	_player = player
-	_selected_category = ALL_CATEGORY
+	_selected_category = ALL_CATEGORY_KEY
+	apply_localization()
 	_rebuild_filters()
 	refresh_codex()
 	show()
@@ -164,15 +193,15 @@ func close_codex() -> void:
 func _rebuild_filters() -> void:
 	_clear_children(_filter_bar)
 	var db: CodexDB = CodexDB.get_instance()
-	var categories: Array[String] = [ALL_CATEGORY]
+	var categories: Array[String] = [ALL_CATEGORY_KEY]
 	if db != null:
 		for cat: String in db.get_categories():
 			categories.append(cat)
 
-	for cat_name: String in categories:
-		var is_active: bool = (cat_name == _selected_category)
+	for cat_raw: String in categories:
+		var is_active: bool = (cat_raw == _selected_category)
 		var btn: Button = Button.new()
-		btn.text = cat_name
+		btn.text = LocalizationManager.t("UI_ALL") if cat_raw == ALL_CATEGORY_KEY else LocalizationManager.codex_category(cat_raw)
 		btn.custom_minimum_size = Vector2(118.0, 38.0)
 		btn.focus_mode = Control.FOCUS_NONE
 		btn.add_theme_font_size_override("font_size", 15)
@@ -185,7 +214,7 @@ func _rebuild_filters() -> void:
 		btn.add_theme_stylebox_override("focus", st_hov)
 		btn.add_theme_color_override("font_color", UIPalette.GOLD_BRIGHT if is_active else UIPalette.TEXT_SECONDARY)
 
-		btn.pressed.connect(_on_category_selected.bind(cat_name))
+		btn.pressed.connect(_on_category_selected.bind(cat_raw))
 		_filter_bar.add_child(btn)
 
 func _on_category_selected(category_name: String) -> void:
@@ -205,27 +234,27 @@ func refresh_codex() -> void:
 
 	var all_entries: Array[Dictionary] = db.get_all_entries()
 	var completed_cnt: int = _player.codex.get_completed_count()
-	_progress_label.text = "Завершено: %d / %d" % [completed_cnt, all_entries.size()]
+	_progress_label.text = LocalizationManager.tf("CODEX_PROGRESS_FMT", [completed_cnt, all_entries.size()])
 
 	var active_bonuses: Array[String] = _player.codex.get_active_bonus_labels()
 	if active_bonuses.is_empty():
-		_bonuses_label.text = "Активні перманентні бонуси: поки що немає"
+		_bonuses_label.text = LocalizationManager.t("CODEX_ACTIVE_NONE")
 	else:
-		_bonuses_label.text = "Активні перманентні бонуси: " + "  •  ".join(active_bonuses)
+		_bonuses_label.text = LocalizationManager.tf("CODEX_ACTIVE_FMT", ["  •  ".join(active_bonuses)])
 
 	_clear_children(_entries_list)
 
 	for entry: Dictionary in all_entries:
 		var cat: String = str(entry.get("category", ""))
-		if _selected_category != ALL_CATEGORY and cat != _selected_category:
+		if _selected_category != ALL_CATEGORY_KEY and cat != _selected_category:
 			continue
 		_build_collection_card(entry, item_db)
 
 func _build_collection_card(entry: Dictionary, item_db: Node) -> void:
 	var cid: String = str(entry.get("id", ""))
-	var title: String = str(entry.get("title", ""))
-	var category: String = str(entry.get("category", ""))
-	var bonus_label: String = str(entry.get("bonus_label", ""))
+	var title: String = LocalizationManager.codex_title(cid, str(entry.get("title", "")))
+	var category: String = LocalizationManager.codex_category(str(entry.get("category", "")))
+	var bonus_label: String = LocalizationManager.codex_bonus(cid, str(entry.get("bonus_label", "")))
 	var is_done: bool = _player.codex.is_collection_completed(cid)
 
 	var card: PanelContainer = PanelContainer.new()
@@ -249,7 +278,7 @@ func _build_collection_card(entry: Dictionary, item_db: Node) -> void:
 	top_row.add_child(title_lbl)
 
 	var bonus_lbl: Label = Label.new()
-	bonus_lbl.text = ("✦ АКТИВНО: " + bonus_label) if is_done else ("Бонус: " + bonus_label)
+	bonus_lbl.text = LocalizationManager.tf("CODEX_BONUS_ACTIVE", [bonus_label]) if is_done else LocalizationManager.tf("CODEX_BONUS_LOCKED", [bonus_label])
 	bonus_lbl.add_theme_font_size_override("font_size", 15)
 	bonus_lbl.add_theme_color_override("font_color", UIPalette.GOLD_BRIGHT if is_done else UIPalette.GOLD_ANTIQUE)
 	top_row.add_child(bonus_lbl)
@@ -281,9 +310,9 @@ func _build_collection_card(entry: Dictionary, item_db: Node) -> void:
 		var icon_frame: PanelContainer = _create_item_icon_frame(item_preview)
 		item_row.add_child(icon_frame)
 
-		var item_name: String = item_preview.name if item_preview != null else item_id
+		var item_name: String = item_preview.get_localized_name() if item_preview != null else LocalizationManager.item_name(item_id, item_id)
 		var item_lbl: Label = Label.new()
-		item_lbl.text = "%s — здано: %d / %d   (у сумці: %d)" % [item_name, reg_qty, target_qty, in_bag]
+		item_lbl.text = LocalizationManager.tf("CODEX_ITEM_ROW_FMT", [item_name, reg_qty, target_qty, in_bag])
 		item_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		item_lbl.add_theme_font_size_override("font_size", 14)
 		var item_color: Color = UIPalette.STAT_POSITIVE if slot_done else (
@@ -296,11 +325,11 @@ func _build_collection_card(entry: Dictionary, item_db: Node) -> void:
 		btn_reg.custom_minimum_size = Vector2(158.0, 40.0)
 		btn_reg.focus_mode = Control.FOCUS_NONE
 		if slot_done:
-			btn_reg.text = "Зареєстровано ✓"
+			btn_reg.text = LocalizationManager.t("CODEX_BTN_DONE")
 			btn_reg.disabled = true
 		else:
 			var can_submit: int = mini(target_qty - reg_qty, in_bag)
-			btn_reg.text = ("Здати (+%d)" % can_submit) if can_submit > 0 else "Немає в сумці"
+			btn_reg.text = LocalizationManager.tf("CODEX_BTN_SUBMIT", [can_submit]) if can_submit > 0 else LocalizationManager.t("CODEX_BTN_MISSING")
 			btn_reg.disabled = can_submit <= 0
 			btn_reg.pressed.connect(_on_register_pressed.bind(cid, item_id, item_name))
 		item_row.add_child(btn_reg)
@@ -367,11 +396,11 @@ func _on_register_pressed(codex_id: String, item_id: String, item_name: String) 
 		return
 	if _confirm_dialog != null:
 		_confirm_dialog.open_confirm(
-			"ЗДАТИ В КОДЕКС?",
-			"Зареєструвати «%s» у колекцію?\nПредмет буде назавжди забрано з інвентарю." % item_name,
-			"Зареєструвати",
+			LocalizationManager.t("CODEX_CONFIRM_TITLE"),
+			LocalizationManager.tf("CODEX_CONFIRM_BODY", [item_name]),
+			LocalizationManager.t("CODEX_CONFIRM_BTN"),
 			_execute_register.bind(codex_id, item_id, item_name),
-			"Скасувати",
+			LocalizationManager.t("UI_CANCEL"),
 			false
 		)
 		return
@@ -385,9 +414,10 @@ func _execute_register(codex_id: String, item_id: String, item_name: String) -> 
 		if _player.codex.is_collection_completed(codex_id):
 			var db: CodexDB = CodexDB.get_instance()
 			var entry: Dictionary = db.get_entry(codex_id) if db != null else {}
-			_set_status("КОЛЕКЦІЮ ЗАВЕРШЕНО! Отримано перманентний бонус: %s!" % str(entry.get("bonus_label", "")), UIPalette.GOLD_BRIGHT)
+			var loc_bonus: String = LocalizationManager.codex_bonus(codex_id, str(entry.get("bonus_label", "")))
+			_set_status(LocalizationManager.tf("CODEX_STATUS_DONE", [loc_bonus]), UIPalette.GOLD_BRIGHT)
 		else:
-			_set_status("Зареєстровано в Кодекс: %s x%d." % [item_name, submitted], UIPalette.STAT_POSITIVE)
+			_set_status(LocalizationManager.tf("CODEX_STATUS_REG", [item_name, submitted]), UIPalette.STAT_POSITIVE)
 		refresh_codex()
 
 func _set_status(msg: String, color: Color) -> void:

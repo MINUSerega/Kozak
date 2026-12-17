@@ -52,6 +52,13 @@ func _exit_tree() -> void:
 			settings.settings_changed.disconnect(_refresh_ui_visibility)
 		if settings.hud_hidden_changed.is_connected(_on_hud_hidden_changed):
 			settings.hud_hidden_changed.disconnect(_on_hud_hidden_changed)
+	var lm: LocalizationManager = LocalizationManager.get_instance()
+	if lm != null and lm.language_changed.is_connected(_on_language_changed):
+		lm.language_changed.disconnect(_on_language_changed)
+
+func _on_language_changed(_locale: String) -> void:
+	if _prompt_label != null:
+		_prompt_label.text = _get_action_prompt()
 
 func _get_default_item_id() -> String:
 	match resource_type:
@@ -65,11 +72,11 @@ func _get_default_item_id() -> String:
 func _get_action_prompt() -> String:
 	match resource_type:
 		ResourceType.ORE:
-			return "[E] Видобути руду"
+			return LocalizationManager.t("WORLD_PROMPT_ORE")
 		ResourceType.HERB:
-			return "[E] Зібрати траву"
+			return LocalizationManager.t("WORLD_PROMPT_HERB")
 		_:
-			return "[E] Зрубати дерево"
+			return LocalizationManager.t("WORLD_PROMPT_TREE")
 
 func _ensure_structure() -> void:
 	if get_node_or_null("CollisionShape2D") == null:
@@ -101,27 +108,20 @@ func _ensure_structure() -> void:
 		_prompt_label.name = "PromptLabel"
 		_prompt_label.position = Vector2(-110.0, -210.0 if resource_type == ResourceType.TREE else -125.0)
 		_prompt_label.custom_minimum_size = Vector2(220.0, 28.0)
-		_prompt_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		_prompt_label.add_theme_font_size_override("font_size", 15)
-		_prompt_label.add_theme_color_override("font_color", Color(0.65, 1.0, 0.72))
-		_prompt_label.add_theme_color_override("font_outline_color", Color(0.04, 0.04, 0.04))
-		_prompt_label.add_theme_constant_override("outline_size", 4)
 		add_child(_prompt_label)
 	else:
 		_prompt_label.position.y = -210.0 if resource_type == ResourceType.TREE else -125.0
+	UIPalette.style_world_label(_prompt_label, Color(0.55, 0.96, 0.62), scale, 15)
 	_prompt_label.text = _get_action_prompt()
 	_prompt_label.hide()
 
 	_progress_bar = get_node_or_null("GatherProgress") as ProgressBar
+	var bar_top_y: float = -176.0 if resource_type == ResourceType.TREE else -92.0
 	if _progress_bar == null:
 		_progress_bar = ProgressBar.new()
 		_progress_bar.name = "GatherProgress"
-		_progress_bar.position = Vector2(-46.0, -176.0 if resource_type == ResourceType.TREE else -92.0)
-		_progress_bar.custom_minimum_size = Vector2(92.0, 12.0)
-		_progress_bar.show_percentage = false
 		add_child(_progress_bar)
-	else:
-		_progress_bar.position.y = -176.0 if resource_type == ResourceType.TREE else -92.0
+	UIPalette.style_overhead_hp_bar(_progress_bar, scale, bar_top_y)
 	_progress_bar.max_value = float(hits_required)
 	_progress_bar.value = float(_hits_left)
 	_progress_bar.hide()
@@ -185,6 +185,9 @@ func _bind_settings() -> void:
 	if settings != null:
 		settings.settings_changed.connect(_refresh_ui_visibility)
 		settings.hud_hidden_changed.connect(_on_hud_hidden_changed)
+	var lm: LocalizationManager = LocalizationManager.get_instance()
+	if lm != null and not lm.language_changed.is_connected(_on_language_changed):
+		lm.language_changed.connect(_on_language_changed)
 
 func _unhandled_input(event: InputEvent) -> void:
 	if _is_depleted or _player_in_range == null or not is_instance_valid(_player_in_range) or _player_in_range.is_dead:
@@ -227,7 +230,7 @@ func _complete_gathering() -> void:
 		var created: Variant = item_db.call("create_item", drop_item_id, qty)
 		if created is ItemData:
 			var item_data: ItemData = created as ItemData
-			item_name = item_data.name
+			item_name = item_data.get_localized_name()
 			_player_in_range.add_item(item_data)
 
 	if _player_in_range != null and xp_reward > 0:

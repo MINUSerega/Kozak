@@ -14,9 +14,12 @@ var _player: Player = null
 var _title_label: Label = null
 var _gold_label: Label = null
 var _status_label: Label = null
+var _tabs: TabContainer = null
 var _craft_list: VBoxContainer = null
 var _salvage_list: VBoxContainer = null
 var _enchant_list: VBoxContainer = null
+var _btn_close: Button = null
+var _btn_corner_close: Button = null
 var _confirm_dialog: ConfirmDialog = null
 
 func _ready() -> void:
@@ -24,7 +27,33 @@ func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	_build_ui()
+	apply_localization()
+	var lm: LocalizationManager = LocalizationManager.get_instance()
+	if lm != null and not lm.language_changed.is_connected(_on_language_changed):
+		lm.language_changed.connect(_on_language_changed)
 	hide()
+
+func _exit_tree() -> void:
+	var lm: LocalizationManager = LocalizationManager.get_instance()
+	if lm != null and lm.language_changed.is_connected(_on_language_changed):
+		lm.language_changed.disconnect(_on_language_changed)
+
+func _on_language_changed(_locale: String) -> void:
+	apply_localization()
+	if visible:
+		var npc_title: String = _current_npc.get_localized_name() if _current_npc != null and is_instance_valid(_current_npc) else LocalizationManager.t("BS_DEFAULT_TITLE")
+		_title_label.text = LocalizationManager.tf("BS_TITLE_FMT", [npc_title])
+		refresh_all_tabs()
+
+func apply_localization() -> void:
+	if _tabs != null:
+		_tabs.set_tab_title(0, LocalizationManager.t("BS_TAB_CRAFT"))
+		_tabs.set_tab_title(1, LocalizationManager.t("BS_TAB_SALVAGE"))
+		_tabs.set_tab_title(2, LocalizationManager.t("BS_TAB_ENCHANT"))
+	if _btn_close != null:
+		_btn_close.text = LocalizationManager.t("BS_CLOSE_BTN")
+	if _btn_corner_close != null:
+		_btn_corner_close.tooltip_text = LocalizationManager.t("BS_CLOSE_BTN")
 
 func _build_ui() -> void:
 	var backdrop: ColorRect = ColorRect.new()
@@ -94,27 +123,27 @@ func _build_ui() -> void:
 	root_vbox.add_child(_status_label)
 
 	# 3 вкладки економіки (Ink-Wash вкладки з game_theme.tres)
-	var tabs: TabContainer = TabContainer.new()
-	tabs.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	root_vbox.add_child(tabs)
+	_tabs = TabContainer.new()
+	_tabs.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	root_vbox.add_child(_tabs)
 
-	_craft_list = _create_tab_list(tabs, "Крафт")
-	_salvage_list = _create_tab_list(tabs, "Утилізація")
-	_enchant_list = _create_tab_list(tabs, "Заточка (+1..+15)")
+	_craft_list = _create_tab_list(_tabs, "CraftTab")
+	_salvage_list = _create_tab_list(_tabs, "SalvageTab")
+	_enchant_list = _create_tab_list(_tabs, "EnchantTab")
 
 	# Нижня кнопка закриття
 	var footer: HBoxContainer = HBoxContainer.new()
 	footer.alignment = BoxContainer.ALIGNMENT_END
 	root_vbox.add_child(footer)
 
-	var btn_close: Button = Button.new()
-	btn_close.text = "Вийти з кузні"
-	btn_close.custom_minimum_size = Vector2(200.0, 44.0)
-	btn_close.focus_mode = Control.FOCUS_NONE
-	btn_close.pressed.connect(close_workshop)
-	footer.add_child(btn_close)
+	_btn_close = Button.new()
+	_btn_close.text = LocalizationManager.t("BS_CLOSE_BTN")
+	_btn_close.custom_minimum_size = Vector2(200.0, 44.0)
+	_btn_close.focus_mode = Control.FOCUS_NONE
+	_btn_close.pressed.connect(close_workshop)
+	footer.add_child(_btn_close)
 
-	UIPalette.attach_corner_close_button(panel, close_workshop, 26.0, 10.0, 10.0, "Вийти з кузні")
+	_btn_corner_close = UIPalette.attach_corner_close_button(panel, close_workshop, 26.0, 10.0, 10.0, LocalizationManager.t("BS_CLOSE_BTN"))
 
 	_confirm_dialog = ConfirmDialog.new()
 	add_child(_confirm_dialog)
@@ -145,9 +174,10 @@ func open_workshop(npc: NpcBase, player: Player) -> void:
 		return
 	_current_npc = npc
 	_player = player
-	var npc_title: String = npc.display_name if npc != null else "Майстерня"
-	_title_label.text = "КУЗНЯ — " + npc_title
-	_set_status("Крафть матеріали й спорядження, розбирай зайві речі або заточуй клинки (до +3 безпечно!).", UIPalette.TEXT_SECONDARY)
+	apply_localization()
+	var npc_title: String = npc.get_localized_name() if npc != null else LocalizationManager.t("BS_DEFAULT_TITLE")
+	_title_label.text = LocalizationManager.tf("BS_TITLE_FMT", [npc_title])
+	_set_status(LocalizationManager.t("BS_DEFAULT_STATUS"), UIPalette.TEXT_SECONDARY)
 	refresh_all_tabs()
 	show()
 
@@ -211,7 +241,7 @@ func _populate_craft_tab() -> void:
 
 		var title_lbl: Label = Label.new()
 		var qty_suffix: String = (" x%d" % res_qty) if res_qty > 1 else ""
-		title_lbl.text = "[%s] %s%s" % [category, res_item.name, qty_suffix]
+		title_lbl.text = "[%s] %s%s" % [LocalizationManager.recipe_category(category), res_item.get_localized_name(), qty_suffix]
 		title_lbl.add_theme_font_size_override("font_size", 16)
 		title_lbl.add_theme_color_override("font_color", ItemActionCard.get_rarity_color(res_item.rarity))
 		info_box.add_child(title_lbl)
@@ -227,10 +257,10 @@ func _populate_craft_tab() -> void:
 				var ing_name: String = _get_item_name(item_db, ing_id)
 				req_parts.append("%s: %d/%d" % [ing_name, have_qty, need_qty])
 		if gold_cost > 0:
-			req_parts.append("Золото: %d" % gold_cost)
+			req_parts.append(LocalizationManager.tf("BS_GOLD_WORD", [gold_cost]))
 
 		var req_lbl: Label = Label.new()
-		req_lbl.text = "Потрібно: " + "  •  ".join(req_parts)
+		req_lbl.text = LocalizationManager.tf("BS_REQ_FMT", ["  •  ".join(req_parts)])
 		req_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		req_lbl.add_theme_font_size_override("font_size", 13)
 		req_lbl.add_theme_color_override("font_color", UIPalette.TEXT_SECONDARY)
@@ -238,7 +268,7 @@ func _populate_craft_tab() -> void:
 
 		var can_make: bool = recipe_db.can_craft(recipe_id, _player)
 		var btn_craft: Button = Button.new()
-		btn_craft.text = "Скрафтити"
+		btn_craft.text = LocalizationManager.t("BS_BTN_CRAFT")
 		btn_craft.custom_minimum_size = Vector2(150.0, 44.0)
 		btn_craft.focus_mode = Control.FOCUS_NONE
 		btn_craft.disabled = not can_make
@@ -251,10 +281,10 @@ func _on_craft_pressed(recipe_id: String) -> void:
 		return
 	var crafted: ItemData = recipe_db.craft_recipe(recipe_id, _player)
 	if crafted != null:
-		_set_status("Скрафчено: %s x%d!" % [crafted.name, crafted.quantity], UIPalette.STAT_POSITIVE)
+		_set_status(LocalizationManager.tf("BS_CRAFTED_FMT", [crafted.get_localized_name(), crafted.quantity]), UIPalette.STAT_POSITIVE)
 		refresh_all_tabs()
 	else:
-		_set_status("Недостатньо ресурсів або золота для крафту.", UIPalette.STAT_NEGATIVE)
+		_set_status(LocalizationManager.t("BS_CRAFT_FAIL"), UIPalette.STAT_NEGATIVE)
 
 # ==============================================================================
 # ВКЛАДКА 2: УТИЛІЗАЦІЯ (РОЗБИРАННЯ РЕЧЕЙ НА РЕСУРСИ)
@@ -297,14 +327,14 @@ func _populate_salvage_tab() -> void:
 			yield_texts.append("%s x%d" % [_get_item_name(item_db, str(y["id"])), int(y["qty"])])
 
 		var yield_lbl: Label = Label.new()
-		yield_lbl.text = "Отримаєш: " + ", ".join(yield_texts)
+		yield_lbl.text = LocalizationManager.tf("BS_YIELD_FMT", [", ".join(yield_texts)])
 		yield_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		yield_lbl.add_theme_font_size_override("font_size", 13)
 		yield_lbl.add_theme_color_override("font_color", UIPalette.STAT_POSITIVE)
 		info_box.add_child(yield_lbl)
 
 		var btn_salvage: Button = Button.new()
-		btn_salvage.text = "Розібрати"
+		btn_salvage.text = LocalizationManager.t("BS_BTN_SALVAGE")
 		btn_salvage.custom_minimum_size = Vector2(150.0, 44.0)
 		btn_salvage.focus_mode = Control.FOCUS_NONE
 		btn_salvage.pressed.connect(_on_salvage_pressed.bind(i))
@@ -312,7 +342,7 @@ func _populate_salvage_tab() -> void:
 
 	if not found_any:
 		var empty_lbl: Label = Label.new()
-		empty_lbl.text = "У сумці немає зайвого спорядження для утилізації (одягнені речі спершу зніми)."
+		empty_lbl.text = LocalizationManager.t("BS_SALVAGE_EMPTY")
 		empty_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		empty_lbl.add_theme_color_override("font_color", UIPalette.TEXT_MUTED)
 		_salvage_list.add_child(empty_lbl)
@@ -351,13 +381,13 @@ func _on_salvage_pressed(slot_index: int) -> void:
 			yield_texts.append("%s x%d" % [_get_item_name(item_db, str(y["id"])), int(y["qty"])])
 		var warn_txt: String = ""
 		if eq.rarity >= ItemData.Rarity.RARE or eq.enchant_level > 0:
-			warn_txt = "Увага: це цінне або заточене спорядження — його не можна буде повернути!"
+			warn_txt = LocalizationManager.t("BS_SALVAGE_WARN")
 		_confirm_dialog.open_confirm(
-			"РОЗІБРАТИ ПРЕДМЕТ?",
-			"Ви впевнені, що хочете назавжди розібрати «%s»?\nОтримаєш: %s" % [eq.get_display_name(), ", ".join(yield_texts)],
-			"Розібрати",
+			LocalizationManager.t("BS_SALVAGE_TITLE"),
+			LocalizationManager.tf("BS_SALVAGE_BODY", [eq.get_display_name(), ", ".join(yield_texts)]),
+			LocalizationManager.t("BS_BTN_SALVAGE"),
 			_execute_salvage.bind(slot_index),
-			"Скасувати",
+			LocalizationManager.t("UI_CANCEL"),
 			true,
 			warn_txt
 		)
@@ -388,10 +418,10 @@ func _execute_salvage(slot_index: int) -> void:
 			if created is ItemData:
 				var res_obj: ItemData = created as ItemData
 				_player.add_item(res_obj)
-				received_parts.append("%s x%d" % [res_obj.name, y_qty])
+				received_parts.append("%s x%d" % [res_obj.get_localized_name(), y_qty])
 
 	_player.inventory_updated.emit()
-	_set_status("Утилізовано %s → %s" % [eq_name, ", ".join(received_parts)], UIPalette.GOLD_BRIGHT)
+	_set_status(LocalizationManager.tf("BS_SALVAGED_FMT", [eq_name, ", ".join(received_parts)]), UIPalette.GOLD_BRIGHT)
 	refresh_all_tabs()
 
 # ==============================================================================
@@ -408,9 +438,13 @@ func _populate_enchant_tab() -> void:
 	_enchant_list.add_child(summary_panel)
 
 	var summary_lbl: Label = Label.new()
-	summary_lbl.text = "Твої сувої:  Сувій Заточки Зброї: %d шт.   |   Сувій Заточки Броні: %d шт.   (до +%d безпечно 100%%!)" % [
-		scroll_wpn_qty, scroll_arm_qty, EquipmentData.SAFE_ENCHANT_LEVEL
-	]
+	summary_lbl.text = LocalizationManager.tf("BS_SCROLLS_SUMMARY", [
+		_get_item_name(item_db, "con_0002"),
+		scroll_wpn_qty,
+		_get_item_name(item_db, "con_0003"),
+		scroll_arm_qty,
+		EquipmentData.SAFE_ENCHANT_LEVEL
+	])
 	summary_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	summary_lbl.add_theme_font_size_override("font_size", 14)
 	summary_lbl.add_theme_color_override("font_color", UIPalette.GOLD_BRIGHT)
@@ -433,7 +467,7 @@ func _populate_enchant_tab() -> void:
 
 	if not found_any:
 		var empty_lbl: Label = Label.new()
-		empty_lbl.text = "У тебе немає зброї, броні чи біжутерії для заточки."
+		empty_lbl.text = LocalizationManager.t("BS_ENCHANT_EMPTY")
 		empty_lbl.add_theme_color_override("font_color", UIPalette.TEXT_MUTED)
 		_enchant_list.add_child(empty_lbl)
 
@@ -452,7 +486,7 @@ func _add_enchant_row(item_db: Node, eq: EquipmentData, is_equipped: bool, ref_i
 	info_box.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	row.add_child(info_box)
 
-	var tag: String = "[На тобі] " if is_equipped else "[У сумці] "
+	var tag: String = LocalizationManager.t("BS_TAG_EQUIPPED") if is_equipped else LocalizationManager.t("BS_TAG_BAG")
 	var title_lbl: Label = Label.new()
 	title_lbl.text = tag + eq.get_display_name()
 	title_lbl.add_theme_font_size_override("font_size", 16)
@@ -468,12 +502,12 @@ func _add_enchant_row(item_db: Node, eq: EquipmentData, is_equipped: bool, ref_i
 
 	var details_lbl: Label = Label.new()
 	if is_max:
-		details_lbl.text = "Досягнуто максимальний рівень заточки (+%d)!" % EquipmentData.MAX_ENCHANT_LEVEL
+		details_lbl.text = LocalizationManager.tf("BS_ENCHANT_MAX", [EquipmentData.MAX_ENCHANT_LEVEL])
 		details_lbl.add_theme_color_override("font_color", UIPalette.GOLD_BRIGHT)
 	else:
-		var risk_note: String = "Безпечно" if chance_pct >= 100 else "Ризик кристалізації!"
+		var risk_note: String = LocalizationManager.t("BS_RISK_SAFE") if chance_pct >= 100 else LocalizationManager.t("BS_RISK_CRYSTAL")
 		var stat_preview: String = _get_enchant_stat_preview(eq)
-		details_lbl.text = "%s • Шанс: %d%% (%s) • %s + %d зол." % [stat_preview, chance_pct, risk_note, scroll_name, gold_cost]
+		details_lbl.text = LocalizationManager.tf("BS_ENCHANT_ROW_FMT", [stat_preview, chance_pct, risk_note, scroll_name, gold_cost])
 		details_lbl.add_theme_color_override("font_color", UIPalette.STAT_POSITIVE if chance_pct >= 100 else UIPalette.RARITY_LEGENDARY_TEXT)
 	details_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	details_lbl.add_theme_font_size_override("font_size", 13)
@@ -483,7 +517,7 @@ func _add_enchant_row(item_db: Node, eq: EquipmentData, is_equipped: bool, ref_i
 	var has_gold: bool = _player.gold >= gold_cost
 
 	var btn_ench: Button = Button.new()
-	btn_ench.text = "МАКС" if is_max else ("Заточити → +%d" % (eq.enchant_level + 1))
+	btn_ench.text = LocalizationManager.t("BS_BTN_MAX") if is_max else LocalizationManager.tf("BS_BTN_ENCHANT", [eq.enchant_level + 1])
 	btn_ench.custom_minimum_size = Vector2(174.0, 44.0)
 	btn_ench.focus_mode = Control.FOCUS_NONE
 	btn_ench.disabled = is_max or not has_scroll or not has_gold
@@ -495,12 +529,12 @@ func _get_enchant_stat_preview(eq: EquipmentData) -> String:
 	if eq.damage > 0.0:
 		var cur_d: int = int(roundf(eq.get_effective_damage()))
 		var next_d: int = int(roundf(eq.damage + float(next_lvl) * (eq.damage * 0.12 + 2.0)))
-		return "Шкода: %d → %d" % [cur_d, next_d]
+		return LocalizationManager.tf("BS_PREVIEW_DMG", [cur_d, next_d])
 	if eq.defense > 0.0:
 		var cur_a: int = int(roundf(eq.get_effective_defense()))
 		var next_a: int = int(roundf(eq.defense + float(next_lvl) * (eq.defense * 0.12 + 1.5)))
-		return "Броня: %d → %d" % [cur_a, next_a]
-	return "Бонуси атрибутів зростуть (+8%)"
+		return LocalizationManager.tf("BS_PREVIEW_ARMOR", [cur_a, next_a])
+	return LocalizationManager.t("BS_PREVIEW_BONUS")
 
 func _on_enchant_pressed(is_equipped: bool, ref_index: int) -> void:
 	if _player == null or not is_instance_valid(_player):
@@ -519,22 +553,20 @@ func _on_enchant_pressed(is_equipped: bool, ref_index: int) -> void:
 	var scroll_id: String = eq.get_required_scroll_id()
 	var gold_cost: int = eq.get_enchant_gold_cost()
 	if _player.count_item_by_id(scroll_id) < 1 or _player.gold < gold_cost:
-		_set_status("Недостатньо сувоїв заточки або золота!", UIPalette.STAT_NEGATIVE)
+		_set_status(LocalizationManager.t("BS_NO_SCROLL_GOLD"), UIPalette.STAT_NEGATIVE)
 		return
 
 	var chance: float = eq.get_next_enchant_chance()
 	if chance < 1.0 and _confirm_dialog != null:
 		var chance_pct: int = int(roundf(chance * 100.0))
 		_confirm_dialog.open_confirm(
-			"РИЗИКОВАНА ЗАТОЧКА (+%d)!" % (eq.enchant_level + 1),
-			"Заточити «%s» до +%d?\nШанс успіху: %d%% • Вартість: %d зол. + сувій." % [
-				eq.get_display_name(), eq.enchant_level + 1, chance_pct, gold_cost
-			],
-			"Ризикнути",
+			LocalizationManager.tf("BS_RISKY_TITLE", [eq.enchant_level + 1]),
+			LocalizationManager.tf("BS_RISKY_BODY", [eq.get_display_name(), eq.enchant_level + 1, chance_pct, gold_cost]),
+			LocalizationManager.t("BS_RISKY_BTN"),
 			_execute_enchant.bind(is_equipped, ref_index),
-			"Скасувати",
+			LocalizationManager.t("UI_CANCEL"),
 			true,
-			"У разі невдачі предмет буде назавжди знищено й розбито на Магічні Кристали!"
+			LocalizationManager.t("BS_RISKY_WARN")
 		)
 		return
 	_execute_enchant(is_equipped, ref_index)
@@ -556,7 +588,7 @@ func _execute_enchant(is_equipped: bool, ref_index: int) -> void:
 	var scroll_id: String = eq.get_required_scroll_id()
 	var gold_cost: int = eq.get_enchant_gold_cost()
 	if _player.count_item_by_id(scroll_id) < 1 or _player.gold < gold_cost:
-		_set_status("Недостатньо сувоїв заточки або золота!", UIPalette.STAT_NEGATIVE)
+		_set_status(LocalizationManager.t("BS_NO_SCROLL_GOLD"), UIPalette.STAT_NEGATIVE)
 		return
 
 	var chance: float = eq.get_next_enchant_chance()
@@ -578,7 +610,7 @@ func _execute_enchant(is_equipped: bool, ref_index: int) -> void:
 		if save_mgr != null:
 			save_mgr.request_autosave(true)
 
-		_set_status("УСПІХ! Предмет загартовано до %s!" % eq.get_display_name(), UIPalette.STAT_POSITIVE)
+		_set_status(LocalizationManager.tf("BS_ENCHANT_OK", [eq.get_display_name()]), UIPalette.STAT_POSITIVE)
 	else:
 		var broken_name: String = eq.get_display_name()
 		var crystals_qty: int = maxi(1, eq.enchant_level)
@@ -600,7 +632,8 @@ func _execute_enchant(is_equipped: bool, ref_index: int) -> void:
 		if save_mgr != null:
 			save_mgr.request_autosave(true)
 
-		_set_status("ЗЛАМ! %s не витримав заточки й розсипався на Магічний Кристал x%d." % [broken_name, crystals_qty], UIPalette.STAT_NEGATIVE)
+		var crystal_name: String = _get_item_name(item_db, "res_0006")
+		_set_status(LocalizationManager.tf("BS_ENCHANT_FAIL", [broken_name, crystal_name, crystals_qty]), UIPalette.STAT_NEGATIVE)
 
 	refresh_all_tabs()
 
@@ -652,11 +685,12 @@ func _create_item_icon_frame(item: ItemData) -> PanelContainer:
 	return frame
 
 func _get_item_name(item_db: Node, item_id: String) -> String:
+	var fallback: String = item_id
 	if item_db != null and item_db.has_method("get_item_info"):
 		var info: Dictionary = item_db.call("get_item_info", item_id) as Dictionary
 		if info.has("name"):
-			return str(info["name"])
-	return item_id
+			fallback = str(info["name"])
+	return LocalizationManager.item_name(item_id, fallback)
 
 func _set_status(msg: String, color: Color) -> void:
 	if _status_label != null:

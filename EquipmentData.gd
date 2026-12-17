@@ -82,9 +82,10 @@ static func is_rune_slot(slot_id: int) -> bool:
 const MAX_ENCHANT_LEVEL: int = 15
 const SAFE_ENCHANT_LEVEL: int = 3
 
-## Назва предмета з рівнем заточки (напр. "Козацька Шабля +5")
+## Локалізована назва предмета з рівнем заточки (напр. "Козацька Шабля +5")
 func get_display_name() -> String:
-	return ("%s +%d" % [name, enchant_level]) if enchant_level > 0 else name
+	var loc_name: String = get_localized_name()
+	return ("%s +%d" % [loc_name, enchant_level]) if enchant_level > 0 else loc_name
 
 ## Ефективна фізична шкода з урахуванням рівня заточки
 func get_effective_damage() -> float:

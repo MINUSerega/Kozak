@@ -11,6 +11,7 @@ var _warn_label: Label = null
 var _btn_primary: Button = null
 var _btn_secondary: Button = null
 var _btn_cancel: Button = null
+var _btn_corner_close: Button = null
 
 var _on_primary: Callable = Callable()
 var _on_secondary: Callable = Callable()
@@ -99,7 +100,7 @@ func _build_ui() -> void:
 	_btn_primary.pressed.connect(_handle_primary)
 	btn_row.add_child(_btn_primary)
 
-	UIPalette.attach_corner_close_button(panel, _handle_cancel, 24.0, 10.0, 10.0, "Скасувати [Esc]")
+	_btn_corner_close = UIPalette.attach_corner_close_button(panel, _handle_cancel, 24.0, 10.0, 10.0, LocalizationManager.t("UI_CANCEL_ESC"))
 
 ## Відкриває діалог підтвердження (2 кнопки або 3 кнопки, якщо задано secondary_text)
 func open_confirm(
@@ -125,7 +126,9 @@ func open_confirm(
 	_warn_label.visible = not warning_text.is_empty()
 	_warn_label.text = warning_text
 
-	_btn_cancel.text = cancel_text
+	if _btn_corner_close != null:
+		_btn_corner_close.tooltip_text = LocalizationManager.t("UI_CANCEL_ESC")
+	_btn_cancel.text = cancel_text if not cancel_text.is_empty() else LocalizationManager.t("UI_CANCEL")
 	_btn_primary.text = primary_text
 	_apply_danger_tint(_btn_primary, is_danger)
 

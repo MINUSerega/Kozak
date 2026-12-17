@@ -524,6 +524,7 @@ func _cmd_spawn(args: PackedStringArray) -> void:
 	if enemy_inst is Node2D:
 		var enemy_node: Node2D = enemy_inst as Node2D
 		enemy_node.set("monster_id", mob_id)
+		enemy_node.scale = Enemy.DEFAULT_ENEMY_SCALE
 		enemy_node.global_position = Vector2(player.global_position.x + offset_x, 0.0)
 		get_tree().current_scene.add_child(enemy_node)
 		_append_log("[color=#7CFC00]Заспавнено моба '" + mob_id + "' на X=" + str(int(enemy_node.global_position.x)) + "[/color]")

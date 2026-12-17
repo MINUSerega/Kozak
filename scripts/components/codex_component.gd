@@ -33,7 +33,7 @@ func get_completed_count() -> int:
 			count += 1
 	return count
 
-## Повертає список текстів усіх активних перманентних бонусів Кодексу
+## Повертає список локалізованих текстів усіх активних перманентних бонусів Кодексу
 func get_active_bonus_labels() -> Array[String]:
 	var labels: Array[String] = []
 	var db: CodexDB = CodexDB.get_instance()
@@ -42,7 +42,7 @@ func get_active_bonus_labels() -> Array[String]:
 	for entry: Dictionary in db.get_all_entries():
 		var cid: String = str(entry.get("id", ""))
 		if is_collection_completed(cid):
-			labels.append(str(entry.get("bonus_label", "")))
+			labels.append(LocalizationManager.codex_bonus(cid, str(entry.get("bonus_label", ""))))
 	return labels
 
 ## Реєстрація предмета (або дублікатів) із сумки гравця в обраний запис Кодексу

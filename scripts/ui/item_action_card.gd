@@ -16,6 +16,7 @@ var _current_item: ItemData = null
 
 # Ліва картка порівняння ("Споряджено")
 var _equipped_panel: PanelContainer = null
+var _eq_badge_label: Label = null
 var _eq_header_panel: PanelContainer = null
 var _eq_header_style: StyleBoxTexture = null
 var _eq_icon_frame: PanelContainer = null
@@ -48,6 +49,7 @@ var _touch_actions_sep: HSeparator = null
 var _touch_actions_box: VBoxContainer = null
 var _btn_primary: Button = null
 var _btn_drop: Button = null
+var _btn_corner_close: Button = null
 
 func _ready() -> void:
 	name = "ItemActionCard"
@@ -80,12 +82,12 @@ func _build_equipped_comparison_panel() -> void:
 	badge_panel.add_theme_stylebox_override("panel", badge_style)
 	vbox.add_child(badge_panel)
 
-	var badge_lbl: Label = Label.new()
-	badge_lbl.text = "✦ СПОРЯДЖЕНО"
-	badge_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	badge_lbl.add_theme_font_size_override("font_size", 14)
-	badge_lbl.add_theme_color_override("font_color", UIPalette.TEXT_PRIMARY)
-	badge_panel.add_child(badge_lbl)
+	_eq_badge_label = Label.new()
+	_eq_badge_label.text = LocalizationManager.t("CARD_EQUIPPED_BADGE")
+	_eq_badge_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_eq_badge_label.add_theme_font_size_override("font_size", 14)
+	_eq_badge_label.add_theme_color_override("font_color", UIPalette.TEXT_PRIMARY)
+	badge_panel.add_child(_eq_badge_label)
 
 	# Рвана акварельно-тушева шапка рідкісності
 	_eq_header_panel = PanelContainer.new()
@@ -289,14 +291,14 @@ func _build_main_item_panel() -> void:
 	_touch_actions_box.add_child(_btn_primary)
 
 	_btn_drop = Button.new()
-	_btn_drop.text = "Викинути на землю"
+	_btn_drop.text = LocalizationManager.t("CARD_BTN_DROP")
 	_btn_drop.custom_minimum_size = Vector2(0.0, 38.0)
 	_btn_drop.focus_mode = Control.FOCUS_NONE
 	_btn_drop.pressed.connect(_on_drop_pressed)
 	_touch_actions_box.add_child(_btn_drop)
 
 	# Хрестик закриття впритул у верхньому правому куті картки
-	UIPalette.attach_corner_close_button(_main_panel, _on_close_pressed, 24.0, 10.0, 10.0, "Закрити")
+	_btn_corner_close = UIPalette.attach_corner_close_button(_main_panel, _on_close_pressed, 24.0, 10.0, 10.0, LocalizationManager.t("UI_CLOSE"))
 
 func _create_enchant_badge_label() -> Label:
 	var lbl: Label = Label.new()
@@ -337,7 +339,7 @@ func show_item(slot_index: int, item: ItemData, compared_equipped: EquipmentData
 		else:
 			_main_enchant_label.hide()
 
-	var base_title: String = eq_item.get_display_name() if eq_item != null else item.name
+	var base_title: String = eq_item.get_display_name() if eq_item != null else item.get_localized_name()
 	_title_label.text = base_title if item.quantity <= 1 else (base_title + " x" + str(item.quantity))
 	_title_label.add_theme_color_override("font_color", ItemData.get_rarity_text_color(item.rarity))
 
@@ -345,11 +347,19 @@ func show_item(slot_index: int, item: ItemData, compared_equipped: EquipmentData
 	_rarity_label.text = ItemData.get_rarity_label_uk(item.rarity)
 	_rarity_label.add_theme_color_override("font_color", ItemData.get_rarity_text_color(item.rarity))
 
+	if _eq_badge_label != null:
+		_eq_badge_label.text = LocalizationManager.t("CARD_EQUIPPED_BADGE")
+	if _btn_drop != null:
+		_btn_drop.text = LocalizationManager.t("CARD_BTN_DROP")
+	if _btn_corner_close != null:
+		_btn_corner_close.tooltip_text = LocalizationManager.t("UI_CLOSE")
+
 	if item.quantity > 1:
-		_price_label.text = "Ціна продажу: %d зол. (разом: %d зол.)" % [item.price, item.price * item.quantity]
+		_price_label.text = LocalizationManager.tf("CARD_SELL_PRICE_STACK", [item.price, item.price * item.quantity])
 	else:
-		_price_label.text = "Ціна продажу: %d зол." % item.price
-	_desc_label.text = item.description if not item.description.is_empty() else "Опис відсутній."
+		_price_label.text = LocalizationManager.tf("CARD_SELL_PRICE_ONE", [item.price])
+	var loc_desc: String = item.get_localized_description()
+	_desc_label.text = loc_desc if not loc_desc.is_empty() else LocalizationManager.t("CARD_NO_DESC")
 
 	var is_touch_ui: bool = OS.has_feature("mobile") or OS.has_feature("android") or OS.has_feature("ios")
 	var settings: GameSettings = GameSettings.get_instance()
@@ -361,19 +371,20 @@ func show_item(slot_index: int, item: ItemData, compared_equipped: EquipmentData
 	if _touch_actions_box != null:
 		_touch_actions_box.visible = is_touch_ui
 	if _hint_label != null:
-		_hint_label.visible = not is_touch_ui
+		var hints_enabled: bool = settings == null or settings.show_tutorial_hints
+		_hint_label.visible = (not is_touch_ui) and hints_enabled
 		if eq_item != null:
-			_hint_label.text = "ПКМ — одягнути  •  Перетягни на гравця або за вікно"
+			_hint_label.text = LocalizationManager.t("CARD_HINT_EQUIP")
 		elif item.type == ItemData.ItemType.CONSUMABLE:
-			_hint_label.text = "ПКМ — використати  •  На кошик — видалити"
+			_hint_label.text = LocalizationManager.t("CARD_HINT_USE")
 		else:
-			_hint_label.text = "На кошик — видалити  •  За межі вікна — викинути"
+			_hint_label.text = LocalizationManager.t("CARD_HINT_MISC")
 
 	if eq_item != null:
-		_btn_primary.text = "Замінити спорядження" if has_compare else "Одягнути"
+		_btn_primary.text = LocalizationManager.t("CARD_BTN_REPLACE") if has_compare else LocalizationManager.t("CARD_BTN_EQUIP")
 		_btn_primary.show()
 	elif item.type == ItemData.ItemType.CONSUMABLE:
-		_btn_primary.text = "Використати"
+		_btn_primary.text = LocalizationManager.t("CARD_BTN_USE")
 		_btn_primary.show()
 	else:
 		_btn_primary.hide()
@@ -397,8 +408,9 @@ func show_item(slot_index: int, item: ItemData, compared_equipped: EquipmentData
 		_eq_slot_label.text = _get_slot_label(compared_equipped.slot_type)
 		_eq_rarity_label.text = ItemData.get_rarity_label_uk(compared_equipped.rarity)
 		_eq_rarity_label.add_theme_color_override("font_color", ItemData.get_rarity_text_color(compared_equipped.rarity))
-		_eq_price_label.text = "Ціна продажу: %d зол." % compared_equipped.price
-		_eq_desc_label.text = compared_equipped.description if not compared_equipped.description.is_empty() else "Опис відсутній."
+		_eq_price_label.text = LocalizationManager.tf("CARD_SELL_PRICE_ONE", [compared_equipped.price])
+		var eq_loc_desc: String = compared_equipped.get_localized_description()
+		_eq_desc_label.text = eq_loc_desc if not eq_loc_desc.is_empty() else LocalizationManager.t("CARD_NO_DESC")
 		_equipped_panel.visible = true
 	else:
 		_equipped_panel.visible = false
@@ -424,7 +436,7 @@ func _populate_single_item_stats(container: VBoxContainer, item: ItemData) -> vo
 			if not is_zero_approx(val):
 				_add_stat_row(container, str(m["label"]), "+%d" % int(roundf(val)), UIPalette.STAT_POSITIVE)
 	elif item.type == ItemData.ItemType.CONSUMABLE:
-		_add_stat_row(container, "Ефект", "Відновлює здоров'я", UIPalette.STAT_POSITIVE)
+		_add_stat_row(container, LocalizationManager.t("CARD_EFFECT_LABEL"), LocalizationManager.t("CARD_EFFECT_HEAL"), UIPalette.STAT_POSITIVE)
 
 	container.visible = container.get_child_count() > 0
 
@@ -449,14 +461,14 @@ func _populate_comparison_stats(container: VBoxContainer, target_eq: EquipmentDa
 
 func _extract_equipment_metrics(eq: EquipmentData) -> Array[Dictionary]:
 	return [
-		{"label": "Фізична шкода",    "val": eq.get_effective_damage()},
-		{"label": "Фізичний захист",  "val": eq.get_effective_defense()},
-		{"label": "Сила",             "val": eq.get_effective_bonus_stat(eq.bonus_strength)},
-		{"label": "Спритність",       "val": eq.get_effective_bonus_stat(eq.bonus_dexterity)},
-		{"label": "Інтелект",         "val": eq.get_effective_bonus_stat(eq.bonus_intelligence)},
-		{"label": "Витривалість",     "val": eq.get_effective_bonus_stat(eq.bonus_constitution)},
-		{"label": "Швидкість руху",   "val": eq.get_effective_bonus_stat(eq.bonus_speed)},
-		{"label": "Слоти інвентарю",  "val": float(eq.bonus_inventory_slots)}
+		{"label": LocalizationManager.t("STAT_PHYS_DMG_LONG"),  "val": eq.get_effective_damage()},
+		{"label": LocalizationManager.t("STAT_PHYS_DEF_LONG"),  "val": eq.get_effective_defense()},
+		{"label": LocalizationManager.t("STAT_STR_LONG"),       "val": eq.get_effective_bonus_stat(eq.bonus_strength)},
+		{"label": LocalizationManager.t("STAT_DEX_LONG"),       "val": eq.get_effective_bonus_stat(eq.bonus_dexterity)},
+		{"label": LocalizationManager.t("STAT_INT_LONG"),       "val": eq.get_effective_bonus_stat(eq.bonus_intelligence)},
+		{"label": LocalizationManager.t("STAT_CON_LONG"),       "val": eq.get_effective_bonus_stat(eq.bonus_constitution)},
+		{"label": LocalizationManager.t("STAT_MOVE_SPD_LONG"),  "val": eq.get_effective_bonus_stat(eq.bonus_speed)},
+		{"label": LocalizationManager.t("STAT_INV_SLOTS_LONG"), "val": float(eq.bonus_inventory_slots)}
 	]
 
 func _add_stat_row(container: VBoxContainer, label_text: String, value_text: String, value_color: Color) -> void:
@@ -574,45 +586,45 @@ static func get_rarity_color(rarity: ItemData.Rarity) -> Color:
 func _get_slot_label(slot_type: EquipmentData.EquipmentSlot) -> String:
 	match slot_type:
 		EquipmentData.EquipmentSlot.WEAPON:
-			return "Топірець / Зброя"
+			return LocalizationManager.t("SLOT_LONG_WEAPON")
 		EquipmentData.EquipmentSlot.OFFHAND:
-			return "Магічна палиця"
+			return LocalizationManager.t("SLOT_LONG_OFFHAND")
 		EquipmentData.EquipmentSlot.HEAD:
-			return "Шолом / Капелюх"
+			return LocalizationManager.t("SLOT_LONG_HEAD")
 		EquipmentData.EquipmentSlot.CHEST:
-			return "Жупан / Сорочка"
+			return LocalizationManager.t("SLOT_LONG_CHEST")
 		EquipmentData.EquipmentSlot.OUTERWEAR:
-			return "Верхній одяг"
+			return LocalizationManager.t("SLOT_OUTERWEAR")
 		EquipmentData.EquipmentSlot.LEGS:
-			return "Штани"
+			return LocalizationManager.t("SLOT_LEGS")
 		EquipmentData.EquipmentSlot.FEET:
-			return "Чоботи"
+			return LocalizationManager.t("SLOT_FEET")
 		EquipmentData.EquipmentSlot.BELT:
-			return "Пояс"
+			return LocalizationManager.t("SLOT_BELT")
 		EquipmentData.EquipmentSlot.AMULET:
-			return "Намисто"
+			return LocalizationManager.t("SLOT_AMULET")
 		EquipmentData.EquipmentSlot.ACCESSORY, EquipmentData.EquipmentSlot.RING_2:
-			return "Перстень"
+			return LocalizationManager.t("SLOT_LONG_RING")
 		EquipmentData.EquipmentSlot.KNIFE:
-			return "Ніж"
+			return LocalizationManager.t("SLOT_KNIFE")
 		EquipmentData.EquipmentSlot.POUCH:
-			return "Мішечок"
+			return LocalizationManager.t("SLOT_POUCH")
 		EquipmentData.EquipmentSlot.RUNE_1, EquipmentData.EquipmentSlot.RUNE_2, EquipmentData.EquipmentSlot.RUNE_3, EquipmentData.EquipmentSlot.RUNE_4:
-			return "Руна / Реліквія"
+			return LocalizationManager.t("SLOT_LONG_RUNE")
 		_:
-			return "Спорядження"
+			return LocalizationManager.t("SLOT_LONG_DEFAULT")
 
 func _get_type_label(item_type: ItemData.ItemType) -> String:
 	match item_type:
 		ItemData.ItemType.WEAPON:
-			return "Зброя"
+			return LocalizationManager.t("TYPE_WEAPON")
 		ItemData.ItemType.ARMOR:
-			return "Броня"
+			return LocalizationManager.t("TYPE_ARMOR")
 		ItemData.ItemType.CONSUMABLE:
-			return "Витратне"
+			return LocalizationManager.t("TYPE_CONSUMABLE")
 		ItemData.ItemType.RESOURCE:
-			return "Ресурс"
+			return LocalizationManager.t("TYPE_RESOURCE")
 		ItemData.ItemType.QUEST:
-			return "Квестове"
+			return LocalizationManager.t("TYPE_QUEST")
 		_:
-			return "Різне"
+			return LocalizationManager.t("TYPE_MISC")
