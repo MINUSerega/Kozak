@@ -23,6 +23,8 @@ var _level_spin: SpinBox = null
 var _log_output: RichTextLabel = null
 var _command_input: LineEdit = null
 var _btn_autosave_toggle: Button = null
+var _btn_god_toggle: Button = null
+var _btn_invis_toggle: Button = null
 var _confirm_dialog: ConfirmDialog = null
 var _btn_norm_style: StyleBoxTexture = null
 var _btn_hov_style: StyleBoxTexture = null
@@ -71,7 +73,7 @@ func _input(event: InputEvent) -> void:
 				_navigate_history(1)
 				get_viewport().set_input_as_handled()
 			elif key_event.physical_keycode == KEY_ESCAPE:
-				_set_panel_visible(false)
+				_command_input.release_focus()
 				get_viewport().set_input_as_handled()
 
 ## Увімкнення або приховування Адмін-панелі
@@ -82,14 +84,18 @@ func _set_panel_visible(visible_state: bool) -> void:
 	if not _is_open and _confirm_dialog != null:
 		_confirm_dialog.close_dialog()
 
+	if _command_input != null:
+		_command_input.release_focus()
+	if _level_spin != null:
+		var spin_edit: LineEdit = _level_spin.get_line_edit()
+		if spin_edit != null:
+			spin_edit.release_focus()
+
 	if _is_open:
 		_refresh_player_status()
 		_sync_level_spin_from_player()
 		_sync_autosave_button()
-		if _command_input != null:
-			_command_input.grab_focus()
-	elif _command_input != null:
-		_command_input.release_focus()
+		_sync_dev_mode_buttons()
 
 ## Побудова акуратної девелоперської Адмін-панелі з фіксованою версткою (жодні кнопки не стрибають!)
 func _build_ui() -> void:
@@ -98,8 +104,8 @@ func _build_ui() -> void:
 	_root_panel = PanelContainer.new()
 	_root_panel.name = "AdminPanelContainer"
 	_root_panel.position = Vector2(18.0, 120.0)
-	_root_panel.custom_minimum_size = Vector2(660.0, 540.0)
-	_root_panel.size = Vector2(660.0, 540.0)
+	_root_panel.custom_minimum_size = Vector2(660.0, 578.0)
+	_root_panel.size = Vector2(660.0, 578.0)
 	_root_panel.mouse_filter = Control.MOUSE_FILTER_STOP
 
 	var root_style: StyleBoxTexture = _make_tex_style(TEX_PANEL_INK, 36.0, 64.0, 36.0, 36.0, 22.0, 20.0)
@@ -195,6 +201,23 @@ func _build_ui() -> void:
 	var lvl_spacer: Control = Control.new()
 	lvl_spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	lvl_row.add_child(lvl_spacer)
+
+	# 3Б. Режими тестування героя: Безсмертя (God) та Невидимість (Invis)
+	var dev_modes_row: HBoxContainer = HBoxContainer.new()
+	dev_modes_row.add_theme_constant_override("separation", 8)
+	vbox.add_child(dev_modes_row)
+
+	_btn_god_toggle = _create_styled_button("Безсмертя (God): ВИМК", false)
+	_btn_god_toggle.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_btn_god_toggle.custom_minimum_size = Vector2(0.0, 32.0)
+	_btn_god_toggle.pressed.connect(func() -> void: execute_command("god"))
+	dev_modes_row.add_child(_btn_god_toggle)
+
+	_btn_invis_toggle = _create_styled_button("Невидимість (Invis): ВИМК", false)
+	_btn_invis_toggle.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_btn_invis_toggle.custom_minimum_size = Vector2(0.0, 32.0)
+	_btn_invis_toggle.pressed.connect(func() -> void: execute_command("invis"))
+	dev_modes_row.add_child(_btn_invis_toggle)
 
 	# 4. Охайна сітка швидких дій (4 колонки, фіксована висота 32 px, без конфлікту зі стилем гри)
 	var quick_grid: GridContainer = GridContainer.new()
@@ -350,6 +373,8 @@ func _on_apply_level_pressed() -> void:
 		target_lvl = spin_edit.text.strip_edges().to_int()
 	target_lvl = clampi(target_lvl, 1, 100)
 	_level_spin.value = float(target_lvl)
+	if spin_edit != null:
+		spin_edit.release_focus()
 	execute_command("level %d" % target_lvl)
 
 func _step_player_level(delta_lvl: int) -> void:
@@ -365,6 +390,7 @@ func _on_command_submitted(raw_text: String) -> void:
 	var trimmed: String = raw_text.strip_edges()
 	if _command_input != null:
 		_command_input.clear()
+		_command_input.release_focus()
 	if trimmed.is_empty():
 		return
 
@@ -411,6 +437,10 @@ func execute_command(raw_command: String) -> void:
 			_cmd_tp(args)
 		"heal":
 			_cmd_heal()
+		"god":
+			_cmd_god(args)
+		"invis":
+			_cmd_invis(args)
 		"items":
 			_cmd_list_items()
 		"mobs":
@@ -455,6 +485,8 @@ func _cmd_help() -> void:
 	_append_log("  [b]premium <amount>[/b] — додати преміум-монети (тимчасова валюта)")
 	_append_log("  [b]tp <x>[/b] — телепортувати гравця на координату X (Y = 0)")
 	_append_log("  [b]heal[/b] — відновити ХП / відродити гравця")
+	_append_log("  [b]god [on|off][/b] — увімкнути/вимкнути безсмертя героя")
+	_append_log("  [b]invis [on|off][/b] — увімкнути/вимкнути невидимість (вороги ігнорують)")
 	_append_log("  [b]items[/b] / [b]mobs[/b] / [b]npcs[/b] — показати всі ID у базах")
 	_append_log("  [b]spawn_npc <npc_id> [offset_x][/b] — заспавнити NPC біля гравця")
 	_append_log("  [b]spawn_res <tree|ore|herb> [offset_x][/b] — заспавнити точку збору ресурсів")
@@ -767,6 +799,43 @@ func _cmd_autosave(args: PackedStringArray) -> void:
 		save_mgr.autosave_enabled = not save_mgr.autosave_enabled
 	_sync_autosave_button()
 	_append_log("[color=#7CFC00]Автозбереження: " + ("УВІМКНЕНО" if save_mgr.autosave_enabled else "НА ПАУЗІ") + "[/color]")
+
+func _cmd_god(args: PackedStringArray) -> void:
+	var player: Player = _find_player()
+	if player == null:
+		_append_log("[color=#ff6b6b]Гравець не знайдений.[/color]")
+		return
+	var target: bool = not player.is_god_mode
+	if args.size() >= 2:
+		target = args[1].to_lower() in ["on", "1", "true"]
+	player.set_god_mode(target)
+	_sync_dev_mode_buttons()
+	_append_log("[color=#7CFC00]Безсмертя (God Mode): " + ("УВІМКНЕНО" if target else "ВИМКНЕНО") + "[/color]")
+
+func _cmd_invis(args: PackedStringArray) -> void:
+	var player: Player = _find_player()
+	if player == null:
+		_append_log("[color=#ff6b6b]Гравець не знайдений.[/color]")
+		return
+	var target: bool = not player.is_invisible
+	if args.size() >= 2:
+		target = args[1].to_lower() in ["on", "1", "true"]
+	player.set_invisible(target)
+	_sync_dev_mode_buttons()
+	_append_log("[color=#7CFC00]Невидимість (Invis): " + ("УВІМКНЕНО (вороги не бачать)" if target else "ВИМКНЕНО") + "[/color]")
+
+func _sync_dev_mode_buttons() -> void:
+	var player: Player = _find_player()
+	var god_on: bool = player != null and player.is_god_mode
+	var invis_on: bool = player != null and player.is_invisible
+	if _btn_god_toggle != null:
+		_btn_god_toggle.text = "Безсмертя (God): УВІМК" if god_on else "Безсмертя (God): ВИМК"
+		_btn_god_toggle.add_theme_stylebox_override("normal", _btn_press_style if god_on else _btn_norm_style)
+		_btn_god_toggle.add_theme_color_override("font_color", UIPalette.STAT_POSITIVE if god_on else UIPalette.TEXT_PRIMARY)
+	if _btn_invis_toggle != null:
+		_btn_invis_toggle.text = "Невидимість (Invis): УВІМК" if invis_on else "Невидимість (Invis): ВИМК"
+		_btn_invis_toggle.add_theme_stylebox_override("normal", _btn_press_style if invis_on else _btn_norm_style)
+		_btn_invis_toggle.add_theme_color_override("font_color", UIPalette.STAT_POSITIVE if invis_on else UIPalette.TEXT_PRIMARY)
 
 func _on_wipe_button_pressed() -> void:
 	if _confirm_dialog != null:

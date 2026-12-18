@@ -93,8 +93,8 @@ func _physics_process(delta: float) -> void:
 		if p_node is CharacterBody2D:
 			player = p_node as CharacterBody2D
 
-	# Якщо гравець мертвий — ворог повертається на базу
-	if _is_player_dead():
+	# Якщо гравець мертвий або в режимі Невидимості (Invis) — ворог втрачає ціль і повертається
+	if _is_player_untargetable():
 		if current_state == State.CHASE or current_state == State.ATTACK:
 			current_state = State.RETURN
 
@@ -115,7 +115,7 @@ func _physics_process(delta: float) -> void:
 				_pick_new_wander_target()
 		
 		State.CHASE:
-			if not _is_player_dead():
+			if not _is_player_untargetable():
 				_move_to_x(player.global_position.x)
 				var dist: float = global_position.distance_to(player.global_position)
 				# Якщо гравець втік за межі ліміту переслідування
@@ -129,7 +129,7 @@ func _physics_process(delta: float) -> void:
 		
 		State.ATTACK:
 			velocity.x = 0.0
-			if not _is_player_dead():
+			if not _is_player_untargetable():
 				if current_attack_cooldown <= 0.0:
 					_perform_attack()
 				# Якщо гравець відійшов, знову переслідуємо
@@ -184,6 +184,14 @@ func _is_player_dead() -> bool:
 		return dead_flag as bool
 	return false
 
+func _is_player_untargetable() -> bool:
+	if _is_player_dead():
+		return true
+	var invis_flag: Variant = player.get("is_invisible")
+	if invis_flag is bool and (invis_flag as bool):
+		return true
+	return false
+
 func take_damage(data: DamageData) -> void:
 	if is_dead: 
 		return
@@ -191,8 +199,8 @@ func take_damage(data: DamageData) -> void:
 	_time_since_last_combat = 0.0
 	_regen_tick_timer = 0.0
 	_killed_by_npc = (data != null and data.source is NpcBase)
-	# Якщо вдарив гравець — переслідуємо гравця (якщо вартовий — не скидаємо агро на гравця)
-	if not _killed_by_npc and not _is_player_dead():
+	# Якщо вдарив гравець — переслідуємо гравця (якщо вартовий або гравець у Невидимості — не агримось)
+	if not _killed_by_npc and not _is_player_untargetable():
 		current_state = State.CHASE
 		
 	if health != null:
@@ -208,14 +216,14 @@ func _perform_attack() -> void:
 	_time_since_last_combat = 0.0
 	_regen_tick_timer = 0.0
 	current_attack_cooldown = 1.0 / maxf(0.1, attack_speed) 
-	if not _is_player_dead() and player.has_method("take_damage"):
+	if not _is_player_untargetable() and player.has_method("take_damage"):
 		var dmg_amount: float = stats.get_stat("physical_damage") if stats != null else 5.0
 		var dmg_data: DamageData = DamageData.new(dmg_amount, self, GameEnums.DamageType.PHYSICAL)
 		player.call("take_damage", dmg_data)
 
 ## Перевірка відстані до гравця для агресивних мобів
 func _check_aggro_logic() -> void:
-	if _is_player_dead(): 
+	if _is_player_untargetable(): 
 		return
 	
 	if is_aggressive:

@@ -55,10 +55,10 @@ const ICON_HUD_DAILY: String = "res://ui/sprites/icons/icon_daily_gold.png"
 const TEX_HUD_ICON_BG_NORMAL: String = "res://ui/sprites/hud_icon_bg_normal.png"
 const TEX_HUD_ICON_BG_HOVER: String = "res://ui/sprites/hud_icon_bg_hover.png"
 const TEX_HUD_ICON_BG_PRESSED: String = "res://ui/sprites/hud_icon_bg_pressed.png"
-const HUD_ICON_WIDTH: float = 48.0
-const HUD_ICON_HEIGHT: float = 42.0
-const HUD_ICON_PAD_X: float = 11.0
-const HUD_ICON_PAD_Y: float = 8.0
+const HUD_ICON_WIDTH: float = 46.0
+const HUD_ICON_HEIGHT: float = 46.0
+const HUD_ICON_PAD_X: float = 10.0
+const HUD_ICON_PAD_Y: float = 10.0
 
 # Програмні модулі інтерфейсу
 var _btn_daily_open: Button = null
@@ -292,7 +292,7 @@ func _setup_frameless_hud_icon_bar() -> void:
 	hud_icon_bar.anchor_right = 1.0
 	hud_icon_bar.anchor_top = 1.0
 	hud_icon_bar.anchor_bottom = 1.0
-	hud_icon_bar.offset_left = -360.0
+	hud_icon_bar.offset_left = -350.0
 	hud_icon_bar.offset_right = -16.0
 	hud_icon_bar.offset_top = -54.0
 	hud_icon_bar.offset_bottom = -10.0
@@ -302,7 +302,7 @@ func _setup_frameless_hud_icon_bar() -> void:
 	if hud_icon_bar is HBoxContainer:
 		var hbox: HBoxContainer = hud_icon_bar as HBoxContainer
 		hbox.alignment = BoxContainer.ALIGNMENT_END
-		hbox.add_theme_constant_override("separation", 6)
+		hbox.add_theme_constant_override("separation", 8)
 
 	# Створюємо 3 нові кнопки-заглушки: Щоденні нагороди, Навички, Квести
 	_btn_daily_open = _create_frameless_hud_button("BtnDailyOpen", ICON_HUD_DAILY, func() -> void: _show_coming_soon_toast("SM_DAILY_TITLE"))
@@ -368,8 +368,8 @@ func _style_frameless_hud_icon_btn(btn: BaseButton, icon_path: String) -> void:
 	btn.add_theme_stylebox_override("disabled", _hud_icon_style_normal)
 
 	btn.add_theme_color_override("icon_normal_color", Color(1.0, 1.0, 1.0, 0.96))
-	btn.add_theme_color_override("icon_hover_color", Color(1.16, 1.10, 1.00, 1.0))
-	btn.add_theme_color_override("icon_pressed_color", Color(0.84, 0.78, 0.70, 1.0))
+	btn.add_theme_color_override("icon_hover_color", Color(1.22, 1.15, 1.02, 1.0))
+	btn.add_theme_color_override("icon_pressed_color", Color(0.82, 0.76, 0.66, 1.0))
 
 	if btn is Button:
 		var regular_btn: Button = btn as Button
@@ -379,24 +379,6 @@ func _style_frameless_hud_icon_btn(btn: BaseButton, icon_path: String) -> void:
 		regular_btn.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		if ResourceLoader.exists(icon_path):
 			regular_btn.icon = load(icon_path) as Texture2D
-
-	if not btn.has_meta("hud_hover_bound"):
-		btn.set_meta("hud_hover_bound", true)
-		btn.mouse_entered.connect(func() -> void: _animate_hud_icon_scale(btn, 1.10))
-		btn.mouse_exited.connect(func() -> void: _animate_hud_icon_scale(btn, 1.0))
-		btn.button_down.connect(func() -> void: _animate_hud_icon_scale(btn, 0.93))
-		btn.button_up.connect(func() -> void:
-			var target: float = 1.10 if btn.is_hovered() else 1.0
-			_animate_hud_icon_scale(btn, target)
-		)
-
-func _animate_hud_icon_scale(btn: Control, target_scale: float) -> void:
-	if btn == null or not is_instance_valid(btn):
-		return
-	btn.pivot_offset = btn.size * 0.5
-	var tween: Tween = create_tween()
-	tween.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-	tween.tween_property(btn, "scale", Vector2(target_scale, target_scale), 0.10)
 
 ## Коротке повідомлення для розділів-заглушок (Квести, Навички, Щоденні нагороди)
 func _show_coming_soon_toast(feature_title_key: String) -> void:

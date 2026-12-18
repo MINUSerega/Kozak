@@ -60,6 +60,8 @@ const ANIMATION_BASE_SPEED: float = 200.0
 
 var is_attacking: bool = false
 var is_dead: bool = false
+var is_god_mode: bool = false
+var is_invisible: bool = false
 var spawn_point: Vector2 = Vector2.ZERO
 var _default_weapon_texture: Texture2D = null
 var _touch_move_axis: float = 0.0
@@ -887,15 +889,31 @@ func _update_animation_state() -> void:
 				animation_player.speed_scale = 1.0
 
 # --- БІЙ І ЗДОРОВ'Я ---
+## Девелоперський режим безсмертя (God Mode) — блокує всю шкоду
+func set_god_mode(enabled: bool) -> void:
+	is_god_mode = enabled
+	if is_god_mode:
+		if is_dead:
+			respawn()
+		elif health != null:
+			health.heal(999999.0)
+
+## Девелоперський режим невидимості (Invis / Ghost) — вороги ігнорують гравця
+func set_invisible(enabled: bool) -> void:
+	is_invisible = enabled
+	if visuals != null and is_instance_valid(visuals) and not is_dead:
+		visuals.modulate.a = 0.45 if is_invisible else 1.0
+
 func take_damage(data: DamageData) -> void:
-	if is_dead or health == null:
+	if is_dead or is_god_mode or health == null:
 		return
 	health.take_damage(data)
 	if is_inside_tree() and visuals != null:
-		visuals.modulate = Color.RED
+		var base_alpha: float = 0.45 if is_invisible else 1.0
+		visuals.modulate = Color(1.0, 0.25, 0.25, base_alpha)
 		await get_tree().create_timer(0.1).timeout
 		if is_instance_valid(visuals):
-			visuals.modulate = Color.WHITE
+			visuals.modulate = Color(1.0, 1.0, 1.0, 0.45 if is_invisible else 1.0)
 
 func _on_death() -> void:
 	if is_dead:
@@ -915,7 +933,7 @@ func respawn() -> void:
 	set_collision_mask_value(ENEMY_LAYER, false)
 	
 	if visuals != null:
-		visuals.modulate.a = 1.0
+		visuals.modulate = Color(1.0, 1.0, 1.0, 0.45 if is_invisible else 1.0)
 	global_position = spawn_point
 	velocity = Vector2.ZERO
 	if health != null:
