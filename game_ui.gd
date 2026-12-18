@@ -278,6 +278,12 @@ func _center_hud_bar_labels() -> void:
 		bar_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		bar_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 
+	# Синхронізуємо нижню 3px шкалу XP із зафіксованим GOLD_ANTIQUE (#C9AC77)
+	if xp_bar_bottom != null:
+		var xp_fill: StyleBoxFlat = StyleBoxFlat.new()
+		xp_fill.bg_color = UIPalette.XP_GOLD
+		xp_bar_bottom.add_theme_stylebox_override("fill", xp_fill)
+
 ## Переводить нижню праву панель іконок HUD у компактні золоті іконки на круглих тушевих медальйонах
 func _setup_frameless_hud_icon_bar() -> void:
 	if hud_icon_bar == null:

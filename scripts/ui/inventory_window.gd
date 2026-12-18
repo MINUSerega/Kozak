@@ -14,9 +14,11 @@ signal close_requested
 const SLOT_SCENE_PATH: String = "res://ui/inventory_slot.tscn"
 const ICON_SORT_DESC_PATH: String = "res://ui/sprites/icons/icon_sort_desc.svg"
 const ICON_SORT_ASC_PATH: String = "res://ui/sprites/icons/icon_sort_asc.svg"
-const ICON_CHAR_PATH: String = "res://ui/sprites/icons/icon_character.svg"
-const ICON_GOLD_PATH: String = "res://ui/sprites/icons/icon_gold.svg"
-const ICON_PREMIUM_PATH: String = "res://ui/sprites/icons/icon_premium.svg"
+const ICON_HELMET_FLAT_PATH: String = "res://ui/sprites/icons/icon_helmet_flat.png"
+const ICON_CHEVRON_LEFT_PATH: String = "res://ui/sprites/icons/icon_chevron_left_flat.png"
+const ICON_CHEVRON_RIGHT_PATH: String = "res://ui/sprites/icons/icon_chevron_right_flat.png"
+const ICON_GOLD_PATH: String = "res://ui/sprites/icons/icon_coin_gold.png"
+const ICON_PREMIUM_PATH: String = "res://ui/sprites/icons/icon_gem_gold.png"
 const ICON_TRASH_PATH: String = "res://ui/sprites/icons/icon_trash.svg"
 const TEX_TAB_ACTIVE: String = "res://ui/sprites/tab_ink_active.png"
 const TEX_TAB_INACTIVE: String = "res://ui/sprites/tab_ink_inactive.png"
@@ -57,7 +59,12 @@ var _last_player_ref: Player = null
 
 var _sort_icon_desc: Texture2D = null
 var _sort_icon_asc: Texture2D = null
+var _arrow_icon_left: Texture2D = null
+var _arrow_icon_right: Texture2D = null
 var _btn_toggle_char: Button = null
+var _char_toggle_row: HBoxContainer = null
+var _char_tab_helmet_rect: TextureRect = null
+var _char_tab_arrow_rect: TextureRect = null
 var _title_label: Label = null
 var _capacity_label: Label = null
 var _filter_buttons: Dictionary = {}
@@ -139,6 +146,7 @@ func _build_layout() -> void:
 	# Фіксована ширина під 8 колонок (50px * 8 + відступи + постійний скролбар) для стикування з CharacterWindow
 	custom_minimum_size = Vector2(520.0, 0.0)
 	size_flags_vertical = Control.SIZE_EXPAND_FILL
+	clip_contents = false
 
 	if String(ProjectSettings.get_setting("gui/theme/custom", "")).is_empty():
 		var panel_style: StyleBoxFlat = StyleBoxFlat.new()
@@ -154,21 +162,59 @@ func _build_layout() -> void:
 	vbox.add_theme_constant_override("separation", 8)
 	add_child(vbox)
 
-	# 1. Заголовок: ліворуч кнопка Гравця + назва + лічильник (зайнято / відкрито / макс)
+	# 1. Шапка: зліва безрамковий перемикач Гравця (◄ Шолом / Шолом ►), по центру заголовок, праворуч лічильник
 	var header: HBoxContainer = HBoxContainer.new()
 	header.add_theme_constant_override("separation", 10)
 	vbox.add_child(header)
 
+	if ResourceLoader.exists(ICON_CHEVRON_LEFT_PATH):
+		_arrow_icon_left = load(ICON_CHEVRON_LEFT_PATH) as Texture2D
+	if ResourceLoader.exists(ICON_CHEVRON_RIGHT_PATH):
+		_arrow_icon_right = load(ICON_CHEVRON_RIGHT_PATH) as Texture2D
+
 	_btn_toggle_char = Button.new()
-	_btn_toggle_char.custom_minimum_size = Vector2(54.0, 36.0)
-	_btn_toggle_char.icon_alignment = HORIZONTAL_ALIGNMENT_LEFT
-	_btn_toggle_char.expand_icon = false
+	_btn_toggle_char.name = "BtnToggleCharacter"
+	# Ширина 88 px дорівнює правому лічильнику, щоб слово «ІНВЕНТАР» стояло ідеально по центру
+	_btn_toggle_char.custom_minimum_size = Vector2(88.0, 32.0)
 	_btn_toggle_char.focus_mode = Control.FOCUS_NONE
-	if ResourceLoader.exists(ICON_CHAR_PATH):
-		_btn_toggle_char.icon = load(ICON_CHAR_PATH) as Texture2D
-	_btn_toggle_char.add_theme_font_size_override("font_size", 13)
+	_btn_toggle_char.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	var empty_st: StyleBoxEmpty = StyleBoxEmpty.new()
+	_btn_toggle_char.add_theme_stylebox_override("normal", empty_st)
+	_btn_toggle_char.add_theme_stylebox_override("hover", empty_st)
+	_btn_toggle_char.add_theme_stylebox_override("pressed", empty_st)
+	_btn_toggle_char.add_theme_stylebox_override("focus", empty_st)
 	_btn_toggle_char.pressed.connect(func() -> void: toggle_character_panel_requested.emit())
+	_btn_toggle_char.mouse_entered.connect(func() -> void: _update_char_toggle_tint(true, false))
+	_btn_toggle_char.mouse_exited.connect(func() -> void: _update_char_toggle_tint(false, false))
+	_btn_toggle_char.button_down.connect(func() -> void: _update_char_toggle_tint(true, true))
+	_btn_toggle_char.button_up.connect(func() -> void: _update_char_toggle_tint(_btn_toggle_char.is_hovered(), false))
 	header.add_child(_btn_toggle_char)
+
+	_char_toggle_row = HBoxContainer.new()
+	_char_toggle_row.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_char_toggle_row.alignment = BoxContainer.ALIGNMENT_BEGIN
+	_char_toggle_row.add_theme_constant_override("separation", 5)
+	_char_toggle_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_btn_toggle_char.add_child(_char_toggle_row)
+
+	_char_tab_helmet_rect = TextureRect.new()
+	_char_tab_helmet_rect.custom_minimum_size = Vector2(24.0, 24.0)
+	_char_tab_helmet_rect.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_char_tab_helmet_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_char_tab_helmet_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	_char_tab_helmet_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if ResourceLoader.exists(ICON_HELMET_FLAT_PATH):
+		_char_tab_helmet_rect.texture = load(ICON_HELMET_FLAT_PATH) as Texture2D
+	_char_toggle_row.add_child(_char_tab_helmet_rect)
+
+	_char_tab_arrow_rect = TextureRect.new()
+	_char_tab_arrow_rect.custom_minimum_size = Vector2(12.0, 16.0)
+	_char_tab_arrow_rect.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_char_tab_arrow_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_char_tab_arrow_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	_char_tab_arrow_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_char_toggle_row.add_child(_char_tab_arrow_rect)
+
 	set_character_panel_open(_character_panel_open)
 
 	_title_label = Label.new()
@@ -414,22 +460,39 @@ func _build_layout() -> void:
 	# Хрестик закриття впритул у верхньому правому куті вікна Інвентарю
 	_btn_corner_close = UIPalette.attach_corner_close_button(self, func() -> void: close_requested.emit(), 24.0, 10.0, 10.0, LocalizationManager.t("INV_CLOSE_TIP"))
 
-## Оновлює вигляд кнопки відкриття/закриття лівої панелі Гравця
+## Оновлює безрамковий перемикач Гравця: ◄ [Шолом] (закрито) або [Шолом] ► (відкрито)
 func set_character_panel_open(is_open: bool) -> void:
 	_character_panel_open = is_open
 	if _btn_toggle_char == null:
 		return
-	_btn_toggle_char.text = "◄" if is_open else "►"
+	_btn_toggle_char.text = ""
 	_btn_toggle_char.tooltip_text = LocalizationManager.t("INV_CHAR_HIDE_TIP") if is_open else LocalizationManager.t("INV_CHAR_SHOW_TIP")
 
-	var base_tex: String = TEX_BTN_SQ_ACTIVE if is_open else TEX_BTN_SQ_NORMAL
-	var st_norm: StyleBoxTexture = _make_ink_tex_style(base_tex, 10.0, 8.0, 6.0, 4.0)
-	var st_hov: StyleBoxTexture = _make_ink_tex_style(TEX_BTN_SQ_HOVER, 10.0, 8.0, 6.0, 4.0)
-	_btn_toggle_char.add_theme_stylebox_override("normal", st_norm)
-	_btn_toggle_char.add_theme_stylebox_override("hover", st_hov)
-	_btn_toggle_char.add_theme_stylebox_override("pressed", st_norm)
-	_btn_toggle_char.add_theme_stylebox_override("focus", st_hov)
-	_btn_toggle_char.add_theme_color_override("font_color", UIPalette.GOLD_BRIGHT if is_open else UIPalette.TEXT_SECONDARY)
+	if _char_tab_arrow_rect != null:
+		_char_tab_arrow_rect.texture = _arrow_icon_right if is_open else _arrow_icon_left
+	if _char_toggle_row != null and _char_tab_helmet_rect != null and _char_tab_arrow_rect != null:
+		if is_open:
+			# Відкрито: [Шолом] ► (стрілка праворуч — згорнути)
+			_char_toggle_row.move_child(_char_tab_helmet_rect, 0)
+			_char_toggle_row.move_child(_char_tab_arrow_rect, 1)
+		else:
+			# Закрито: ◄ [Шолом] (стрілка ліворуч назовні — розгорнути ліворуч)
+			_char_toggle_row.move_child(_char_tab_arrow_rect, 0)
+			_char_toggle_row.move_child(_char_tab_helmet_rect, 1)
+
+	_update_char_toggle_tint(_btn_toggle_char.is_hovered(), false)
+
+func _update_char_toggle_tint(is_hovered: bool, is_pressed: bool) -> void:
+	if _char_toggle_row == null:
+		return
+	if is_pressed:
+		_char_toggle_row.modulate = Color(0.80, 0.74, 0.62, 0.95)
+	elif is_hovered:
+		_char_toggle_row.modulate = Color(1.24, 1.18, 1.04, 1.0)
+	elif _character_panel_open:
+		_char_toggle_row.modulate = Color(1.0, 0.98, 0.94, 0.98)
+	else:
+		_char_toggle_row.modulate = Color(0.88, 0.85, 0.78, 0.86)
 
 ## Скидання режиму масового видалення та зняття всіх червоних позначок
 func clear_trash_selection() -> void:

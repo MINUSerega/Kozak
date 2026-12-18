@@ -6,7 +6,7 @@ signal closed
 
 const TEX_SUBPANEL: String = "res://ui/sprites/subpanel_ink.png"
 const TEX_SLOT_FRAME: String = "res://ui/sprites/slot_ink.png"
-const ICON_GOLD_PATH: String = "res://ui/sprites/icons/icon_gold.svg"
+const ICON_GOLD_PATH: String = "res://ui/sprites/icons/icon_coin_gold.png"
 
 var _current_npc: NpcBase = null
 var _player: Player = null

@@ -10,11 +10,11 @@ const INK_SURFACE: Color     = Color("#181614") # Основна тепла ту
 const INK_SUBPANEL: Color    = Color("#1F1D1A") # Внутрішні блоки (бонуси, слоти, поля вводу)
 const INK_WARM_GLOW: Color   = Color("#4A3520") # Теплий димчасто-бронзовий відблиск (шапки вікон, наведення)
 
-# --- БРОНЗА, ЗОЛОТО ТА АКЦЕНТИ ---
+# --- БРОНЗА, ЗОЛОТО ТА АКЦЕНТИ (Рівно 2 бронзи + 2 золота на всю гру) ---
 const BRONZE_MUTED: Color    = Color("#4A3F32") # Спокійні потерті контури та роздільники
 const BRONZE_WARM: Color     = Color("#7A6141") # Активна антична бронза (наведення, бейджі)
-const GOLD_ANTIQUE: Color    = Color("#C9AC77") # Античне золото (лічильники, ключові акценти)
-const GOLD_BRIGHT: Color     = Color("#E8D3A2") # Світле золото (виділення, активна вкладка)
+const GOLD_ANTIQUE: Color    = Color("#C9AC77") # Античне золото (лічильники, XP, золоті монети, ключові акценти)
+const GOLD_BRIGHT: Color     = Color("#E8D3A2") # Світле золото (виділення, активна вкладка, EXP %, імена NPC)
 
 # --- ТЕКСТ ---
 const TEXT_PRIMARY: Color    = Color("#EAE0CD") # Теплий пергаментно-кремовий (заголовки, значення)
@@ -24,7 +24,7 @@ const TEXT_OUTLINE: Color    = Color("#080706") # М'яка темна обво�
 
 # --- ПІДПИСИ У СВІТІ (Єдиний стиль над головою) ---
 const WORLD_ENEMY_NAME: Color = Color("#F5F3EE") # Чистий світло-білий для всіх ворогів
-const WORLD_NPC_NAME: Color   = Color("#E8D3A2") # Ледь золотисто-бронзовий світлий для NPC
+const WORLD_NPC_NAME: Color   = GOLD_BRIGHT      # Псевдонім світлого золота для NPC
 const WORLD_LABEL_FONT_SIZE: int = 14
 
 # --- ШКАЛИ HUD ---
@@ -32,14 +32,14 @@ const HP_LIGHT: Color        = Color("#EB2A20") # Яскравий насиче�
 const HP_DARK: Color         = Color("#9E130F") # Глибокий рубіновий (низ HP)
 const MP_LIGHT: Color        = Color("#4E7299") # Матовий сланцево-синій (верх MP)
 const MP_DARK: Color         = Color("#304B6B") # Глибокий сталево-синій (низ MP)
-const XP_GOLD: Color         = Color("#D4AF5A") # Тонка золота смужка досвіду (3 px)
+const XP_GOLD: Color         = GOLD_ANTIQUE     # Псевдонім античного золота для 3 px смужки XP
 
 # --- СЕМАНТИКА СТАТІВ ТА ДІЙ ---
-const STAT_POSITIVE: Color   = Color("#5FD478") # Кращий показник / активний бонус
-const STAT_NEGATIVE: Color   = Color("#E85852") # Гірший показник / попередження
+const STAT_POSITIVE: Color   = Color("#5FD478") # Кращий показник / активний бонус / успіх
+const STAT_NEGATIVE: Color   = Color("#E0524C") # Єдиний червоний попереджень, помилок і небезпечних меж
 const DANGER_BG: Color       = Color("#3B1615") # Фон небезпечних дій (кошик, видалення)
-const DANGER_BORDER: Color   = Color("#C94B44") # Рамка небезпечних дій
-const CURRENCY_GOLD: Color   = Color("#E5C370") # Золоті монети
+const DANGER_BORDER: Color   = STAT_NEGATIVE    # Псевдонім єдиного червоного небезпеки
+const CURRENCY_GOLD: Color   = GOLD_ANTIQUE     # Псевдонім античного золота для монет
 const CURRENCY_PREM: Color   = Color("#77B8F2") # Преміум-монети
 
 # --- ГРАДАЦІЯ РІДКІСНОСТІ ПРЕДМЕТІВ (5 тирів) ---

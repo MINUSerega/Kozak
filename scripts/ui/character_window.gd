@@ -8,8 +8,9 @@ signal equip_drop_requested(inventory_index: int, target_slot: int)
 ## Сигнал вкладання 1 вільного очка в обраний первинний атрибут
 signal allocate_stat_requested(stat_name: String)
 
-const EQUIP_RING_TEX_PATH: String = "res://ui/sprites/equip_ring_ink.svg"
 const ICON_BONUS_PATH: String = "res://ui/sprites/icons/icon_bonus.svg"
+const TEX_EQUIP_ORNAMENT: String = "res://ui/sprites/equip_ornament_ring.png"
+const EQUIP_ORNAMENT_ALPHA: float = 0.14
 const TEX_SUBPANEL: String = "res://ui/sprites/subpanel_ink.png"
 const TEX_BTN_SQ_NORMAL: String = "res://ui/sprites/btn_ink_sq_normal.png"
 const TEX_BTN_SQ_HOVER: String = "res://ui/sprites/btn_ink_sq_hover.png"
@@ -41,25 +42,29 @@ const STAT_GROUPS: Array[Array] = [
 	]
 ]
 
-# Двокільцева схема екіпірування (8 зовнішніх + 5 внутрішніх з іконками-силуетами + 4 Руни праворуч; усі слоти 50x50)
+# Двокільцева схема екіпірування по центру (8 зовнішніх + 5 внутрішніх з іконками-силуетами; усі слоти 50x50)
 const DOUBLE_RING_SLOTS: Array[Dictionary] = [
-	{"slot": EquipmentData.EquipmentSlot.HEAD,      "label_key": "SLOT_HEAD",      "icon": "res://ui/sprites/slots/slot_head.svg",      "pos": Vector2(135.0, 5.0)},
-	{"slot": EquipmentData.EquipmentSlot.OUTERWEAR, "label_key": "SLOT_OUTERWEAR", "icon": "res://ui/sprites/slots/slot_outerwear.svg", "pos": Vector2(228.0, 44.0)},
-	{"slot": EquipmentData.EquipmentSlot.OFFHAND,   "label_key": "SLOT_OFFHAND",   "icon": "res://ui/sprites/slots/slot_offhand.svg",   "pos": Vector2(267.0, 137.0)},
-	{"slot": EquipmentData.EquipmentSlot.BELT,      "label_key": "SLOT_BELT",      "icon": "res://ui/sprites/slots/slot_belt.svg",      "pos": Vector2(228.0, 230.0)},
-	{"slot": EquipmentData.EquipmentSlot.FEET,      "label_key": "SLOT_FEET",      "icon": "res://ui/sprites/slots/slot_feet.svg",      "pos": Vector2(135.0, 269.0)},
-	{"slot": EquipmentData.EquipmentSlot.LEGS,      "label_key": "SLOT_LEGS",      "icon": "res://ui/sprites/slots/slot_legs.svg",      "pos": Vector2(42.0, 230.0)},
-	{"slot": EquipmentData.EquipmentSlot.WEAPON,    "label_key": "SLOT_WEAPON",    "icon": "res://ui/sprites/slots/slot_weapon.svg",    "pos": Vector2(3.0, 137.0)},
-	{"slot": EquipmentData.EquipmentSlot.CHEST,     "label_key": "SLOT_CHEST",     "icon": "res://ui/sprites/slots/slot_chest.svg",     "pos": Vector2(42.0, 44.0)},
-	{"slot": EquipmentData.EquipmentSlot.AMULET,    "label_key": "SLOT_AMULET",    "icon": "res://ui/sprites/slots/slot_amulet.svg",    "pos": Vector2(135.0, 73.0)},
-	{"slot": EquipmentData.EquipmentSlot.ACCESSORY, "label_key": "SLOT_RING_1",    "icon": "res://ui/sprites/slots/slot_ring.svg",      "pos": Vector2(74.0, 117.0)},
-	{"slot": EquipmentData.EquipmentSlot.RING_2,    "label_key": "SLOT_RING_2",    "icon": "res://ui/sprites/slots/slot_ring.svg",      "pos": Vector2(196.0, 117.0)},
-	{"slot": EquipmentData.EquipmentSlot.KNIFE,     "label_key": "SLOT_KNIFE",     "icon": "res://ui/sprites/slots/slot_knife.svg",     "pos": Vector2(97.0, 189.0)},
-	{"slot": EquipmentData.EquipmentSlot.POUCH,     "label_key": "SLOT_POUCH",     "icon": "res://ui/sprites/slots/slot_pouch.svg",     "pos": Vector2(173.0, 189.0)},
-	{"slot": EquipmentData.EquipmentSlot.RUNE_1,    "label_key": "SLOT_RUNE",      "icon": "",                                          "pos": Vector2(342.0, 44.0)},
-	{"slot": EquipmentData.EquipmentSlot.RUNE_2,    "label_key": "SLOT_RUNE",      "icon": "",                                          "pos": Vector2(342.0, 108.0)},
-	{"slot": EquipmentData.EquipmentSlot.RUNE_3,    "label_key": "SLOT_RUNE",      "icon": "",                                          "pos": Vector2(342.0, 172.0)},
-	{"slot": EquipmentData.EquipmentSlot.RUNE_4,    "label_key": "SLOT_RUNE",      "icon": "",                                          "pos": Vector2(342.0, 236.0)}
+	{"slot": EquipmentData.EquipmentSlot.HEAD,      "label_key": "SLOT_HEAD",      "icon": "res://ui/sprites/slots/slot_head.svg",      "pos": Vector2(135.0, 3.0)},
+	{"slot": EquipmentData.EquipmentSlot.OUTERWEAR, "label_key": "SLOT_OUTERWEAR", "icon": "res://ui/sprites/slots/slot_outerwear.svg", "pos": Vector2(223.0, 39.0)},
+	{"slot": EquipmentData.EquipmentSlot.OFFHAND,   "label_key": "SLOT_OFFHAND",   "icon": "res://ui/sprites/slots/slot_offhand.svg",   "pos": Vector2(259.0, 127.0)},
+	{"slot": EquipmentData.EquipmentSlot.BELT,      "label_key": "SLOT_BELT",      "icon": "res://ui/sprites/slots/slot_belt.svg",      "pos": Vector2(223.0, 215.0)},
+	{"slot": EquipmentData.EquipmentSlot.FEET,      "label_key": "SLOT_FEET",      "icon": "res://ui/sprites/slots/slot_feet.svg",      "pos": Vector2(135.0, 251.0)},
+	{"slot": EquipmentData.EquipmentSlot.LEGS,      "label_key": "SLOT_LEGS",      "icon": "res://ui/sprites/slots/slot_legs.svg",      "pos": Vector2(47.0, 215.0)},
+	{"slot": EquipmentData.EquipmentSlot.WEAPON,    "label_key": "SLOT_WEAPON",    "icon": "res://ui/sprites/slots/slot_weapon.svg",    "pos": Vector2(11.0, 127.0)},
+	{"slot": EquipmentData.EquipmentSlot.CHEST,     "label_key": "SLOT_CHEST",     "icon": "res://ui/sprites/slots/slot_chest.svg",     "pos": Vector2(47.0, 39.0)},
+	{"slot": EquipmentData.EquipmentSlot.AMULET,    "label_key": "SLOT_AMULET",    "icon": "res://ui/sprites/slots/slot_amulet.svg",    "pos": Vector2(135.0, 65.0)},
+	{"slot": EquipmentData.EquipmentSlot.ACCESSORY, "label_key": "SLOT_RING_1",    "icon": "res://ui/sprites/slots/slot_ring.svg",      "pos": Vector2(76.0, 108.0)},
+	{"slot": EquipmentData.EquipmentSlot.RING_2,    "label_key": "SLOT_RING_2",    "icon": "res://ui/sprites/slots/slot_ring.svg",      "pos": Vector2(194.0, 108.0)},
+	{"slot": EquipmentData.EquipmentSlot.KNIFE,     "label_key": "SLOT_KNIFE",     "icon": "res://ui/sprites/slots/slot_knife.svg",     "pos": Vector2(99.0, 177.0)},
+	{"slot": EquipmentData.EquipmentSlot.POUCH,     "label_key": "SLOT_POUCH",     "icon": "res://ui/sprites/slots/slot_pouch.svg",     "pos": Vector2(171.0, 177.0)}
+]
+
+# Горизонтальний ряд із 4 слотів Рун під кільцем спорядження
+const RUNE_SLOTS: Array[Dictionary] = [
+	{"slot": EquipmentData.EquipmentSlot.RUNE_1, "label_key": "SLOT_RUNE"},
+	{"slot": EquipmentData.EquipmentSlot.RUNE_2, "label_key": "SLOT_RUNE"},
+	{"slot": EquipmentData.EquipmentSlot.RUNE_3, "label_key": "SLOT_RUNE"},
+	{"slot": EquipmentData.EquipmentSlot.RUNE_4, "label_key": "SLOT_RUNE"}
 ]
 
 var _header_label: Label = null
@@ -115,6 +120,11 @@ func apply_localization() -> void:
 		var slot_ui: EquipmentSlotUI = _equip_slots.get(slot_id) as EquipmentSlotUI
 		if slot_ui != null:
 			slot_ui.slot_caption = LocalizationManager.t(str(def["label_key"]))
+	for r_def: Dictionary in RUNE_SLOTS:
+		var r_slot_id: int = int(r_def["slot"])
+		var r_slot_ui: EquipmentSlotUI = _equip_slots.get(r_slot_id) as EquipmentSlotUI
+		if r_slot_ui != null:
+			r_slot_ui.slot_caption = LocalizationManager.t(str(r_def["label_key"]))
 
 	for group_arr: Array in STAT_GROUPS:
 		for stat_var: Variant in group_arr:
@@ -170,34 +180,27 @@ func _build_layout() -> void:
 	_header_label.add_theme_color_override("font_color", UIPalette.TEXT_PRIMARY)
 	header_row.add_child(_header_label)
 
-	# 2. Двокільцева схема спорядження + колонка Рун/Реліквій (завжди повністю видима)
+	# 2. Двокільцева схема спорядження рівно по центру з ледве помітним вишиваним орнаментом позаду
 	var ring_center: CenterContainer = CenterContainer.new()
 	ring_center.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	root_vbox.add_child(ring_center)
 
 	var ring_canvas: Control = Control.new()
-	ring_canvas.custom_minimum_size = Vector2(400.0, 322.0)
+	ring_canvas.custom_minimum_size = Vector2(320.0, 304.0)
 	ring_canvas.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	ring_center.add_child(ring_canvas)
 
-	if ResourceLoader.exists(EQUIP_RING_TEX_PATH):
-		var ring_bg: TextureRect = TextureRect.new()
-		ring_bg.texture = load(EQUIP_RING_TEX_PATH) as Texture2D
-		ring_bg.position = Vector2(0.0, 2.0)
-		ring_bg.custom_minimum_size = Vector2(320.0, 320.0)
-		ring_bg.size = Vector2(320.0, 320.0)
-		ring_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		ring_canvas.add_child(ring_bg)
-
-	_runes_header_label = Label.new()
-	_runes_header_label.text = LocalizationManager.t("CHAR_RUNES")
-	_runes_header_label.position = Vector2(324.0, 14.0)
-	_runes_header_label.custom_minimum_size = Vector2(86.0, 22.0)
-	_runes_header_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_runes_header_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_runes_header_label.add_theme_font_size_override("font_size", 14)
-	_runes_header_label.add_theme_color_override("font_color", UIPalette.GOLD_ANTIQUE)
-	ring_canvas.add_child(_runes_header_label)
+	if ResourceLoader.exists(TEX_EQUIP_ORNAMENT):
+		var ornament_rect: TextureRect = TextureRect.new()
+		ornament_rect.texture = load(TEX_EQUIP_ORNAMENT) as Texture2D
+		ornament_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		ornament_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		ornament_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		ornament_rect.position = Vector2(18.0, 10.0)
+		ornament_rect.size = Vector2(284.0, 284.0)
+		ornament_rect.custom_minimum_size = Vector2(284.0, 284.0)
+		ornament_rect.modulate = Color(1.0, 1.0, 1.0, EQUIP_ORNAMENT_ALPHA)
+		ring_canvas.add_child(ornament_rect)
 
 	for def: Dictionary in DOUBLE_RING_SLOTS:
 		var slot_id: int = int(def["slot"])
@@ -207,6 +210,31 @@ func _build_layout() -> void:
 		var slot_ui: EquipmentSlotUI = _create_equip_slot(slot_id, caption, icon_p)
 		slot_ui.position = pos
 		ring_canvas.add_child(slot_ui)
+
+	# 2Б. Горизонтальний ряд із 4 слотів Рун по центру під кільцем спорядження
+	var runes_vbox: VBoxContainer = VBoxContainer.new()
+	runes_vbox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	runes_vbox.add_theme_constant_override("separation", 4)
+	root_vbox.add_child(runes_vbox)
+
+	_runes_header_label = Label.new()
+	_runes_header_label.text = LocalizationManager.t("CHAR_RUNES")
+	_runes_header_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_runes_header_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_runes_header_label.add_theme_font_size_override("font_size", 13)
+	_runes_header_label.add_theme_color_override("font_color", UIPalette.GOLD_ANTIQUE)
+	runes_vbox.add_child(_runes_header_label)
+
+	var runes_row: HBoxContainer = HBoxContainer.new()
+	runes_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	runes_row.add_theme_constant_override("separation", 12)
+	runes_vbox.add_child(runes_row)
+
+	for r_def: Dictionary in RUNE_SLOTS:
+		var r_slot_id: int = int(r_def["slot"])
+		var r_caption: String = LocalizationManager.t(str(r_def["label_key"]))
+		var r_slot_ui: EquipmentSlotUI = _create_equip_slot(r_slot_id, r_caption, "")
+		runes_row.add_child(r_slot_ui)
 
 	root_vbox.add_child(HSeparator.new())
 
@@ -273,9 +301,10 @@ func _build_layout() -> void:
 
 	stats_vbox.add_child(HSeparator.new())
 
-	# 4. Блок «Бонуси Персонажа» (м'яка рвана підкладка без прямокутної рамки)
+	# 4. Блок «Бонуси Персонажа» (заголовок по центру + м'яка рвана підкладка)
 	_bonus_header_label = Label.new()
 	_bonus_header_label.text = LocalizationManager.t("CHAR_BONUSES_TITLE")
+	_bonus_header_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_bonus_header_label.add_theme_font_size_override("font_size", 13)
 	_bonus_header_label.add_theme_color_override("font_color", UIPalette.GOLD_ANTIQUE)
 	stats_vbox.add_child(_bonus_header_label)
@@ -492,6 +521,7 @@ func _refresh_bonuses_block(player: Player) -> void:
 	if lines.is_empty():
 		var empty_lbl: Label = Label.new()
 		empty_lbl.text = LocalizationManager.t("CHAR_BONUS_EMPTY")
+		empty_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		empty_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		empty_lbl.add_theme_font_size_override("font_size", 12)
 		empty_lbl.add_theme_color_override("font_color", UIPalette.TEXT_MUTED)

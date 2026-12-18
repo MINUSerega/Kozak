@@ -28,7 +28,7 @@ const TEX_BTN_SQ_ACTIVE: String = "res://ui/sprites/btn_ink_sq_active.png"
 const TEX_BTN_SQ_DANGER: String = "res://ui/sprites/btn_ink_sq_danger.png"
 
 const ICON_BAG: String = "res://ui/sprites/icons/icon_inventory_gold.png"
-const ICON_CHARACTER: String = "res://ui/sprites/icons/icon_character.svg"
+const ICON_CHARACTER: String = "res://ui/sprites/icons/icon_helmet_gold.png"
 const ICON_CODEX: String = "res://ui/sprites/icons/icon_codex_gold.png"
 const ICON_QUEST: String = "res://ui/sprites/icons/icon_quest_gold.png"
 const ICON_SKILLS: String = "res://ui/sprites/icons/icon_skills_gold.png"
@@ -54,10 +54,7 @@ var _time_label: Label = null
 var _gold_label: Label = null
 var _premium_label: Label = null
 
-# Динамічні лічильники та локалізовані елементи
-var _inv_badge_label: Label = null
-var _char_badge_label: Label = null
-var _codex_badge_label: Label = null
+# Локалізовані елементи та підпис збереження
 var _save_tile_sub_label: Label = null
 var _localized_labels: Array[Dictionary] = []
 var _localized_tooltips: Array[Dictionary] = []
@@ -234,24 +231,7 @@ func _build_ui() -> void:
 	main_vbox.mouse_filter = Control.MOUSE_FILTER_STOP
 	main_margin.add_child(main_vbox)
 
-	# 2А. ВЕРХНЯ СТРІЧКА ШВИДКОГО ДОСТУПУ
-	var quick_row: HBoxContainer = HBoxContainer.new()
-	quick_row.add_theme_constant_override("separation", 8)
-	main_vbox.add_child(quick_row)
-
-	var inv_card: Dictionary = _create_quick_top_card("SM_INVENTORY", "I", ICON_BAG, "0/32", func() -> void: inventory_requested.emit())
-	quick_row.add_child(inv_card["button"] as Button)
-	_inv_badge_label = inv_card["badge"] as Label
-
-	var char_card: Dictionary = _create_quick_top_card("SM_CHARACTER", "", ICON_CHARACTER, "", func() -> void: character_requested.emit())
-	quick_row.add_child(char_card["button"] as Button)
-	_char_badge_label = char_card["badge"] as Label
-
-	var codex_card: Dictionary = _create_quick_top_card("SM_CODEX", "K", ICON_CODEX, "0/0", func() -> void: codex_requested.emit())
-	quick_row.add_child(codex_card["button"] as Button)
-	_codex_badge_label = codex_card["badge"] as Label
-
-	# 2Б. КАРТКА ГЕРОЯ
+	# 2А. КАРТКА ГЕРОЯ (відкриває бокове меню без дублювання верхніх кнопок)
 	var profile_panel: PanelContainer = PanelContainer.new()
 	profile_panel.add_theme_stylebox_override("panel", _make_subpanel_style())
 	profile_panel.mouse_filter = Control.MOUSE_FILTER_STOP
@@ -456,86 +436,6 @@ func _add_currency_badge(parent: HBoxContainer, icon_path: String, initial_text:
 	lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	box.add_child(lbl)
 	return lbl
-
-func _create_quick_top_card(
-	title_key: String,
-	hotkey: String,
-	icon_path: String,
-	initial_badge: String,
-	on_pressed: Callable
-) -> Dictionary:
-	var btn: Button = Button.new()
-	btn.custom_minimum_size = Vector2(0.0, 78.0)
-	btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	btn.focus_mode = Control.FOCUS_NONE
-	btn.mouse_filter = Control.MOUSE_FILTER_STOP
-	btn.add_theme_stylebox_override("normal", _tile_style_normal)
-	btn.add_theme_stylebox_override("hover", _tile_style_hover)
-	btn.add_theme_stylebox_override("pressed", _tile_style_pressed)
-	btn.add_theme_stylebox_override("focus", _tile_style_hover)
-	btn.pressed.connect(on_pressed)
-
-	if not hotkey.is_empty():
-		var hk_lbl: Label = Label.new()
-		hk_lbl.text = hotkey
-		hk_lbl.set_anchors_preset(Control.PRESET_TOP_LEFT)
-		hk_lbl.offset_left = 8.0
-		hk_lbl.offset_top = 4.0
-		hk_lbl.add_theme_font_size_override("font_size", 11)
-		hk_lbl.add_theme_color_override("font_color", UIPalette.TEXT_MUTED)
-		hk_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		btn.add_child(hk_lbl)
-
-	var badge_lbl: Label = Label.new()
-	badge_lbl.text = initial_badge
-	badge_lbl.visible = not initial_badge.is_empty()
-	badge_lbl.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-	badge_lbl.anchor_left = 1.0
-	badge_lbl.anchor_right = 1.0
-	badge_lbl.offset_left = -64.0
-	badge_lbl.offset_right = -7.0
-	badge_lbl.offset_top = 4.0
-	badge_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	badge_lbl.add_theme_font_size_override("font_size", 11)
-	badge_lbl.add_theme_color_override("font_color", UIPalette.GOLD_ANTIQUE)
-	badge_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	btn.add_child(badge_lbl)
-
-	var vbox: VBoxContainer = VBoxContainer.new()
-	vbox.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	vbox.alignment = BoxContainer.ALIGNMENT_CENTER
-	vbox.add_theme_constant_override("separation", 4)
-	vbox.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	btn.add_child(vbox)
-
-	var top_pad: Control = Control.new()
-	top_pad.custom_minimum_size = Vector2(0.0, 6.0)
-	top_pad.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	vbox.add_child(top_pad)
-
-	var icon_rect: TextureRect = TextureRect.new()
-	icon_rect.custom_minimum_size = Vector2(32.0, 32.0)
-	icon_rect.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	icon_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	icon_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	icon_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	if ResourceLoader.exists(icon_path):
-		icon_rect.texture = load(icon_path) as Texture2D
-	vbox.add_child(icon_rect)
-
-	var title_lbl: Label = Label.new()
-	title_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	title_lbl.clip_text = true
-	title_lbl.add_theme_font_size_override("font_size", 13)
-	title_lbl.add_theme_color_override("font_color", UIPalette.TEXT_PRIMARY)
-	title_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_reg_lbl(title_lbl, title_key)
-	vbox.add_child(title_lbl)
-
-	return {
-		"button": btn,
-		"badge": badge_lbl
-	}
 
 func _create_compact_tile(
 	title_key: String,
@@ -760,25 +660,6 @@ func refresh_from_player(player: Player) -> void:
 		_gold_label.text = InventoryWindow.format_number(player.gold)
 	if _premium_label != null:
 		_premium_label.text = InventoryWindow.format_number(player.premium_currency)
-
-	if _inv_badge_label != null:
-		_inv_badge_label.text = "%d/%d" % [player.inventory.size(), player.get_max_inventory_slots()]
-		_inv_badge_label.visible = true
-
-	if _char_badge_label != null:
-		if free_pts > 0:
-			_char_badge_label.text = "+%d" % free_pts
-			_char_badge_label.add_theme_color_override("font_color", UIPalette.STAT_POSITIVE)
-			_char_badge_label.visible = true
-		else:
-			_char_badge_label.visible = false
-
-	if _codex_badge_label != null:
-		var completed: int = player.codex.get_completed_count() if player.codex != null else 0
-		var codex_db: CodexDB = CodexDB.get_instance()
-		var total: int = codex_db.get_all_entries().size() if codex_db != null else 0
-		_codex_badge_label.text = "%d/%d" % [completed, total]
-		_codex_badge_label.visible = true
 
 func refresh_clock() -> void:
 	if _time_label == null:
