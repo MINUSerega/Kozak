@@ -65,7 +65,7 @@ var mute_all: bool = false
 # --- ГРАФІКА ---
 var window_mode: int = WindowModeOption.BORDERLESS
 var fullscreen: bool = true
-var resolution_index: int = 2
+var resolution_index: int = 1
 var vsync: bool = true
 var max_fps: int = 0
 var brightness: float = 1.0
@@ -339,7 +339,7 @@ func reset_to_defaults(save_immediately: bool = true) -> void:
 
 	window_mode = WindowModeOption.BORDERLESS
 	fullscreen = true
-	resolution_index = 2
+	resolution_index = 1
 	vsync = true
 	max_fps = 0
 	brightness = 1.0
@@ -419,11 +419,9 @@ func apply_graphics() -> void:
 				if dm.has_method("set_borderless_mode"):
 					dm.call("set_borderless_mode")
 			_:
-				if dm.has_method("set_windowed_mode"):
-					dm.call("set_windowed_mode")
 				var res: Vector2i = RESOLUTIONS[clampi(resolution_index, 0, RESOLUTIONS.size() - 1)]
-				if dm.has_method("set_resolution"):
-					dm.call("set_resolution", res.x, res.y)
+				if dm.has_method("set_windowed_mode"):
+					dm.call("set_windowed_mode", res)
 
 ## Налаштування прив'язок клавіатури (з урахуванням перепризначення) та геймпада
 func setup_input_bindings() -> void:

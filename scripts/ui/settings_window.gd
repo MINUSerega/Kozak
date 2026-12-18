@@ -1033,8 +1033,25 @@ func _on_promo_redeem_pressed() -> void:
 func _on_graphics_changed(_val: bool) -> void:
 	if _is_syncing_ui or _settings == null:
 		return
+	var prev_mode: int = _settings.window_mode
 	_settings.window_mode = clampi(_opt_window_mode.selected, 0, 2)
 	_opt_resolution.disabled = (_settings.window_mode != GameSettings.WindowModeOption.WINDOWED)
+
+	# Якщо гравець щойно перейшов у віконний режим, а обрана роздільність >= екрану,
+	# автоматично підставляємо найбільшу комфортну (напр. 1600×900 на FullHD-моніторі)
+	if prev_mode != GameSettings.WindowModeOption.WINDOWED and _settings.window_mode == GameSettings.WindowModeOption.WINDOWED:
+		var chosen_res: Vector2i = GameSettings.RESOLUTIONS[clampi(_opt_resolution.selected, 0, GameSettings.RESOLUTIONS.size() - 1)]
+		var usable: Rect2i = DisplayServer.screen_get_usable_rect(DisplayServer.window_get_current_screen())
+		if chosen_res.x > usable.size.x - 16 or chosen_res.y > usable.size.y - 44:
+			var dm: Node = get_node_or_null("/root/DisplayManager")
+			if dm != null and dm.has_method("get_best_windowed_resolution"):
+				var best_res: Vector2i = dm.call("get_best_windowed_resolution") as Vector2i
+				var best_idx: int = GameSettings.RESOLUTIONS.find(best_res)
+				if best_idx >= 0:
+					_is_syncing_ui = true
+					_opt_resolution.selected = best_idx
+					_is_syncing_ui = false
+
 	_settings.resolution_index = _opt_resolution.selected
 	_settings.vsync = _chk_vsync.button_pressed
 	var selected_fps_idx: int = clampi(_opt_fps.selected, 0, GameSettings.FPS_OPTIONS.size() - 1)

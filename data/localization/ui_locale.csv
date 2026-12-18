@@ -224,6 +224,7 @@ RARITY_UNCOMMON,Незвичайне,Uncommon,Niezwykły,Neobișnuit,Ungewöhnli
 RARITY_RARE,Рідкісне,Rare,Rzadki,Rar,Selten,Rare
 RARITY_EPIC,Епічне,Epic,Epicki,Epic,Episch,Épique
 RARITY_LEGENDARY,Легендарне,Legendary,Legendarny,Legendar,Legendär,Légendaire
+RARITY_UNIQUE,Унікальне,Unique,Unikalny,Unic,Einzigartig,Unique
 TYPE_WEAPON,Зброя,Weapon,Broń,Armă,Waffe,Arme
 TYPE_ARMOR,Броня,Armor,Pancerz,Armură,Rüstung,Armure
 TYPE_CONSUMABLE,Витратне,Consumable,Użytkowy,Consumabil,Verbrauchbar,Consommable

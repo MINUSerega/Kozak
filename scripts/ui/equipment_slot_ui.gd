@@ -14,6 +14,7 @@ var slot_caption: String = "Зброя"
 var empty_icon_path: String = ""
 var equipped_item: EquipmentData = null
 
+var _default_slot_tex: Texture2D = null
 var _rarity_bg: ColorRect = null
 var _rarity_border: Panel = null
 var _rarity_border_style: StyleBoxFlat = null
@@ -29,7 +30,8 @@ func _ready() -> void:
 	expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	stretch_mode = TextureRect.STRETCH_SCALE
 	if ResourceLoader.exists(SLOT_FRAME_PATH):
-		texture = load(SLOT_FRAME_PATH) as Texture2D
+		_default_slot_tex = load(SLOT_FRAME_PATH) as Texture2D
+		texture = _default_slot_tex
 
 	_build_children()
 	refresh_slot(null)
@@ -121,12 +123,22 @@ func refresh_slot(item: EquipmentData) -> void:
 		_empty_label.hide()
 		if _empty_icon_rect != null:
 			_empty_icon_rect.hide()
-		if _rarity_bg != null:
-			_rarity_bg.color = ItemData.get_rarity_bg_color(item.rarity)
-			_rarity_bg.visible = true
-		if _rarity_border != null and _rarity_border_style != null:
-			_rarity_border_style.border_color = ItemData.get_rarity_border_color(item.rarity)
-			_rarity_border.visible = true
+		var rarity_tex: Texture2D = ItemData.get_rarity_slot_texture(item.rarity)
+		if rarity_tex != null:
+			texture = rarity_tex
+			if _rarity_bg != null:
+				_rarity_bg.visible = false
+			if _rarity_border != null:
+				_rarity_border.visible = false
+		else:
+			if _default_slot_tex != null:
+				texture = _default_slot_tex
+			if _rarity_bg != null:
+				_rarity_bg.color = ItemData.get_rarity_bg_color(item.rarity)
+				_rarity_bg.visible = true
+			if _rarity_border != null and _rarity_border_style != null:
+				_rarity_border_style.border_color = ItemData.get_rarity_border_color(item.rarity)
+				_rarity_border.visible = true
 		if item.enchant_level > 0:
 			_enchant_label.text = "+%d" % item.enchant_level
 			_enchant_label.show()
@@ -139,6 +151,8 @@ func refresh_slot(item: EquipmentData) -> void:
 		])
 		modulate = Color.WHITE
 	else:
+		if _default_slot_tex != null:
+			texture = _default_slot_tex
 		_icon_rect.texture = null
 		if _rarity_bg != null:
 			_rarity_bg.visible = false
@@ -171,17 +185,7 @@ func _get_drag_data(_at_position: Vector2) -> Variant:
 	if equipped_item == null:
 		return null
 
-	var preview: Control = Control.new()
-	var preview_icon: TextureRect = TextureRect.new()
-	preview_icon.texture = equipped_item.icon
-	preview_icon.custom_minimum_size = Vector2(46.0, 46.0)
-	preview_icon.size = Vector2(46.0, 46.0)
-	preview_icon.position = Vector2(-23.0, -23.0)
-	preview_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	preview_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	preview_icon.modulate = Color(1.0, 1.0, 1.0, 0.92)
-	preview.add_child(preview_icon)
-	set_drag_preview(preview)
+	set_drag_preview(UIPalette.create_item_drag_preview(equipped_item, 50.0))
 
 	return {
 		"source": "equipment",

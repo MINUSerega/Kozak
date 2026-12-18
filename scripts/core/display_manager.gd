@@ -103,12 +103,32 @@ func _input(event: InputEvent) -> void:
 func toggle_fullscreen() -> void:
 	var current_mode: DisplayServer.WindowMode = DisplayServer.window_get_mode()
 	if current_mode == DisplayServer.WINDOW_MODE_FULLSCREEN or current_mode == DisplayServer.WINDOW_MODE_EXCLUSIVE_FULLSCREEN:
-		set_windowed_mode()
+		var target_res: Vector2i = get_best_windowed_resolution()
+		if settings != null:
+			var idx: int = clampi(settings.resolution_index, 0, GameSettings.RESOLUTIONS.size() - 1)
+			var saved_res: Vector2i = GameSettings.RESOLUTIONS[idx]
+			var usable: Rect2i = DisplayServer.screen_get_usable_rect(DisplayServer.window_get_current_screen())
+			if saved_res.x <= usable.size.x - 16 and saved_res.y <= usable.size.y - 44:
+				target_res = saved_res
+		set_windowed_mode(target_res)
 	else:
 		set_borderless_mode()
 
+## Повертає найбільшу стандартну роздільність із GameSettings.RESOLUTIONS, що комфортно вміщається у вікно з рамкою Windows
+func get_best_windowed_resolution() -> Vector2i:
+	var screen_idx: int = DisplayServer.window_get_current_screen()
+	var usable: Rect2i = DisplayServer.screen_get_usable_rect(screen_idx)
+	var max_w: int = usable.size.x - 24
+	var max_h: int = usable.size.y - 52
+	var best: Vector2i = GameSettings.RESOLUTIONS[0]
+	for res: Vector2i in GameSettings.RESOLUTIONS:
+		if res.x <= max_w and res.y <= max_h:
+			best = res
+	return best
+
 ## Вмикає ексклюзивний повноекранний режим
 func set_exclusive_fullscreen_mode() -> void:
+	DisplayServer.window_set_flag(DisplayServer.WINDOW_FLAG_BORDERLESS, false)
 	DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_EXCLUSIVE_FULLSCREEN)
 	if settings != null and settings.window_mode != GameSettings.WindowModeOption.FULLSCREEN:
 		settings.window_mode = GameSettings.WindowModeOption.FULLSCREEN
@@ -117,6 +137,7 @@ func set_exclusive_fullscreen_mode() -> void:
 
 ## Вмикає повноекранний режим без рамок (Borderless — зручно на 2 моніторах)
 func set_borderless_mode() -> void:
+	DisplayServer.window_set_flag(DisplayServer.WINDOW_FLAG_BORDERLESS, false)
 	DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN)
 	if settings != null and settings.window_mode != GameSettings.WindowModeOption.BORDERLESS:
 		settings.window_mode = GameSettings.WindowModeOption.BORDERLESS
@@ -127,10 +148,16 @@ func set_borderless_mode() -> void:
 func set_fullscreen_mode() -> void:
 	set_borderless_mode()
 
-## Вмикає віконний режим та автоматично центрує вікно по центру монітора
-func set_windowed_mode() -> void:
+## Вмикає віконний режим із гарантованим розміром і центруванням (з урахуванням затримки Windows при виході з повного екрана)
+func set_windowed_mode(target_size: Vector2i = Vector2i.ZERO) -> void:
+	DisplayServer.window_set_flag(DisplayServer.WINDOW_FLAG_BORDERLESS, false)
 	DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED)
-	_center_window()
+
+	var final_size: Vector2i = target_size if target_size.x > 0 and target_size.y > 0 else get_best_windowed_resolution()
+	_apply_windowed_rect(final_size)
+	# Повторно застосовуємо на наступному кадрі, щоб Windows DWM не перезаписав розмір після виходу з Fullscreen
+	call_deferred("_apply_windowed_rect_deferred", final_size)
+
 	if settings != null and settings.window_mode != GameSettings.WindowModeOption.WINDOWED:
 		settings.window_mode = GameSettings.WindowModeOption.WINDOWED
 		settings.fullscreen = false
@@ -139,18 +166,40 @@ func set_windowed_mode() -> void:
 ## Змінює фізичний розмір вікна гри
 func set_resolution(width: int, height: int) -> void:
 	var new_size: Vector2i = Vector2i(width, height)
-	DisplayServer.window_set_size(new_size)
-
 	if DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_WINDOWED:
-		_center_window()
+		_apply_windowed_rect(new_size)
+		call_deferred("_apply_windowed_rect_deferred", new_size)
+	else:
+		DisplayServer.window_set_size(new_size)
 
-## Допоміжна функція для ідеального центрування вікна на екрані
-func _center_window() -> void:
-	var screen_size: Vector2i = DisplayServer.screen_get_size()
-	var window_size: Vector2i = DisplayServer.window_get_size()
+func _apply_windowed_rect_deferred(target_size: Vector2i) -> void:
+	if not is_inside_tree():
+		return
+	await get_tree().process_frame
+	if settings != null and settings.window_mode != GameSettings.WindowModeOption.WINDOWED:
+		return
+	if DisplayServer.window_get_mode() != DisplayServer.WINDOW_MODE_WINDOWED:
+		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED)
+	_apply_windowed_rect(target_size)
 
-	var centered_pos: Vector2i = (screen_size - window_size) / 2
-	centered_pos.x = maxi(0, centered_pos.x)
-	centered_pos.y = maxi(0, centered_pos.y)
+func _apply_windowed_rect(target_size: Vector2i) -> void:
+	var screen_idx: int = DisplayServer.window_get_current_screen()
+	var usable: Rect2i = DisplayServer.screen_get_usable_rect(screen_idx)
+	# Залишаємо мінімальний запас під заголовок вікна Windows, щоб рамку завжди було видно
+	var clamped_w: int = clampi(target_size.x, 640, maxi(640, usable.size.x - 16))
+	var clamped_h: int = clampi(target_size.y, 360, maxi(360, usable.size.y - 44))
+	var final_size: Vector2i = Vector2i(clamped_w, clamped_h)
+	DisplayServer.window_set_size(final_size)
+	_center_window(final_size)
+
+## Допоміжна функція для ідеального центрування вікна в межах робочої області активного монітора
+func _center_window(known_size: Vector2i = Vector2i.ZERO) -> void:
+	var screen_idx: int = DisplayServer.window_get_current_screen()
+	var usable: Rect2i = DisplayServer.screen_get_usable_rect(screen_idx)
+	var window_size: Vector2i = known_size if known_size.x > 0 and known_size.y > 0 else DisplayServer.window_get_size()
+
+	var centered_pos: Vector2i = usable.position + (usable.size - window_size) / 2
+	centered_pos.x = maxi(usable.position.x + 8, centered_pos.x)
+	centered_pos.y = maxi(usable.position.y + 34, centered_pos.y)
 
 	DisplayServer.window_set_position(centered_pos)

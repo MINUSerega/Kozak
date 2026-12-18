@@ -663,8 +663,14 @@ func _create_item_icon_frame(item: ItemData) -> PanelContainer:
 	frame.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	frame.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	var st: StyleBoxTexture = StyleBoxTexture.new()
-	if ResourceLoader.exists(TEX_SLOT_FRAME):
+	var rarity_tex: Texture2D = ItemData.get_rarity_slot_texture(item.rarity) if item != null else null
+	if rarity_tex != null:
+		st.texture = rarity_tex
+		st.modulate_color = Color.WHITE
+	elif ResourceLoader.exists(TEX_SLOT_FRAME):
 		st.texture = load(TEX_SLOT_FRAME) as Texture2D
+		if item != null:
+			st.modulate_color = Color.WHITE.lerp(ItemData.get_rarity_border_color(item.rarity), 0.42)
 	st.texture_margin_left = 5.0
 	st.texture_margin_right = 5.0
 	st.texture_margin_top = 5.0
@@ -673,8 +679,6 @@ func _create_item_icon_frame(item: ItemData) -> PanelContainer:
 	st.content_margin_right = 2.0
 	st.content_margin_top = 2.0
 	st.content_margin_bottom = 2.0
-	if item != null:
-		st.modulate_color = Color.WHITE.lerp(ItemData.get_rarity_border_color(item.rarity), 0.42)
 	frame.add_theme_stylebox_override("panel", st)
 
 	var icon: TextureRect = TextureRect.new()

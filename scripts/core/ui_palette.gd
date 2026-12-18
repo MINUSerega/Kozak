@@ -42,7 +42,7 @@ const DANGER_BORDER: Color   = STAT_NEGATIVE    # Псевдонім єдино�
 const CURRENCY_GOLD: Color   = GOLD_ANTIQUE     # Псевдонім античного золота для монет
 const CURRENCY_PREM: Color   = Color("#77B8F2") # Преміум-монети
 
-# --- ГРАДАЦІЯ РІДКІСНОСТІ ПРЕДМЕТІВ (5 тирів) ---
+# --- ГРАДАЦІЯ РІДКІСНОСТІ ПРЕДМЕТІВ (6 тирів) ---
 const RARITY_COMMON_BORDER: Color    = Color("#7E786E") # Звичайне (потертий сіро-кам'яний)
 const RARITY_COMMON_BG: Color        = Color("#2E2B27")
 const RARITY_COMMON_TEXT: Color      = Color("#C8BFA9")
@@ -62,6 +62,10 @@ const RARITY_EPIC_TEXT: Color        = Color("#C087FA")
 const RARITY_LEGENDARY_BORDER: Color = Color("#D99436") # Легендарне (бурштинове золото)
 const RARITY_LEGENDARY_BG: Color     = Color("#593714")
 const RARITY_LEGENDARY_TEXT: Color   = Color("#F5B74E")
+
+const RARITY_UNIQUE_BORDER: Color    = Color("#C93A3A") # Унікальне (глибокий рубіново-червоний)
+const RARITY_UNIQUE_BG: Color        = Color("#4F1619")
+const RARITY_UNIQUE_TEXT: Color      = Color("#F26863")
 
 # --- СПІЛЬНИЙ КОМПОНЕНТ КНОПКИ ЗАКРИТТЯ У САМОМУ КУТІ ВІКНА ---
 const ICON_CLOSE_PATH: String = "res://ui/sprites/icons/icon_close_ink.png"
@@ -238,3 +242,62 @@ static func style_world_label(
 	var unshaded: CanvasItemMaterial = CanvasItemMaterial.new()
 	unshaded.light_mode = CanvasItemMaterial.LIGHT_MODE_UNSHADED
 	lbl.material = unshaded
+
+## Створює акуратне прев'ю перетягування предмета (рівно 50x50, разом із його клітинкою рідкісності)
+static func create_item_drag_preview(item: ItemData, slot_size: float = 50.0) -> Control:
+	var preview: Control = Control.new()
+	preview.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if item == null:
+		return preview
+
+	var half: float = slot_size * 0.5
+	var slot_bg: TextureRect = TextureRect.new()
+	# ВАЖЛИВО: спочатку expand_mode = EXPAND_IGNORE_SIZE, і лише потім texture/size,
+	# інакше Godot 4 розтягне TextureRect до нативного розміру PNG (256x256).
+	slot_bg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	slot_bg.stretch_mode = TextureRect.STRETCH_SCALE
+	slot_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	slot_bg.texture = ItemData.get_rarity_slot_texture(item.rarity)
+	slot_bg.custom_minimum_size = Vector2(slot_size, slot_size)
+	slot_bg.size = Vector2(slot_size, slot_size)
+	slot_bg.position = Vector2(-half, -half)
+	slot_bg.modulate = Color(1.0, 1.0, 1.0, 0.94)
+	preview.add_child(slot_bg)
+
+	var icon_rect: TextureRect = TextureRect.new()
+	icon_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	icon_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	icon_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	icon_rect.texture = item.icon
+	icon_rect.position = Vector2(2.0, 2.0)
+	icon_rect.size = Vector2(slot_size - 4.0, slot_size - 4.0)
+	icon_rect.custom_minimum_size = Vector2(slot_size - 4.0, slot_size - 4.0)
+	slot_bg.add_child(icon_rect)
+
+	if item is EquipmentData and (item as EquipmentData).enchant_level > 0:
+		var ench_lbl: Label = Label.new()
+		ench_lbl.text = "+%d" % (item as EquipmentData).enchant_level
+		ench_lbl.position = Vector2(4.0, 1.0)
+		ench_lbl.size = Vector2(36.0, 18.0)
+		ench_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		ench_lbl.add_theme_font_size_override("font_size", 12)
+		ench_lbl.add_theme_color_override("font_color", GOLD_BRIGHT)
+		ench_lbl.add_theme_color_override("font_outline_color", TEXT_OUTLINE)
+		ench_lbl.add_theme_constant_override("outline_size", 3)
+		slot_bg.add_child(ench_lbl)
+
+	if item.quantity > 1:
+		var qty_lbl: Label = Label.new()
+		qty_lbl.text = str(item.quantity)
+		qty_lbl.position = Vector2(3.0, slot_size - 18.0)
+		qty_lbl.size = Vector2(slot_size - 6.0, 17.0)
+		qty_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		qty_lbl.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
+		qty_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		qty_lbl.add_theme_font_size_override("font_size", 12)
+		qty_lbl.add_theme_color_override("font_color", TEXT_PRIMARY)
+		qty_lbl.add_theme_color_override("font_outline_color", TEXT_OUTLINE)
+		qty_lbl.add_theme_constant_override("outline_size", 3)
+		slot_bg.add_child(qty_lbl)
+
+	return preview

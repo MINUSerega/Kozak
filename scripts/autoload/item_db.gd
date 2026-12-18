@@ -191,6 +191,8 @@ func _parse_rarity(value: String) -> ItemData.Rarity:
 			return ItemData.Rarity.EPIC
 		"LEGENDARY":
 			return ItemData.Rarity.LEGENDARY
+		"UNIQUE":
+			return ItemData.Rarity.UNIQUE
 		_:
 			return ItemData.Rarity.COMMON
 

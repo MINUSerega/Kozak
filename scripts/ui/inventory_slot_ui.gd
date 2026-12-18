@@ -13,6 +13,7 @@ signal item_swap_requested(from_index: int, to_index: int)
 signal unequip_drop_requested(equip_slot_type: int)
 
 const ICON_LOCK_PATH: String = "res://ui/sprites/icons/icon_lock.svg"
+const DEFAULT_SLOT_FRAME_PATH: String = "res://ui/sprites/slot_ink.png"
 
 var inventory_index: int = -1
 var visual_slot_index: int = 0
@@ -24,6 +25,7 @@ var is_marked_for_delete: bool = false
 
 @onready var _icon_rect: TextureRect = get_node_or_null("Icon") as TextureRect
 @onready var _amount_label: Label = get_node_or_null("AmountLabel") as Label
+var _default_slot_tex: Texture2D = null
 var _rarity_bg: ColorRect = null
 var _rarity_border: Panel = null
 var _rarity_border_style: StyleBoxFlat = null
@@ -35,6 +37,10 @@ var _enchant_label: Label = null
 func _ready() -> void:
 	# PASS дозволяє колесу миші прокручувати ScrollContainer інвентарю, не втрачаючи кліки й Drag & Drop
 	mouse_filter = Control.MOUSE_FILTER_PASS
+	_default_slot_tex = texture
+	if _default_slot_tex == null and ResourceLoader.exists(DEFAULT_SLOT_FRAME_PATH):
+		_default_slot_tex = load(DEFAULT_SLOT_FRAME_PATH) as Texture2D
+		texture = _default_slot_tex
 	_ensure_visual_layers()
 
 func _ensure_visual_layers() -> void:
@@ -150,6 +156,8 @@ func set_slot_data(
 	_ensure_visual_layers()
 
 	if is_locked:
+		if _default_slot_tex != null:
+			texture = _default_slot_tex
 		if _icon_rect != null:
 			_icon_rect.texture = null
 		if _amount_label != null:
@@ -173,20 +181,29 @@ func set_slot_data(
 		var disp_name: String = (item as EquipmentData).get_display_name() if item is EquipmentData else item.get_localized_name()
 		tooltip_text = "%s (%s)" % [disp_name, ItemData.get_rarity_label_uk(item.rarity)]
 
-		_rarity_bg.color = ItemData.get_rarity_bg_color(item.rarity)
-		_rarity_bg.visible = true
-		_rarity_border.visible = true
+		# Текстурована клітинка рідкісності з м'якою внутрішньою фаскою без різких векторних рамок
+		var rarity_tex: Texture2D = ItemData.get_rarity_slot_texture(item.rarity)
+		if rarity_tex != null:
+			texture = rarity_tex
+			_rarity_bg.visible = false
+		else:
+			if _default_slot_tex != null:
+				texture = _default_slot_tex
+			_rarity_bg.color = ItemData.get_rarity_bg_color(item.rarity)
+			_rarity_bg.visible = true
 
 		if is_marked_for_delete:
 			_rarity_border_style.border_color = UIPalette.DANGER_BORDER
+			_rarity_border.visible = true
 			_trash_overlay.visible = true
 			_trash_badge.visible = true
 		elif selected:
 			_rarity_border_style.border_color = UIPalette.GOLD_BRIGHT
+			_rarity_border.visible = true
 			_trash_overlay.visible = false
 			_trash_badge.visible = false
 		else:
-			_rarity_border_style.border_color = ItemData.get_rarity_border_color(item.rarity)
+			_rarity_border.visible = false
 			_trash_overlay.visible = false
 			_trash_badge.visible = false
 
@@ -204,8 +221,10 @@ func set_slot_data(
 			else:
 				_enchant_label.hide()
 
-		modulate = Color(1.14, 1.10, 0.98, 1.0) if selected else Color.WHITE
+		modulate = Color(1.06, 1.04, 1.0, 1.0) if selected else Color.WHITE
 	else:
+		if _default_slot_tex != null:
+			texture = _default_slot_tex
 		if _icon_rect != null:
 			_icon_rect.texture = null
 		tooltip_text = ""
@@ -249,17 +268,7 @@ func _get_drag_data(_at_position: Vector2) -> Variant:
 	if is_locked or current_item == null or inventory_index < 0:
 		return null
 
-	var preview: Control = Control.new()
-	var preview_icon: TextureRect = TextureRect.new()
-	preview_icon.texture = current_item.icon
-	preview_icon.custom_minimum_size = Vector2(50.0, 50.0)
-	preview_icon.size = Vector2(50.0, 50.0)
-	preview_icon.position = Vector2(-25.0, -25.0)
-	preview_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	preview_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	preview_icon.modulate = Color(1.0, 1.0, 1.0, 0.90)
-	preview.add_child(preview_icon)
-	set_drag_preview(preview)
+	set_drag_preview(UIPalette.create_item_drag_preview(current_item, 50.0))
 
 	return {
 		"source": "inventory",

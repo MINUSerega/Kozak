@@ -494,8 +494,13 @@ func _apply_rarity_header(header_style: StyleBoxTexture, icon_style: StyleBoxTex
 	if header_style != null:
 		header_style.modulate_color = _get_rarity_header_tint(rarity)
 	if icon_style != null:
-		var border_col: Color = ItemData.get_rarity_border_color(rarity)
-		icon_style.modulate_color = Color.WHITE.lerp(border_col, 0.45)
+		var rarity_tex: Texture2D = ItemData.get_rarity_slot_texture(rarity)
+		if rarity_tex != null:
+			icon_style.texture = rarity_tex
+			icon_style.modulate_color = Color.WHITE
+		else:
+			var border_col: Color = ItemData.get_rarity_border_color(rarity)
+			icon_style.modulate_color = Color.WHITE.lerp(border_col, 0.45)
 
 func _get_rarity_header_tint(rarity: ItemData.Rarity) -> Color:
 	match rarity:
@@ -507,6 +512,8 @@ func _get_rarity_header_tint(rarity: ItemData.Rarity) -> Color:
 			return Color(0.40, 0.21, 0.60, 0.94)
 		ItemData.Rarity.LEGENDARY:
 			return Color(0.62, 0.38, 0.14, 0.96)
+		ItemData.Rarity.UNIQUE:
+			return Color(0.58, 0.16, 0.18, 0.96)
 		_:
 			return Color(0.28, 0.26, 0.23, 0.90)
 
@@ -546,8 +553,13 @@ func _make_rarity_header_style(rarity: ItemData.Rarity) -> StyleBoxTexture:
 
 func _make_icon_frame_style(rarity: ItemData.Rarity) -> StyleBoxTexture:
 	var st: StyleBoxTexture = StyleBoxTexture.new()
-	if ResourceLoader.exists(TEX_SLOT_FRAME):
+	var rarity_tex: Texture2D = ItemData.get_rarity_slot_texture(rarity)
+	if rarity_tex != null:
+		st.texture = rarity_tex
+		st.modulate_color = Color.WHITE
+	elif ResourceLoader.exists(TEX_SLOT_FRAME):
 		st.texture = load(TEX_SLOT_FRAME) as Texture2D
+		st.modulate_color = Color.WHITE.lerp(ItemData.get_rarity_border_color(rarity), 0.45)
 	st.texture_margin_left = 6.0
 	st.texture_margin_right = 6.0
 	st.texture_margin_top = 6.0
@@ -556,7 +568,6 @@ func _make_icon_frame_style(rarity: ItemData.Rarity) -> StyleBoxTexture:
 	st.content_margin_right = 3.0
 	st.content_margin_top = 3.0
 	st.content_margin_bottom = 3.0
-	st.modulate_color = Color.WHITE.lerp(ItemData.get_rarity_border_color(rarity), 0.45)
 	return st
 
 func _clear_children(node: Node) -> void:
