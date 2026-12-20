@@ -172,9 +172,9 @@ func redeem_code(raw_input: String) -> Dictionary:
 		player.add_premium_currency(prem_amount)
 		reward_parts.append(LocalizationManager.tf("PROMO_REWARD_PREM_FMT", [prem_amount]))
 
-	var item_db: Node = get_node_or_null("/root/ItemDB")
+	var item_db: ItemDB = GameDB.items
 	var items_val: Variant = entry.get("items", [])
-	if items_val is Array and item_db != null and item_db.has_method("create_item"):
+	if items_val is Array and item_db != null:
 		for raw_item: Variant in (items_val as Array):
 			if not (raw_item is Dictionary):
 				continue
@@ -183,9 +183,8 @@ func redeem_code(raw_input: String) -> Dictionary:
 			var qty: int = maxi(1, int(item_spec.get("qty", 1)))
 			if item_id.is_empty():
 				continue
-			var created: Variant = item_db.call("create_item", item_id, qty)
-			if created is ItemData:
-				var item_obj: ItemData = created as ItemData
+			var item_obj: ItemData = item_db.create_item(item_id, qty)
+			if item_obj != null:
 				player.add_item(item_obj)
 				var item_title: String = item_obj.get_localized_name()
 				if qty > 1:

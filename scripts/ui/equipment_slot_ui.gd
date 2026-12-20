@@ -121,7 +121,7 @@ func refresh_slot(item: EquipmentData) -> void:
 		return
 
 	if item != null:
-		_icon_rect.texture = item.icon
+		_icon_rect.texture = item.get_icon()
 		_empty_label.hide()
 		if _empty_icon_rect != null:
 			_empty_icon_rect.hide()

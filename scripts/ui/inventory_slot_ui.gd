@@ -183,7 +183,7 @@ func set_slot_data(
 
 	if item != null:
 		if _icon_rect != null:
-			_icon_rect.texture = item.icon
+			_icon_rect.texture = item.get_icon()
 		var disp_name: String = (item as EquipmentData).get_display_name() if item is EquipmentData else item.get_localized_name()
 		tooltip_text = "%s (%s)" % [disp_name, ItemData.get_rarity_label_uk(item.rarity)]
 

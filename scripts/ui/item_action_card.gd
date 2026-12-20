@@ -397,7 +397,7 @@ func show_item(slot_index: int, item: ItemData, compared_equipped: EquipmentData
 
 	# 1. Заповнення основної (правої) картки обраного предмета
 	_apply_rarity_header(_main_header_style, _main_icon_style, item.rarity)
-	_icon_rect.texture = item.icon
+	_icon_rect.texture = item.get_icon()
 	if _main_enchant_label != null:
 		if eq_item != null and eq_item.enchant_level > 0:
 			_main_enchant_label.text = "+%d" % eq_item.enchant_level
@@ -449,7 +449,7 @@ func show_item(slot_index: int, item: ItemData, compared_equipped: EquipmentData
 		_populate_comparison_stats(_stats_vbox, eq_item, compared_equipped, true)
 
 		_apply_rarity_header(_eq_header_style, _eq_icon_style, compared_equipped.rarity)
-		_eq_icon_rect.texture = compared_equipped.icon
+		_eq_icon_rect.texture = compared_equipped.get_icon()
 		if _eq_enchant_label != null:
 			if compared_equipped.enchant_level > 0:
 				_eq_enchant_label.text = "+%d" % compared_equipped.enchant_level

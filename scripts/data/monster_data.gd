@@ -9,9 +9,41 @@ class_name MonsterData
 @export var xp_reward: int = 10
 
 @export_category("Характеристики")
-## Посилання на базові атрибути моба
-@export var base_attributes: AttributeData
+@export var strength: float = 10.0
+@export var dexterity: float = 0.0
+@export var intelligence: float = 0.0
+@export var constitution: float = 0.0
+@export var max_health: float = 100.0
+@export var physical_damage: float = 0.0
+@export var armor: float = 0.0
+@export var movement_speed: float = 150.0
+@export var detection_radius: float = 200.0
+@export var chase_limit: float = 400.0
+@export var attack_range: float = 40.0
+@export var attack_speed: float = 1.0
+@export var respawn_time: float = 15.0
 
 @export_category("Таблиця Луту (Дроп)")
-## Словник луту у форматі: { "item_id": { "chance": 0.5, "min": 1, "max": 3 } }
-@export var drops: Dictionary = {}
+@export var drops: Array[MonsterDropEntry] = []
+
+## Створює незалежний екземпляр AttributeData для ініціалізації StatsComponent ворога.
+## ВАЖЛИВО: StatsComponent.get_stat("physical_damage") вже додає strength * 2.0,
+## а get_stat("max_health") додає constitution * 10.0 — тому тут передаємо точні значення без дублювання.
+func create_attributes() -> AttributeData:
+	var attrs: AttributeData = AttributeData.new()
+	attrs.strength = strength
+	attrs.dexterity = dexterity
+	attrs.intelligence = intelligence
+	attrs.constitution = constitution
+	attrs.luck = 0.0
+	attrs.max_health = maxf(1.0, max_health)
+	attrs.physical_damage = maxf(0.0, physical_damage)
+	attrs.armor = maxf(0.0, armor)
+	attrs.movement_speed = maxf(10.0, movement_speed)
+	attrs.detection_radius = maxf(10.0, detection_radius)
+	attrs.chase_limit = maxf(10.0, chase_limit)
+	attrs.attack_range = maxf(10.0, attack_range)
+	attrs.attack_speed = maxf(0.1, attack_speed)
+	attrs.respawn_time = maxf(0.5, respawn_time)
+	attrs.xp_reward = maxi(0, xp_reward)
+	return attrs

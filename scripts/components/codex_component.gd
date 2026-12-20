@@ -36,13 +36,12 @@ func get_completed_count() -> int:
 ## Повертає список локалізованих текстів усіх активних перманентних бонусів Кодексу
 func get_active_bonus_labels() -> Array[String]:
 	var labels: Array[String] = []
-	var db: CodexDB = CodexDB.get_instance()
+	var db: CodexDB = GameDB.codex
 	if db == null:
 		return labels
-	for entry: Dictionary in db.get_all_entries():
-		var cid: String = str(entry.get("id", ""))
-		if is_collection_completed(cid):
-			labels.append(LocalizationManager.codex_bonus(cid, str(entry.get("bonus_label", ""))))
+	for entry: CodexEntryData in db.get_all_entries():
+		if is_collection_completed(entry.id):
+			labels.append(LocalizationManager.codex_bonus(entry.id, entry.bonus_label))
 	return labels
 
 ## Реєстрація предмета (або дублікатів) із сумки гравця в обраний запис Кодексу
@@ -50,22 +49,19 @@ func register_item(codex_id: String, item_id: String, player: Player) -> int:
 	if player == null or not is_instance_valid(player) or is_collection_completed(codex_id):
 		return 0
 
-	var db: CodexDB = CodexDB.get_instance()
+	var db: CodexDB = GameDB.codex
 	if db == null:
 		return 0
 
-	var entry: Dictionary = db.get_entry(codex_id)
-	if entry.is_empty():
+	var entry: CodexEntryData = db.get_entry(codex_id)
+	if entry == null:
 		return 0
 
 	var target_qty: int = 0
-	var req_items: Array = entry.get("required_items", []) as Array
-	for req_var: Variant in req_items:
-		if req_var is Dictionary:
-			var req_dict: Dictionary = req_var as Dictionary
-			if str(req_dict.get("item_id", "")) == item_id:
-				target_qty = int(req_dict.get("qty", 1))
-				break
+	for req: ItemQuantity in entry.required_items:
+		if req.item_id == item_id:
+			target_qty = req.quantity
+			break
 
 	if target_qty <= 0:
 		return 0
@@ -97,48 +93,36 @@ func register_item(codex_id: String, item_id: String, player: Player) -> int:
 
 	return to_consume
 
-func _check_and_complete_collection(codex_id: String, entry: Dictionary) -> bool:
+func _check_and_complete_collection(codex_id: String, entry: CodexEntryData) -> bool:
 	if is_collection_completed(codex_id):
 		return false
 
-	var req_items: Array = entry.get("required_items", []) as Array
-	for req_var: Variant in req_items:
-		if req_var is Dictionary:
-			var req_dict: Dictionary = req_var as Dictionary
-			var req_id: String = str(req_dict.get("item_id", ""))
-			var req_qty: int = int(req_dict.get("qty", 1))
-			if get_registered_qty(codex_id, req_id) < req_qty:
-				return false
+	for req: ItemQuantity in entry.required_items:
+		if get_registered_qty(codex_id, req.item_id) < req.quantity:
+			return false
 
 	_completed[codex_id] = true
 	_apply_single_bonus(codex_id, entry)
-	collection_completed.emit(
-		codex_id,
-		str(entry.get("title", "")),
-		str(entry.get("bonus_label", ""))
-	)
+	collection_completed.emit(codex_id, entry.title, entry.bonus_label)
 	return true
 
-func _apply_single_bonus(codex_id: String, entry: Dictionary) -> void:
+func _apply_single_bonus(codex_id: String, entry: CodexEntryData) -> void:
 	if stats_component == null or not is_instance_valid(stats_component):
 		return
-	var stat_name: String = str(entry.get("bonus_stat", ""))
-	var bonus_val: float = float(entry.get("bonus_value", 0.0))
-	if not stat_name.is_empty() and not is_zero_approx(bonus_val):
-		stats_component.add_modifier(stat_name, "codex_" + codex_id, bonus_val)
+	if not entry.bonus_stat.is_empty() and not is_zero_approx(entry.bonus_value):
+		stats_component.add_modifier(entry.bonus_stat, "codex_" + codex_id, entry.bonus_value)
 
 ## Повне повторне застосування всіх відкритих бонусів Кодексу до StatsComponent
 func apply_all_bonuses() -> void:
-	var db: CodexDB = CodexDB.get_instance()
+	var db: CodexDB = GameDB.codex
 	if db == null or stats_component == null:
 		return
 
 	# Спочатку прибираємо старі модифікатори Кодексу (на випадок завантаження іншого сейву)
-	for entry: Dictionary in db.get_all_entries():
-		var cid: String = str(entry.get("id", ""))
-		stats_component.remove_all_modifiers_from_source("codex_" + cid)
-		if is_collection_completed(cid):
-			_apply_single_bonus(cid, entry)
+	for entry: CodexEntryData in db.get_all_entries():
+		stats_component.remove_all_modifiers_from_source("codex_" + entry.id)
+		if is_collection_completed(entry.id):
+			_apply_single_bonus(entry.id, entry)
 
 ## Серіалізація Кодексу для SaveManager / Steam Cloud
 func to_dict() -> Dictionary:

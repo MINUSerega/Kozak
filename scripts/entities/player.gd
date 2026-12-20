@@ -337,18 +337,17 @@ func from_dict(data: Dictionary) -> void:
 	if codex != null and codex_data is Dictionary:
 		codex.from_dict(codex_data as Dictionary)
 
-	var item_db: Node = get_node_or_null("/root/ItemDB")
+	var item_db: ItemDB = GameDB.items
 	inventory.clear()
 	var saved_inv: Variant = data.get("inventory", [])
-	if saved_inv is Array and item_db != null and item_db.has_method("create_item"):
+	if saved_inv is Array and item_db != null:
 		for entry: Variant in saved_inv as Array:
 			if entry is Dictionary:
 				var entry_dict: Dictionary = entry as Dictionary
 				var item_id: String = str(entry_dict.get("id", ""))
 				var qty: int = maxi(1, int(entry_dict.get("quantity", 1)))
-				var created: Variant = item_db.call("create_item", item_id, qty)
-				if created is ItemData:
-					var item_obj: ItemData = created as ItemData
+				var item_obj: ItemData = item_db.create_item(item_id, qty)
+				if item_obj != null:
 					if item_obj is EquipmentData:
 						(item_obj as EquipmentData).enchant_level = clampi(int(entry_dict.get("enchant_level", 0)), 0, EquipmentData.MAX_ENCHANT_LEVEL)
 					inventory.append(item_obj)
@@ -358,7 +357,7 @@ func from_dict(data: Dictionary) -> void:
 		unequip_slot(int(slot_key))
 
 	var saved_eq: Variant = data.get("equipped_items", {})
-	if saved_eq is Dictionary and item_db != null and item_db.has_method("create_item"):
+	if saved_eq is Dictionary and item_db != null:
 		var eq_dict: Dictionary = saved_eq as Dictionary
 		for slot_key: Variant in eq_dict.keys():
 			var raw_eq: Variant = eq_dict[slot_key]
@@ -370,9 +369,9 @@ func from_dict(data: Dictionary) -> void:
 				ench_lvl = clampi(int(raw_dict.get("enchant_level", 0)), 0, EquipmentData.MAX_ENCHANT_LEVEL)
 			else:
 				item_id = str(raw_eq)
-			var created: Variant = item_db.call("create_item", item_id, 1)
-			if created is EquipmentData:
-				var eq_inst: EquipmentData = created as EquipmentData
+			var created_item: ItemData = item_db.create_item(item_id, 1)
+			if created_item is EquipmentData:
+				var eq_inst: EquipmentData = created_item as EquipmentData
 				eq_inst.enchant_level = ench_lvl
 				equip_item(eq_inst, int(slot_key))
 
@@ -777,8 +776,9 @@ func equip_item(equip_data: EquipmentData, override_slot: int = -1) -> void:
 	if eff_spd != 0.0:
 		stats.add_modifier("movement_speed", source_key, eff_spd)
 		
-	if equip_data.equipment_texture != null and weapon_sprite != null and slot == EquipmentData.EquipmentSlot.WEAPON:
-		weapon_sprite.texture = equip_data.equipment_texture
+	var eq_tex: Texture2D = equip_data.get_equipment_texture()
+	if eq_tex != null and weapon_sprite != null and slot == EquipmentData.EquipmentSlot.WEAPON:
+		weapon_sprite.texture = eq_tex
 		
 	equipment_changed.emit()
 

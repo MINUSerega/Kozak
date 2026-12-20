@@ -4,6 +4,16 @@ class_name StatsComponent
 ## Сигнал про зміну будь-якої характеристики (для UI та HealthComponent)
 signal stats_recalculated
 
+## Перелік валідних ключів характеристик (використовується валідатором CodexDB / модифікаторів)
+const VALID_STAT_NAMES: PackedStringArray = [
+	"strength", "dexterity", "intelligence", "constitution", "luck",
+	"max_health", "base_max_health", "health_regeneration", "max_mana", "mana_regeneration",
+	"physical_damage", "magic_damage", "attack_speed", "attack_range",
+	"critical_chance", "critical_multiplier", "life_steal", "cooldown_reduction",
+	"armor", "magic_resistance", "evasion", "block_chance", "crowd_control_reduction", "thorns",
+	"movement_speed", "xp_reward", "gold_find", "magic_find"
+]
+
 @export var base_attributes: AttributeData
 
 # Кеш базових значень характеристик: { String: float }

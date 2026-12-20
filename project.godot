@@ -18,9 +18,8 @@ config/icon="res://icon.svg"
 
 [autoload]
 
-MonsterDB="*res://scripts/autoload/monster_db.gd"
+GameDB="*res://scripts/autoload/game_db.gd"
 DisplayManager="*uid://dkwjdbcsfk3vn"
-ItemDB="*uid://c6ph5u8klc50y"
 AdminPanel="*uid://cukuvs0483epj"
 
 [display]

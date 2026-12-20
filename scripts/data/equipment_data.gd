@@ -78,9 +78,19 @@ static func is_rune_slot(slot_id: int) -> bool:
 @export var equipment_scene: PackedScene
 # Або якщо ми просто міняємо текстуру спрайта:
 @export var equipment_texture: Texture2D
+## Шлях до текстури екіпірування на Skeleton2D для лінивого завантаження
+@export var equipment_texture_path: String = ""
 
 const MAX_ENCHANT_LEVEL: int = 15
 const SAFE_ENCHANT_LEVEL: int = 3
+
+## Повертає текстуру спорядження для Skeleton2D із лінивим підвантаженням і кешуванням
+func get_equipment_texture() -> Texture2D:
+	if equipment_texture != null:
+		return equipment_texture
+	if not equipment_texture_path.is_empty():
+		equipment_texture = ItemData.load_cached_texture(equipment_texture_path)
+	return equipment_texture
 
 ## Локалізована назва предмета з рівнем заточки (напр. "Козацька Шабля +5")
 func get_display_name() -> String:

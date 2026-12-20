@@ -215,15 +215,14 @@ func refresh_shop() -> void:
 
 func _populate_buy_list() -> void:
 	_clear_children(_buy_list)
-	var item_db: Node = get_node_or_null("/root/ItemDB")
-	if item_db == null or not item_db.has_method("create_item"):
+	var item_db: ItemDB = GameDB.items
+	if item_db == null:
 		return
 
 	for item_id: String in _current_npc.shop_item_ids:
-		var preview_var: Variant = item_db.call("create_item", item_id, 1)
-		if not (preview_var is ItemData):
+		var item: ItemData = item_db.get_template(item_id)
+		if item == null:
 			continue
-		var item: ItemData = preview_var as ItemData
 		var buy_price: int = maxi(1, int(roundf(float(item.price) * _current_npc.buy_multiplier)))
 
 		var row_panel: PanelContainer = _create_row_panel()
@@ -328,11 +327,10 @@ func _on_buy_item_pressed(item_id: String, buy_price: int) -> void:
 		_set_status(LocalizationManager.t("SHOP_NO_GOLD"), UIPalette.STAT_NEGATIVE)
 		return
 
-	var item_db: Node = get_node_or_null("/root/ItemDB")
-	if item_db != null and item_db.has_method("create_item"):
-		var created: Variant = item_db.call("create_item", item_id, 1)
-		if created is ItemData:
-			var new_item: ItemData = created as ItemData
+	var item_db: ItemDB = GameDB.items
+	if item_db != null:
+		var new_item: ItemData = item_db.create_item(item_id, 1)
+		if new_item != null:
 			_player.add_item(new_item)
 			_set_status(LocalizationManager.tf("SHOP_BOUGHT_FMT", [new_item.get_localized_name(), buy_price]), UIPalette.STAT_POSITIVE)
 			refresh_shop()
@@ -401,7 +399,7 @@ func _create_item_icon_frame(item: ItemData) -> PanelContainer:
 	frame.add_theme_stylebox_override("panel", st)
 
 	var icon: TextureRect = TextureRect.new()
-	icon.texture = item.icon if item != null else null
+	icon.texture = item.get_icon() if item != null else null
 	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	frame.add_child(icon)

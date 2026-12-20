@@ -1,0 +1,101 @@
+extends Node
+
+## Сигнал повного перезавантаження всіх CSV-баз (після F1 reload)
+signal databases_reloaded
+
+## Єдині типізовані точки доступу до всіх баз даних проєкту
+var items: ItemDB = null
+var monsters: MonsterDB = null
+var npcs: NpcDB = null
+var recipes: RecipeDB = null
+var codex: CodexDB = null
+
+func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
+
+	items = ItemDB.new()
+	items.name = "ItemDB"
+	add_child(items)
+
+	monsters = MonsterDB.new()
+	monsters.name = "MonsterDB"
+	add_child(monsters)
+
+	npcs = NpcDB.new()
+	npcs.name = "NpcDB"
+	add_child(npcs)
+
+	recipes = RecipeDB.new()
+	recipes.name = "RecipeDB"
+	add_child(recipes)
+
+	codex = CodexDB.new()
+	codex.name = "CodexDB"
+	add_child(codex)
+
+	# У debug-режимі автоматично перевіряємо цілісність усіх таблиць та зв'язків при старті гри
+	if OS.is_debug_build():
+		validate_all(true)
+
+## Гаряче перезавантаження всіх 5 CSV-баз, скидання кешу текстур та повторна валідація
+func reload_all() -> Array[String]:
+	ItemData.clear_texture_cache()
+	if items != null:
+		items.reload_database()
+	if monsters != null:
+		monsters.reload_database()
+	if npcs != null:
+		npcs.reload_database()
+	if recipes != null:
+		recipes.reload_database()
+	if codex != null:
+		codex.reload_database()
+
+	var issues: Array[String] = validate_all(true)
+	databases_reloaded.emit()
+	return issues
+
+## Повна крос-таблична перевірка всіх баз даних та промокодів (повертає масив знайдених проблем)
+func validate_all(log_warnings: bool = false) -> Array[String]:
+	var issues: Array[String] = []
+
+	if items != null:
+		issues.append_array(items.validate())
+	if monsters != null:
+		issues.append_array(monsters.validate(items))
+	if npcs != null:
+		issues.append_array(npcs.validate(items))
+	if recipes != null:
+		issues.append_array(recipes.validate(items))
+	if codex != null:
+		issues.append_array(codex.validate(items))
+
+	# Додаткова перевірка предметів у реєстрі промокодів
+	if items != null:
+		for promo_key: Variant in PromoCodeManager.PROMO_REGISTRY.keys():
+			var entry_val: Variant = PromoCodeManager.PROMO_REGISTRY[promo_key]
+			if not (entry_val is Dictionary):
+				continue
+			var entry_dict: Dictionary = entry_val as Dictionary
+			var items_val: Variant = entry_dict.get("items", [])
+			if items_val is Array:
+				for raw_spec: Variant in (items_val as Array):
+					if raw_spec is Dictionary:
+						var spec_id: String = str((raw_spec as Dictionary).get("id", ""))
+						if not spec_id.is_empty() and not items.has_item(spec_id):
+							issues.append("PromoCodeManager: Промокод '%s' посилається на неіснуючий предмет '%s'." % [str(promo_key), spec_id])
+
+	if log_warnings:
+		for msg: String in issues:
+			push_warning("[GameDB Validation] " + msg)
+
+	return issues
+
+## Коротка зведена статистика завантажених записів (для Адмін-панелі F1)
+func get_summary_text() -> String:
+	var i_cnt: int = items.get_count() if items != null else 0
+	var m_cnt: int = monsters.get_count() if monsters != null else 0
+	var n_cnt: int = npcs.get_count() if npcs != null else 0
+	var r_cnt: int = recipes.get_count() if recipes != null else 0
+	var c_cnt: int = codex.get_count() if codex != null else 0
+	return "Items: %d | Mobs: %d | NPCs: %d | Recipes: %d | Codex: %d" % [i_cnt, m_cnt, n_cnt, r_cnt, c_cnt]

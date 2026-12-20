@@ -222,7 +222,7 @@ func close_codex() -> void:
 
 func _rebuild_filters() -> void:
 	_clear_children(_filter_bar)
-	var db: CodexDB = CodexDB.get_instance()
+	var db: CodexDB = GameDB.codex
 	var categories: Array[String] = [ALL_CATEGORY_KEY]
 	if db != null:
 		for cat: String in db.get_categories():
@@ -257,12 +257,12 @@ func refresh_codex() -> void:
 	if _player == null or not is_instance_valid(_player) or _player.codex == null:
 		return
 
-	var db: CodexDB = CodexDB.get_instance()
-	var item_db: Node = get_node_or_null("/root/ItemDB")
+	var db: CodexDB = GameDB.codex
+	var item_db: ItemDB = GameDB.items
 	if db == null:
 		return
 
-	var all_entries: Array[Dictionary] = db.get_all_entries()
+	var all_entries: Array[CodexEntryData] = db.get_all_entries()
 	var completed_cnt: int = _player.codex.get_completed_count()
 	_progress_label.text = LocalizationManager.tf("CODEX_PROGRESS_FMT", [completed_cnt, all_entries.size()])
 
@@ -274,17 +274,16 @@ func refresh_codex() -> void:
 
 	_clear_children(_entries_list)
 
-	for entry: Dictionary in all_entries:
-		var cat: String = str(entry.get("category", ""))
-		if _selected_category != ALL_CATEGORY_KEY and cat != _selected_category:
+	for entry: CodexEntryData in all_entries:
+		if _selected_category != ALL_CATEGORY_KEY and entry.category != _selected_category:
 			continue
 		_build_collection_card(entry, item_db)
 
-func _build_collection_card(entry: Dictionary, item_db: Node) -> void:
-	var cid: String = str(entry.get("id", ""))
-	var title: String = LocalizationManager.codex_title(cid, str(entry.get("title", "")))
-	var category: String = LocalizationManager.codex_category(str(entry.get("category", "")))
-	var bonus_label: String = LocalizationManager.codex_bonus(cid, str(entry.get("bonus_label", "")))
+func _build_collection_card(entry: CodexEntryData, item_db: ItemDB) -> void:
+	var cid: String = entry.id
+	var title: String = LocalizationManager.codex_title(cid, entry.title)
+	var category: String = LocalizationManager.codex_category(entry.category)
+	var bonus_label: String = LocalizationManager.codex_bonus(cid, entry.bonus_label)
 	var is_done: bool = _player.codex.is_collection_completed(cid)
 
 	var card: PanelContainer = PanelContainer.new()
@@ -316,22 +315,14 @@ func _build_collection_card(entry: Dictionary, item_db: Node) -> void:
 	card_vbox.add_child(HSeparator.new())
 
 	# Рядки потрібних предметів
-	var req_items: Array = entry.get("required_items", []) as Array
-	for req_var: Variant in req_items:
-		if not (req_var is Dictionary):
-			continue
-		var req: Dictionary = req_var as Dictionary
-		var item_id: String = str(req.get("item_id", ""))
-		var target_qty: int = int(req.get("qty", 1))
+	for req: ItemQuantity in entry.required_items:
+		var item_id: String = req.item_id
+		var target_qty: int = req.quantity
 		var reg_qty: int = _player.codex.get_registered_qty(cid, item_id)
 		var slot_done: bool = reg_qty >= target_qty
 		var in_bag: int = _player.count_item_by_id(item_id)
 
-		var item_preview: ItemData = null
-		if item_db != null and item_db.has_method("create_item"):
-			var created: Variant = item_db.call("create_item", item_id, 1)
-			if created is ItemData:
-				item_preview = created as ItemData
+		var item_preview: ItemData = item_db.get_template(item_id) if item_db != null else null
 
 		var item_row: HBoxContainer = HBoxContainer.new()
 		item_row.add_theme_constant_override("separation", 10)
@@ -390,7 +381,7 @@ func _create_item_icon_frame(item: ItemData) -> PanelContainer:
 	frame.add_theme_stylebox_override("panel", st)
 
 	var icon: TextureRect = TextureRect.new()
-	icon.texture = item.icon if item != null else null
+	icon.texture = item.get_icon() if item != null else null
 	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	frame.add_child(icon)
@@ -447,9 +438,9 @@ func _execute_register(codex_id: String, item_id: String, item_name: String) -> 
 	var submitted: int = _player.codex.register_item(codex_id, item_id, _player)
 	if submitted > 0:
 		if _player.codex.is_collection_completed(codex_id):
-			var db: CodexDB = CodexDB.get_instance()
-			var entry: Dictionary = db.get_entry(codex_id) if db != null else {}
-			var loc_bonus: String = LocalizationManager.codex_bonus(codex_id, str(entry.get("bonus_label", "")))
+			var db: CodexDB = GameDB.codex
+			var entry: CodexEntryData = db.get_entry(codex_id) if db != null else null
+			var loc_bonus: String = LocalizationManager.codex_bonus(codex_id, entry.bonus_label if entry != null else "")
 			_set_status(LocalizationManager.tf("CODEX_STATUS_DONE", [loc_bonus]), UIPalette.GOLD_BRIGHT)
 		else:
 			_set_status(LocalizationManager.tf("CODEX_STATUS_REG", [item_name, submitted]), UIPalette.STAT_POSITIVE)

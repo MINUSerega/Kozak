@@ -453,6 +453,8 @@ func execute_command(raw_command: String) -> void:
 			_cmd_spawn_res(args)
 		"reload":
 			_cmd_reload()
+		"validate":
+			_cmd_validate()
 		"touch":
 			_cmd_touch(args)
 		"time":
@@ -490,7 +492,8 @@ func _cmd_help() -> void:
 	_append_log("  [b]items[/b] / [b]mobs[/b] / [b]npcs[/b] — показати всі ID у базах")
 	_append_log("  [b]spawn_npc <npc_id> [offset_x][/b] — заспавнити NPC біля гравця")
 	_append_log("  [b]spawn_res <tree|ore|herb> [offset_x][/b] — заспавнити точку збору ресурсів")
-	_append_log("  [b]reload[/b] — перезавантажити CSV-бази предметів, мобів, NPC і рецептів")
+	_append_log("  [b]reload[/b] — перезавантажити всі CSV-бази через GameDB та перевірити цілісність")
+	_append_log("  [b]validate[/b] — перевірити зв'язки ID, дублікати та текстури в усіх базах даних")
 	_append_log("  [b]time <0-24>[/b] — встановити годину доби (напр. time 6, time 22)")
 	_append_log("  [b]timescale <mult>[/b] — прискорити/сповільнити час (напр. timescale 20)")
 	_append_log("  [b]save[/b] / [b]load[/b] — зберегти або завантажити гру (слот 1)")
@@ -509,18 +512,17 @@ func _cmd_give(args: PackedStringArray) -> void:
 		_append_log("[color=#ff6b6b]Гравець не знайдений у сцені.[/color]")
 		return
 
-	var item_db: Node = get_node_or_null("/root/ItemDB")
-	if item_db == null or not item_db.has_method("create_item"):
-		_append_log("[color=#ff6b6b]Autoload ItemDB не підключено у Project Settings![/color]")
+	var item_db: ItemDB = GameDB.items
+	if item_db == null:
+		_append_log("[color=#ff6b6b]Autoload GameDB / ItemDB не ініціалізовано![/color]")
 		return
 
 	var item_id: String = args[1]
 	var qty: int = maxi(1, args[2].to_int()) if args.size() >= 3 else 1
-	var item_res: Variant = item_db.call("create_item", item_id, qty)
-	if item_res is ItemData:
-		var item_data: ItemData = item_res as ItemData
+	var item_data: ItemData = item_db.create_item(item_id, qty)
+	if item_data != null:
 		player.add_item(item_data)
-		_append_log("[color=#7CFC00]Видано: " + item_data.name + " (" + item_id + ") x" + str(qty) + "[/color]")
+		_append_log("[color=#7CFC00]Видано: " + item_data.get_localized_name() + " (" + item_id + ") x" + str(qty) + "[/color]")
 	else:
 		_append_log("[color=#ff6b6b]Предмет '" + item_id + "' не знайдено в ItemDB.[/color]")
 
@@ -537,12 +539,10 @@ func _cmd_spawn(args: PackedStringArray) -> void:
 	var mob_id: String = args[1]
 	var offset_x: float = args[2].to_float() if args.size() >= 3 else 350.0
 
-	var monster_db: Node = get_node_or_null("/root/MonsterDB")
-	if monster_db != null and monster_db.has_method("get_mob_info"):
-		var info: Dictionary = monster_db.call("get_mob_info", mob_id) as Dictionary
-		if info.is_empty():
-			_append_log("[color=#ff6b6b]Моб '" + mob_id + "' не знайдено в MonsterDB.[/color]")
-			return
+	var monster_db: MonsterDB = GameDB.monsters
+	if monster_db == null or not monster_db.has_monster(mob_id):
+		_append_log("[color=#ff6b6b]Моб '" + mob_id + "' не знайдено в MonsterDB.[/color]")
+		return
 
 	if not ResourceLoader.exists(DEFAULT_ENEMY_SCENE_PATH):
 		_append_log("[color=#ff6b6b]Сцену ворога не знайдено: " + DEFAULT_ENEMY_SCENE_PATH + "[/color]")
@@ -647,25 +647,25 @@ func _cmd_heal() -> void:
 		_append_log("[color=#7CFC00]Здоров'я повністю відновлено.[/color]")
 
 func _cmd_list_items() -> void:
-	var item_db: Node = get_node_or_null("/root/ItemDB")
-	if item_db == null or not item_db.has_method("get_all_item_ids"):
-		_append_log("[color=#ff6b6b]ItemDB не підключено.[/color]")
+	var item_db: ItemDB = GameDB.items
+	if item_db == null:
+		_append_log("[color=#ff6b6b]ItemDB не ініціалізовано.[/color]")
 		return
 
-	var ids: Array[String] = item_db.call("get_all_item_ids") as Array[String]
+	var ids: Array[String] = item_db.get_all_item_ids()
 	_append_log("[color=#a6e22e]Предмети в ItemDB (" + str(ids.size()) + "):[/color] " + ", ".join(ids))
 
 func _cmd_list_mobs() -> void:
-	var monster_db: Node = get_node_or_null("/root/MonsterDB")
-	if monster_db == null or not monster_db.has_method("get_all_mob_ids"):
-		_append_log("[color=#ff6b6b]MonsterDB не підключено.[/color]")
+	var monster_db: MonsterDB = GameDB.monsters
+	if monster_db == null:
+		_append_log("[color=#ff6b6b]MonsterDB не ініціалізовано.[/color]")
 		return
 
-	var ids: Array[String] = monster_db.call("get_all_mob_ids") as Array[String]
+	var ids: Array[String] = monster_db.get_all_mob_ids()
 	_append_log("[color=#a6e22e]Монстри в MonsterDB (" + str(ids.size()) + "):[/color] " + ", ".join(ids))
 
 func _cmd_list_npcs() -> void:
-	var npc_db: NpcDB = NpcDB.get_instance()
+	var npc_db: NpcDB = GameDB.npcs
 	if npc_db == null:
 		_append_log("[color=#ff6b6b]NpcDB не ініціалізовано.[/color]")
 		return
@@ -681,7 +681,7 @@ func _cmd_spawn_npc(args: PackedStringArray) -> void:
 		_append_log("[color=#ff6b6b]Гравець не знайдений у сцені.[/color]")
 		return
 	var npc_id: String = args[1]
-	var npc_db: NpcDB = NpcDB.get_instance()
+	var npc_db: NpcDB = GameDB.npcs
 	if npc_db == null or not npc_db.has_npc(npc_id):
 		_append_log("[color=#ff6b6b]NPC '" + npc_id + "' не знайдено в NpcDB.[/color]")
 		return
@@ -716,27 +716,23 @@ func _cmd_spawn_res(args: PackedStringArray) -> void:
 	_append_log("[color=#7CFC00]Заспавнено ресурс '" + kind_str + "' на X=" + str(int(node.global_position.x)) + "[/color]")
 
 func _cmd_reload() -> void:
-	var item_db: Node = get_node_or_null("/root/ItemDB")
-	if item_db != null and item_db.has_method("reload_database"):
-		item_db.call("reload_database")
+	var issues: Array[String] = GameDB.reload_all()
+	_append_log("[color=#7CFC00]GameDB перезавантажено з CSV (%s).[/color]" % GameDB.get_summary_text())
+	if issues.is_empty():
+		_append_log("[color=#7CFC00]Валідація БД: 0 помилок.[/color]")
+	else:
+		_append_log("[color=#ffb347]Валідація БД знайшла %d попереджень:[/color]" % issues.size())
+		for msg: String in issues:
+			_append_log("[color=#ff6b6b]  • %s[/color]" % msg)
 
-	var monster_db: Node = get_node_or_null("/root/MonsterDB")
-	if monster_db != null and monster_db.has_method("reload_database"):
-		monster_db.call("reload_database")
-
-	var npc_db: NpcDB = NpcDB.get_instance()
-	if npc_db != null:
-		npc_db.reload_database()
-
-	var recipe_db: RecipeDB = RecipeDB.get_instance()
-	if recipe_db != null:
-		recipe_db.reload_database()
-
-	var codex_db: CodexDB = CodexDB.get_instance()
-	if codex_db != null:
-		codex_db.reload_database()
-
-	_append_log("[color=#7CFC00]Бази даних ItemDB, MonsterDB, NpcDB, RecipeDB та CodexDB перезавантажено з CSV.[/color]")
+func _cmd_validate() -> void:
+	var issues: Array[String] = GameDB.validate_all(false)
+	if issues.is_empty():
+		_append_log("[color=#7CFC00]Усі бази даних валідні — 0 помилок! (%s)[/color]" % GameDB.get_summary_text())
+	else:
+		_append_log("[color=#ffb347]Знайдено %d проблем у базах даних (%s):[/color]" % [issues.size(), GameDB.get_summary_text()])
+		for msg: String in issues:
+			_append_log("[color=#ff6b6b]  • %s[/color]" % msg)
 
 func _cmd_touch(args: PackedStringArray) -> void:
 	if args.size() < 2:

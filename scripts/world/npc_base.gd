@@ -113,35 +113,27 @@ func _exit_tree() -> void:
 		lm.language_changed.disconnect(_on_language_changed)
 
 func _load_from_db() -> void:
-	var db: NpcDB = NpcDB.get_instance()
+	var db: NpcDB = GameDB.npcs
 	if db == null or not db.has_npc(npc_id):
 		push_warning("NpcBase: Дані для NPC не знайдено у NpcDB -> " + npc_id)
 		return
 
-	var info: Dictionary = db.get_npc_info(npc_id)
-	display_name = str(info.get("name", "Мешканець"))
-	role_title = str(info.get("role", ""))
-	greeting_day = str(info.get("greeting_day", "Здоров був!"))
-	greeting_night = str(info.get("greeting_night", "Доброї ночі!"))
-	buy_multiplier = float(info.get("buy_multiplier", 1.0))
-	sell_multiplier = float(info.get("sell_multiplier", 0.5))
-	move_speed = float(info.get("move_speed", 85.0))
-	patrol_radius = float(info.get("patrol_radius", 70.0))
+	var info: NpcData = db.get_npc(npc_id)
+	if info == null:
+		return
 
-	var raw_lines: Variant = info.get("talk_lines", [])
-	if raw_lines is Array:
-		talk_lines.clear()
-		for entry: Variant in raw_lines as Array:
-			talk_lines.append(str(entry))
+	display_name = info.npc_name if not info.npc_name.is_empty() else "Мешканець"
+	role_title = info.role
+	greeting_day = info.greeting_day if not info.greeting_day.is_empty() else "Здоров був!"
+	greeting_night = info.greeting_night if not info.greeting_night.is_empty() else "Доброї ночі!"
+	buy_multiplier = info.buy_multiplier
+	sell_multiplier = info.sell_multiplier
+	move_speed = info.move_speed
+	patrol_radius = info.patrol_radius
+	talk_lines = info.talk_lines.duplicate()
+	shop_item_ids = info.shop_items.duplicate()
 
-	var raw_shop: Variant = info.get("shop_items", [])
-	if raw_shop is Array:
-		shop_item_ids.clear()
-		for item_id_var: Variant in raw_shop as Array:
-			shop_item_ids.append(str(item_id_var))
-
-	var mode_str: String = str(info.get("schedule_mode", "SLEEP_AT_NIGHT")).to_upper()
-	match mode_str:
+	match info.schedule_mode:
 		"PATROL_AT_NIGHT":
 			schedule_mode = ScheduleMode.PATROL_AT_NIGHT
 		"ALWAYS_ACTIVE":

@@ -233,17 +233,19 @@ func _check_aggro_logic() -> void:
 
 # --- ІНІЦІАЛІЗАЦІЯ З БАЗИ ДАНИХ ---
 func _setup_monster_from_db() -> void:
-	var info: Dictionary = MonsterDB.get_mob_info(monster_id)
-	if info.is_empty():
+	if GameDB.monsters == null:
+		return
+	var mob_data: MonsterData = GameDB.monsters.get_monster(monster_id)
+	if mob_data == null:
 		return
 		
-	mob_level = int(info.get("level", 1))
-	mob_raw_name = str(info.get("name", "Monster"))
-	is_aggressive = bool(info.get("is_aggressive", false))
-	xp_reward = int(info.get("xp_reward", 10))
+	mob_level = mob_data.level
+	mob_raw_name = mob_data.monster_name
+	is_aggressive = mob_data.is_aggressive
+	xp_reward = mob_data.xp_reward
 	
 	if stats != null:
-		stats.base_attributes = MonsterDB.get_attributes(monster_id)
+		stats.base_attributes = mob_data.create_attributes()
 		stats._recalculate_stats()
 		
 		var attrs: AttributeData = stats.base_attributes
@@ -359,7 +361,7 @@ func _on_death() -> void:
 			elif player.has_node("ExperienceComponent"):
 				player.get_node("ExperienceComponent").call("add_experience", xp_reward)
 			
-		var drops: Array[ItemData] = MonsterDB.calculate_loot(monster_id)
+		var drops: Array[ItemData] = GameDB.monsters.calculate_loot(monster_id) if GameDB.monsters != null else []
 		
 		if drops.size() > 0 and loot_bag_scene != null:
 			var bag: Node2D = loot_bag_scene.instantiate() as Node2D

@@ -4,9 +4,6 @@ var localization_manager: LocalizationManager = null
 var settings: GameSettings = null
 var time_manager: TimeManager = null
 var save_manager: SaveManager = null
-var npc_db: NpcDB = null
-var recipe_db: RecipeDB = null
-var codex_db: CodexDB = null
 var promo_manager: PromoCodeManager = null
 
 # Екранний шар гамма-корекції (активується лише коли яскравість != 1.0, щоб мати 0 навантаження за замовчуванням)
@@ -35,18 +32,6 @@ func _ready() -> void:
 	save_manager = SaveManager.new()
 	save_manager.name = "SaveManager"
 	add_child(save_manager)
-
-	npc_db = NpcDB.new()
-	npc_db.name = "NpcDB"
-	add_child(npc_db)
-
-	recipe_db = RecipeDB.new()
-	recipe_db.name = "RecipeDB"
-	add_child(recipe_db)
-
-	codex_db = CodexDB.new()
-	codex_db.name = "CodexDB"
-	add_child(codex_db)
 
 	promo_manager = PromoCodeManager.new()
 	promo_manager.name = "PromoCodeManager"

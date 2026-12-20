@@ -239,23 +239,16 @@ func refresh_all_tabs() -> void:
 # ==============================================================================
 func _populate_craft_tab() -> void:
 	_clear_children(_craft_list)
-	var recipe_db: RecipeDB = RecipeDB.get_instance()
-	var item_db: Node = get_node_or_null("/root/ItemDB")
+	var recipe_db: RecipeDB = GameDB.recipes
+	var item_db: ItemDB = GameDB.items
 	if recipe_db == null or item_db == null:
 		return
 
-	var recipes: Array[Dictionary] = recipe_db.get_all_recipes()
-	for recipe: Dictionary in recipes:
-		var recipe_id: String = str(recipe.get("id", ""))
-		var category: String = str(recipe.get("category", ""))
-		var res_id: String = str(recipe.get("result_item_id", ""))
-		var res_qty: int = int(recipe.get("result_qty", 1))
-		var gold_cost: int = int(recipe.get("gold_cost", 0))
-
-		var preview_var: Variant = item_db.call("create_item", res_id, res_qty)
-		if not (preview_var is ItemData):
+	var recipes: Array[RecipeData] = recipe_db.get_all_recipes()
+	for recipe: RecipeData in recipes:
+		var res_item: ItemData = item_db.get_template(recipe.result_item_id)
+		if res_item == null:
 			continue
-		var res_item: ItemData = preview_var as ItemData
 
 		var row_panel: PanelContainer = _create_row_panel()
 		_craft_list.add_child(row_panel)
@@ -272,24 +265,19 @@ func _populate_craft_tab() -> void:
 		row.add_child(info_box)
 
 		var title_lbl: Label = Label.new()
-		var qty_suffix: String = (" x%d" % res_qty) if res_qty > 1 else ""
-		title_lbl.text = "[%s] %s%s" % [LocalizationManager.recipe_category(category), res_item.get_localized_name(), qty_suffix]
+		var qty_suffix: String = (" x%d" % recipe.result_qty) if recipe.result_qty > 1 else ""
+		title_lbl.text = "[%s] %s%s" % [LocalizationManager.recipe_category(recipe.category), res_item.get_localized_name(), qty_suffix]
 		title_lbl.add_theme_font_size_override("font_size", 16)
 		title_lbl.add_theme_color_override("font_color", ItemActionCard.get_rarity_color(res_item.rarity))
 		info_box.add_child(title_lbl)
 
 		var req_parts: Array[String] = []
-		var ingredients: Array = recipe.get("ingredients", []) as Array
-		for ing_var: Variant in ingredients:
-			if ing_var is Dictionary:
-				var ing: Dictionary = ing_var as Dictionary
-				var ing_id: String = str(ing.get("item_id", ""))
-				var need_qty: int = int(ing.get("qty", 1))
-				var have_qty: int = _player.count_item_by_id(ing_id)
-				var ing_name: String = _get_item_name(item_db, ing_id)
-				req_parts.append("%s: %d/%d" % [ing_name, have_qty, need_qty])
-		if gold_cost > 0:
-			req_parts.append(LocalizationManager.tf("BS_GOLD_WORD", [gold_cost]))
+		for ing: ItemQuantity in recipe.ingredients:
+			var have_qty: int = _player.count_item_by_id(ing.item_id)
+			var ing_name: String = item_db.get_localized_name(ing.item_id)
+			req_parts.append("%s: %d/%d" % [ing_name, have_qty, ing.quantity])
+		if recipe.gold_cost > 0:
+			req_parts.append(LocalizationManager.tf("BS_GOLD_WORD", [recipe.gold_cost]))
 
 		var req_lbl: Label = Label.new()
 		req_lbl.text = LocalizationManager.tf("BS_REQ_FMT", ["  •  ".join(req_parts)])
@@ -298,20 +286,19 @@ func _populate_craft_tab() -> void:
 		req_lbl.add_theme_color_override("font_color", UIPalette.TEXT_SECONDARY)
 		info_box.add_child(req_lbl)
 
-		var can_make: bool = recipe_db.can_craft(recipe_id, _player)
+		var can_make: bool = CraftingSystem.can_craft(recipe.id, _player)
 		var btn_craft: Button = Button.new()
 		btn_craft.text = LocalizationManager.t("BS_BTN_CRAFT")
 		btn_craft.custom_minimum_size = Vector2(150.0, 44.0)
 		btn_craft.focus_mode = Control.FOCUS_NONE
 		btn_craft.disabled = not can_make
-		btn_craft.pressed.connect(_on_craft_pressed.bind(recipe_id))
+		btn_craft.pressed.connect(_on_craft_pressed.bind(recipe.id))
 		row.add_child(btn_craft)
 
 func _on_craft_pressed(recipe_id: String) -> void:
-	var recipe_db: RecipeDB = RecipeDB.get_instance()
-	if recipe_db == null or _player == null:
+	if _player == null:
 		return
-	var crafted: ItemData = recipe_db.craft_recipe(recipe_id, _player)
+	var crafted: ItemData = CraftingSystem.craft_recipe(recipe_id, _player)
 	if crafted != null:
 		_set_status(LocalizationManager.tf("BS_CRAFTED_FMT", [crafted.get_localized_name(), crafted.quantity]), UIPalette.STAT_POSITIVE)
 		refresh_all_tabs()
@@ -323,7 +310,7 @@ func _on_craft_pressed(recipe_id: String) -> void:
 # ==============================================================================
 func _populate_salvage_tab() -> void:
 	_clear_children(_salvage_list)
-	var item_db: Node = get_node_or_null("/root/ItemDB")
+	var item_db: ItemDB = GameDB.items
 	var found_any: bool = false
 
 	for i: int in range(_player.inventory.size()):
@@ -406,7 +393,7 @@ func _on_salvage_pressed(slot_index: int) -> void:
 
 	var eq: EquipmentData = item as EquipmentData
 	if _confirm_dialog != null:
-		var item_db: Node = get_node_or_null("/root/ItemDB")
+		var item_db: ItemDB = GameDB.items
 		var yields: Array[Dictionary] = _calculate_salvage_yield(eq)
 		var yield_texts: Array[String] = []
 		for y: Dictionary in yields:
@@ -440,15 +427,14 @@ func _execute_salvage(slot_index: int) -> void:
 
 	_player.inventory.remove_at(slot_index)
 
-	var item_db: Node = get_node_or_null("/root/ItemDB")
+	var item_db: ItemDB = GameDB.items
 	var received_parts: Array[String] = []
-	if item_db != null and item_db.has_method("create_item"):
+	if item_db != null:
 		for y: Dictionary in yields:
 			var y_id: String = str(y["id"])
 			var y_qty: int = int(y["qty"])
-			var created: Variant = item_db.call("create_item", y_id, y_qty)
-			if created is ItemData:
-				var res_obj: ItemData = created as ItemData
+			var res_obj: ItemData = item_db.create_item(y_id, y_qty)
+			if res_obj != null:
 				_player.add_item(res_obj)
 				received_parts.append("%s x%d" % [res_obj.get_localized_name(), y_qty])
 
@@ -461,7 +447,7 @@ func _execute_salvage(slot_index: int) -> void:
 # ==============================================================================
 func _populate_enchant_tab() -> void:
 	_clear_children(_enchant_list)
-	var item_db: Node = get_node_or_null("/root/ItemDB")
+	var item_db: ItemDB = GameDB.items
 
 	var scroll_wpn_qty: int = _player.count_item_by_id("con_0002")
 	var scroll_arm_qty: int = _player.count_item_by_id("con_0003")
@@ -503,7 +489,7 @@ func _populate_enchant_tab() -> void:
 		empty_lbl.add_theme_color_override("font_color", UIPalette.TEXT_MUTED)
 		_enchant_list.add_child(empty_lbl)
 
-func _add_enchant_row(item_db: Node, eq: EquipmentData, is_equipped: bool, ref_index: int) -> void:
+func _add_enchant_row(item_db: ItemDB, eq: EquipmentData, is_equipped: bool, ref_index: int) -> void:
 	var row_panel: PanelContainer = _create_row_panel()
 	_enchant_list.add_child(row_panel)
 
@@ -653,11 +639,11 @@ func _execute_enchant(is_equipped: bool, ref_index: int) -> void:
 			_player.inventory.remove_at(ref_index)
 			_player.inventory_updated.emit()
 
-		var item_db: Node = get_node_or_null("/root/ItemDB")
-		if item_db != null and item_db.has_method("create_item"):
-			var crystal_var: Variant = item_db.call("create_item", "res_0006", crystals_qty)
-			if crystal_var is ItemData:
-				_player.add_item(crystal_var as ItemData)
+		var item_db: ItemDB = GameDB.items
+		if item_db != null:
+			var crystal_obj: ItemData = item_db.create_item("res_0006", crystals_qty)
+			if crystal_obj != null:
+				_player.add_item(crystal_obj)
 
 		if settings != null:
 			settings.rumble_gamepad(0.70, 0.80, 0.25)
@@ -714,19 +700,16 @@ func _create_item_icon_frame(item: ItemData) -> PanelContainer:
 	frame.add_theme_stylebox_override("panel", st)
 
 	var icon: TextureRect = TextureRect.new()
-	icon.texture = item.icon if item != null else null
+	icon.texture = item.get_icon() if item != null else null
 	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	frame.add_child(icon)
 	return frame
 
-func _get_item_name(item_db: Node, item_id: String) -> String:
-	var fallback: String = item_id
-	if item_db != null and item_db.has_method("get_item_info"):
-		var info: Dictionary = item_db.call("get_item_info", item_id) as Dictionary
-		if info.has("name"):
-			fallback = str(info["name"])
-	return LocalizationManager.item_name(item_id, fallback)
+func _get_item_name(item_db: ItemDB, item_id: String) -> String:
+	if item_db != null:
+		return item_db.get_localized_name(item_id)
+	return LocalizationManager.item_name(item_id, item_id)
 
 func _set_status(msg: String, color: Color) -> void:
 	if _status_label != null:

@@ -31,6 +31,8 @@ const RARITY_SLOT_PATHS: Dictionary = {
 }
 
 static var _rarity_slot_tex_cache: Dictionary = {}
+## Спільний кеш ліниво завантажених текстур предметів та спорядження: { path (String): Texture2D }
+static var _texture_cache: Dictionary = {}
 
 # --- НАЛАШТУВАННЯ ПРЕДМЕТА ---
 @export_group("General")
@@ -40,6 +42,8 @@ static var _rarity_slot_tex_cache: Dictionary = {}
 @export var rarity: Rarity = Rarity.COMMON       # Вибираємо рідкісність
 @export_multiline var description: String = ""
 @export var icon: Texture2D
+## Шлях до іконки для лінивого завантаження (не навантажує RAM/VRAM на старті при 1000+ предметах)
+@export var icon_path: String = ""
 
 @export_group("Economy & Stacking")
 @export var price: int = 10                      # Ціна продажу
@@ -49,6 +53,32 @@ var quantity: int = 1
 
 @export_group("Stats")
 @export var stats_bonus: AttributeData           # Якщо це меч/броня
+
+## Ліниве завантаження та кешування будь-якої текстури предмета за шляхом res://
+static func load_cached_texture(path: String) -> Texture2D:
+	if path.is_empty():
+		return null
+	if _texture_cache.has(path):
+		return _texture_cache[path] as Texture2D
+	if ResourceLoader.exists(path):
+		var tex: Texture2D = load(path) as Texture2D
+		_texture_cache[path] = tex
+		return tex
+	_texture_cache[path] = null
+	push_warning("ItemData: Текстуру не знайдено за шляхом -> " + path)
+	return null
+
+## Очищення кешу текстур (викликається при гарячому перезавантаженні баз через F1 reload)
+static func clear_texture_cache() -> void:
+	_texture_cache.clear()
+
+## Повертає іконку предмета з лінивим підвантаженням при першому зверненні
+func get_icon() -> Texture2D:
+	if icon != null:
+		return icon
+	if not icon_path.is_empty():
+		icon = ItemData.load_cached_texture(icon_path)
+	return icon
 
 ## Текстура кольорової клітинки відповідно до рідкісності (кешується 1 раз у пам'яті)
 static func get_rarity_slot_texture(item_rarity: Rarity) -> Texture2D:

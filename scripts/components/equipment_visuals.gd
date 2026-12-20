@@ -113,8 +113,9 @@ func _apply_slot_texture(target_sprite: Sprite2D, equip_data: EquipmentData, fal
 	if target_sprite == null or not is_instance_valid(target_sprite):
 		return
 
-	if equip_data != null and equip_data.equipment_texture != null:
-		target_sprite.texture = equip_data.equipment_texture
+	var equip_tex: Texture2D = equip_data.get_equipment_texture() if equip_data != null else null
+	if equip_tex != null:
+		target_sprite.texture = equip_tex
 		target_sprite.visible = true
 	else:
 		target_sprite.texture = fallback_texture

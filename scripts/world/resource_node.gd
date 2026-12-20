@@ -223,13 +223,12 @@ func _complete_gathering() -> void:
 		_progress_bar.hide()
 
 	var qty: int = randi_range(maxi(1, min_yield), maxi(min_yield, max_yield))
-	var item_db: Node = get_node_or_null("/root/ItemDB")
+	var item_db: ItemDB = GameDB.items
 	var item_name: String = drop_item_id
 
-	if item_db != null and item_db.has_method("create_item") and _player_in_range != null:
-		var created: Variant = item_db.call("create_item", drop_item_id, qty)
-		if created is ItemData:
-			var item_data: ItemData = created as ItemData
+	if item_db != null and _player_in_range != null:
+		var item_data: ItemData = item_db.create_item(drop_item_id, qty)
+		if item_data != null:
 			item_name = item_data.get_localized_name()
 			_player_in_range.add_item(item_data)
 
