@@ -58,6 +58,10 @@ SET_VOL_MASTER,Загальна гучність,Master Volume,Głośność gł�
 SET_VOL_MUSIC,Музика,Music,Muzyka,Muzică,Musik,Musique
 SET_VOL_SFX,Звукові ефекти (SFX),Sound Effects (SFX),Efekty dźwiękowe (SFX),Efecte sonore (SFX),Soundeffekte (SFX),Effets sonores (SFX)
 SET_HUD_HIDE_HINT,Гаряча клавіша сховати/показати весь інтерфейс: F9 (або Alt+H / L3 на геймпаді),Hotkey to hide/show all UI: F9 (or Alt+H / L3 on gamepad),Skrót ukrywania/pokazywania interfejsu: F9 (lub Alt+H / L3 na padzie),Tastă rapidă ascundere/afișare UI: F9 (sau Alt+H / L3 pe gamepad),Schnelltaste UI aus-/einblenden: F9 (oder Alt+H / L3 auf Gamepad),Raccourci masquer/afficher l'interface : F9 (ou Alt+H / L3 sur manette)
+SET_UI_TEXT_SIZE,Розмір тексту інтерфейсу,Interface Text Size,Rozmiar tekstu interfejsu,Dimensiune text interfață,Schriftgröße der Oberfläche,Taille du texte de l'interface
+SET_TEXT_NORMAL,Звичайний (100%),Normal (100%),Normalny (100%),Normal (100%),Normal (100%),Normal (100%)
+SET_TEXT_LARGE,Великий (+15%),Large (+15%),Duży (+15%),Mare (+15%),Groß (+15%),Grand (+15%)
+SET_DESC_TEXT_SIZE,Збільшує розмір шрифтів у всіх вікнах і підказках для комфортного читання на ноутбуках і великих екранах.,Increases font size across all menus and tooltips for comfortable reading on laptops and large screens.,Zwiększa rozmiar czcionek we wszystkich oknach i podpowiedziach dla wygodnego czytania.,Mărește fonturile în toate ferestrele și descrierile pentru o citire mai confortabilă.,Vergrößert die Schriftart in allen Fenstern und Hinweisen für angenehmeres Lesen.,Agrandit les polices dans toutes les fenêtres et infobulles pour une lecture confortable.
 SET_UI_DMG_DEALT,Показувати цифри нанесеної шкоди (ворогам),Show damage dealt numbers (to enemies),Pokaż liczby zadanych obrażeń (wrogom),Afișează daunele provocate (inamicilor),Verursachte Schadenszahlen anzeigen,Afficher les dégâts infligés (aux ennemis)
 SET_UI_DMG_TAKEN,Показувати цифри отриманої шкоди (гравцю),Show damage taken numbers (to player),Pokaż liczby otrzymanych obrażeń (graczowi),Afișează daunele primite (jucătorului),Erlittene Schadenszahlen anzeigen,Afficher les dégâts subis (par le joueur)
 SET_UI_HEAL,Показувати цифри лікування (+ХП),Show healing numbers (+HP),Pokaż liczby leczenia (+HP),Afișează numerele de vindecare (+HP),Heilungszahlen anzeigen (+LP),Afficher les soins (+PV)
@@ -161,8 +165,11 @@ CHAR_TITLE,ГРАВЕЦЬ,PLAYER,GRACZ,JUCĂTOR,SPIELER,JOUEUR
 CHAR_RUNES,Руни,Runes,Runy,Rune,Runen,Runes
 CHAR_STATS_TITLE,ХАРАКТЕРИСТИКИ,STATISTICS,STATYSTYKI,STATISTICI,WERTE,STATISTIQUES
 CHAR_BONUSES_TITLE,БОНУСИ ПЕРСОНАЖА,CHARACTER BONUSES,BONUSY POSTACI,BONUSURI PERSONAJ,CHARAKTERBONI,BONUS DU PERSONNAGE
+CHAR_ATTR_TITLE,АТРИБУТИ,ATTRIBUTES,ATRYBUTY,ATRIBUTE,ATTRIBUTE,ATTRIBUTS
+CHAR_FREE_POINTS_LABEL,Вільних очок:,Available Points:,Wolne punkty:,Puncte libere:,Freie Punkte:,Points libres :
 CHAR_POINTS_FMT,Атрибути · Вільних очок: %d,Attributes · Free Points: %d,Atrybuty · Wolne punkty: %d,Atribute · Puncte libere: %d,Attribute · Freie Punkte: %d,Attributs · Points libres : %d
 CHAR_ALLOC_TIP,Вкласти 1 очко у: %s,Spend 1 point in: %s,Przydziel 1 punkt w: %s,Alocă 1 punct în: %s,1 Punkt investieren in: %s,Dépenser 1 point en : %s
+CHAR_DEALLOC_TIP,Повернути 1 очко з: %s,Refund 1 point from: %s,Cofnij 1 punkt z: %s,Returnează 1 punct din: %s,1 Punkt zurücknehmen von: %s,Retirer 1 point de : %s
 CHAR_BONUS_CODEX_PREFIX,Кодекс: %s,Codex: %s,Kodeks: %s,Codex: %s,Kodex: %s,Codex : %s
 CHAR_BONUS_SLOTS_FMT,+%d слотів інвентарю від спорядження,+%d inventory slots from gear,+%d slotów ekwipunku ze sprzętu,+%d sloturi inventar din echipament,+%d Inventarplätze durch Ausrüstung,+%d emplacements d'inventaire (équipement)
 CHAR_BONUS_EMPTY,"Відкрийте колекції в Кодексі [K], щоб отримати постійні PvE-бонуси.","Complete Codex [K] collections to unlock permanent PvE bonuses.","Ukończ kolekcje w Kodeksie [K], aby zdobyć stałe bonusy PvE.","Completează colecțiile din Codex [K] pentru bonusuri PvE permanente.","Vervollständige Kodex-Sammlungen [K] für dauerhafte PvE-Boni.","Complétez le Codex [K] pour débloquer des bonus PvE permanents."
@@ -232,12 +239,8 @@ TYPE_RESOURCE,Ресурс,Resource,Surowiec,Resursă,Ressource,Ressource
 TYPE_QUEST,Квестове,Quest,Zadaniowy,Misiune,Quest,Quête
 TYPE_MISC,Різне,Misc,Różne,Diverse,Sonstiges,Divers
 CARD_EQUIPPED_BADGE,✦ СПОРЯДЖЕНО,✦ EQUIPPED,✦ ZAŁOŻONO,✦ ECHIPAT,✦ AUSGERÜSTET,✦ ÉQUIPÉ
-CARD_SELL_PRICE_ONE,Ціна продажу: %d зол.,Sell price: %d g,Cena sprzedaży: %d zł.,Preț vânzare: %d aur,Verkaufspreis: %d Gold,Prix de vente : %d or
-CARD_SELL_PRICE_STACK,Ціна продажу: %d зол. (разом: %d зол.),Sell price: %d g (total: %d g),Cena sprzedaży: %d zł. (razem: %d zł.),Preț vânzare: %d aur (total: %d aur),Verkaufspreis: %d Gold (gesamt: %d Gold),Prix de vente : %d or (total : %d or)
+CARD_SELL_PRICE_ONE,Ціна: %d,Price: %d,Cena: %d,Preț: %d,Preis: %d,Prix : %d
 CARD_NO_DESC,Опис відсутній.,No description.,Brak opisu.,Fără descriere.,Keine Beschreibung.,Aucune description.
-CARD_HINT_EQUIP,ПКМ — одягнути  •  Перетягни на гравця або за вікно,RMB — equip  •  Drag to player or outside window,PPM — załóż  •  Przeciągnij na gracza lub poza okno,Click dr. — echipează  •  Trage pe erou sau în afară,RMT — anlegen  •  Auf Held oder nach außen ziehen,Clic dr. — équiper  •  Glisser sur le héros ou dehors
-CARD_HINT_USE,ПКМ — використати  •  На кошик — видалити,RMB — use  •  Drag to trash to delete,PPM — użyj  •  Na kosz — usuń,Click dr. — folosește  •  La coș — șterge,RMT — benutzen  •  In Papierkorb — löschen,Clic dr. — utiliser  •  Corbeille — supprimer
-CARD_HINT_MISC,На кошик — видалити  •  За межі вікна — викинути,Drag to trash to delete  •  Outside window to drop,Na kosz — usuń  •  Poza okno — wyrzuć,La coș — șterge  •  În afara ferestrei — aruncă,In Papierkorb — löschen  •  Nach außen — ablegen,Corbeille — supprimer  •  Hors fenêtre — jeter
 CARD_BTN_REPLACE,Замінити спорядження,Replace Gear,Zamień sprzęt,Înlocuiește,Ausrüstung tauschen,Remplacer
 CARD_BTN_EQUIP,Одягнути,Equip,Załóż,Echipează,Anlegen,Équiper
 CARD_BTN_USE,Використати,Use,Użyj,Folosește,Benutzen,Utiliser

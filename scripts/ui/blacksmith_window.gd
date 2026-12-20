@@ -4,6 +4,7 @@ class_name BlacksmithWindow
 ## Сигнал закриття вікна кузні
 signal closed
 
+const SCENE_PATH: String = "res://ui/blacksmith_window.tscn"
 const TEX_SUBPANEL: String = "res://ui/sprites/subpanel_ink.png"
 const TEX_SLOT_FRAME: String = "res://ui/sprites/slot_ink.png"
 const ICON_GOLD_PATH: String = "res://ui/sprites/icons/icon_coin_gold.png"
@@ -22,16 +23,47 @@ var _btn_close: Button = null
 var _btn_corner_close: Button = null
 var _confirm_dialog: ConfirmDialog = null
 
+## Створює екземпляр вікна зі сцени .tscn (із резервом на програмне створення)
+static func instantiate_scene() -> BlacksmithWindow:
+	if ResourceLoader.exists(SCENE_PATH):
+		var packed: PackedScene = load(SCENE_PATH) as PackedScene
+		if packed != null:
+			return packed.instantiate() as BlacksmithWindow
+	return BlacksmithWindow.new()
+
 func _ready() -> void:
 	name = "BlacksmithWindow"
-	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	mouse_filter = Control.MOUSE_FILTER_STOP
-	_build_ui()
+	if not _bind_scene_nodes():
+		set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		mouse_filter = Control.MOUSE_FILTER_STOP
+		_build_ui()
 	apply_localization()
 	var lm: LocalizationManager = LocalizationManager.get_instance()
 	if lm != null and not lm.language_changed.is_connected(_on_language_changed):
 		lm.language_changed.connect(_on_language_changed)
 	hide()
+
+func _bind_scene_nodes() -> bool:
+	_title_label = get_node_or_null("%TitleLabel") as Label
+	_gold_label = get_node_or_null("%GoldLabel") as Label
+	_status_label = get_node_or_null("%StatusLabel") as Label
+	_tabs = get_node_or_null("%Tabs") as TabContainer
+	_craft_list = get_node_or_null("%CraftList") as VBoxContainer
+	_salvage_list = get_node_or_null("%SalvageList") as VBoxContainer
+	_enchant_list = get_node_or_null("%EnchantList") as VBoxContainer
+	_btn_close = get_node_or_null("%BtnClose") as Button
+	_btn_corner_close = get_node_or_null("%BtnCornerClose") as Button
+	_confirm_dialog = get_node_or_null("%ConfirmDialog") as ConfirmDialog
+	if _title_label == null or _tabs == null or _craft_list == null or _salvage_list == null or _enchant_list == null:
+		return false
+	if _btn_close != null and not _btn_close.pressed.is_connected(close_workshop):
+		_btn_close.pressed.connect(close_workshop)
+	if _btn_corner_close != null and not _btn_corner_close.pressed.is_connected(close_workshop):
+		_btn_corner_close.pressed.connect(close_workshop)
+	if _confirm_dialog == null:
+		_confirm_dialog = ConfirmDialog.instantiate_scene()
+		add_child(_confirm_dialog)
+	return true
 
 func _exit_tree() -> void:
 	var lm: LocalizationManager = LocalizationManager.get_instance()
@@ -84,8 +116,7 @@ func _build_ui() -> void:
 	_title_label = Label.new()
 	_title_label.text = "КУЗНЯ ТА ВЕРСТАТ"
 	_title_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_title_label.add_theme_font_size_override("font_size", 21)
-	_title_label.add_theme_color_override("font_color", UIPalette.TEXT_PRIMARY)
+	UIPalette.style_window_title(_title_label)
 	header.add_child(_title_label)
 
 	var gold_box: HBoxContainer = HBoxContainer.new()
@@ -201,6 +232,7 @@ func refresh_all_tabs() -> void:
 	_populate_craft_tab()
 	_populate_salvage_tab()
 	_populate_enchant_tab()
+	UIPalette.apply_current_text_scale(self)
 
 # ==============================================================================
 # ВКЛАДКА 1: БАГАТОШАРОВИЙ КРАФТ
@@ -262,7 +294,7 @@ func _populate_craft_tab() -> void:
 		var req_lbl: Label = Label.new()
 		req_lbl.text = LocalizationManager.tf("BS_REQ_FMT", ["  •  ".join(req_parts)])
 		req_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		req_lbl.add_theme_font_size_override("font_size", 13)
+		req_lbl.add_theme_font_size_override("font_size", 15)
 		req_lbl.add_theme_color_override("font_color", UIPalette.TEXT_SECONDARY)
 		info_box.add_child(req_lbl)
 
@@ -329,7 +361,7 @@ func _populate_salvage_tab() -> void:
 		var yield_lbl: Label = Label.new()
 		yield_lbl.text = LocalizationManager.tf("BS_YIELD_FMT", [", ".join(yield_texts)])
 		yield_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		yield_lbl.add_theme_font_size_override("font_size", 13)
+		yield_lbl.add_theme_font_size_override("font_size", 15)
 		yield_lbl.add_theme_color_override("font_color", UIPalette.STAT_POSITIVE)
 		info_box.add_child(yield_lbl)
 
@@ -510,7 +542,7 @@ func _add_enchant_row(item_db: Node, eq: EquipmentData, is_equipped: bool, ref_i
 		details_lbl.text = LocalizationManager.tf("BS_ENCHANT_ROW_FMT", [stat_preview, chance_pct, risk_note, scroll_name, gold_cost])
 		details_lbl.add_theme_color_override("font_color", UIPalette.STAT_POSITIVE if chance_pct >= 100 else UIPalette.RARITY_LEGENDARY_TEXT)
 	details_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	details_lbl.add_theme_font_size_override("font_size", 13)
+	details_lbl.add_theme_font_size_override("font_size", 15)
 	info_box.add_child(details_lbl)
 
 	var has_scroll: bool = _player.count_item_by_id(scroll_id) >= 1

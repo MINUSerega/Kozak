@@ -1,0 +1,405 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/side_menu_drawer.gd" id="1_script"]
+[ext_resource type="FontFile" path="res://ui/fonts/main_bold.ttf" id="2_font_bold"]
+[ext_resource type="Texture2D" path="res://ui/sprites/subpanel_ink.png" id="3_subpanel"]
+[ext_resource type="Texture2D" path="res://ui/sprites/hud_level_diamond.png" id="4_diamond"]
+[ext_resource type="Texture2D" path="res://ui/sprites/icons/icon_coin_gold.png" id="5_gold"]
+[ext_resource type="Texture2D" path="res://ui/sprites/icons/icon_gem_gold.png" id="6_gem"]
+[ext_resource type="Texture2D" path="res://ui/sprites/icons/icon_close_ink.png" id="7_close"]
+[ext_resource type="Texture2D" path="res://ui/sprites/icons/icon_settings_gold.png" id="8_settings"]
+[ext_resource type="Texture2D" path="res://ui/sprites/icons/icon_save.svg" id="9_save"]
+[ext_resource type="Texture2D" path="res://ui/sprites/icons/icon_home.svg" id="10_home"]
+[ext_resource type="Texture2D" path="res://ui/sprites/icons/icon_exit.svg" id="11_exit"]
+
+[sub_resource type="Gradient" id="Gradient_drawer_fade"]
+interpolation_mode = 2
+offsets = PackedFloat32Array(0, 0.18, 0.36, 0.54, 1)
+colors = PackedColorArray(0.071, 0.067, 0.063, 0, 0.071, 0.067, 0.063, 0.24, 0.071, 0.067, 0.063, 0.72, 0.071, 0.067, 0.063, 0.92, 0.071, 0.067, 0.063, 0.97)
+
+[sub_resource type="GradientTexture2D" id="GradientTexture2D_fade"]
+gradient = SubResource("Gradient_drawer_fade")
+width = 512
+height = 4
+fill_from = Vector2(0, 0.5)
+fill_to = Vector2(1, 0.5)
+
+[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_profile"]
+content_margin_left = 14.0
+content_margin_top = 12.0
+content_margin_right = 14.0
+content_margin_bottom = 12.0
+texture = ExtResource("3_subpanel")
+texture_margin_left = 14.0
+texture_margin_top = 12.0
+texture_margin_right = 14.0
+texture_margin_bottom = 12.0
+
+[sub_resource type="FontVariation" id="FontVariation_section"]
+base_font = ExtResource("2_font_bold")
+opentype_features = {
+1819178349: 1,
+1869509997: 0
+}
+
+[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_close"]
+
+[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_rail"]
+content_margin_left = 7.0
+content_margin_top = 7.0
+content_margin_right = 7.0
+content_margin_bottom = 7.0
+
+[node name="SideMenuDrawer" type="Control"]
+process_mode = 3
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("1_script")
+
+[node name="OutsideClickCatcher" type="Control" parent="."]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="DrawerSlideRoot" type="Control" parent="."]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 11
+anchor_left = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -650.0
+grow_horizontal = 0
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="FadeBackdrop" type="TextureRect" parent="DrawerSlideRoot"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = SubResource("GradientTexture2D_fade")
+expand_mode = 1
+
+[node name="DrawerContentLayout" type="HBoxContainer" parent="DrawerSlideRoot"]
+layout_mode = 1
+anchors_preset = 11
+anchor_left = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -460.0
+grow_horizontal = 0
+grow_vertical = 2
+theme_override_constants/separation = 0
+
+[node name="MainMargin" type="MarginContainer" parent="DrawerSlideRoot/DrawerContentLayout"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_override_constants/margin_left = 16
+theme_override_constants/margin_top = 16
+theme_override_constants/margin_right = 14
+theme_override_constants/margin_bottom = 18
+
+[node name="MainVBox" type="VBoxContainer" parent="DrawerSlideRoot/DrawerContentLayout/MainMargin"]
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_constants/separation = 14
+
+[node name="ProfilePanel" type="PanelContainer" parent="DrawerSlideRoot/DrawerContentLayout/MainMargin/MainVBox"]
+layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBoxTexture_profile")
+
+[node name="ProfileHBox" type="HBoxContainer" parent="DrawerSlideRoot/DrawerContentLayout/MainMargin/MainVBox/ProfilePanel"]
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="DiamondBox" type="Control" parent="DrawerSlideRoot/DrawerContentLayout/MainMargin/MainVBox/ProfilePanel/ProfileHBox"]
+custom_minimum_size = Vector2(54, 54)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+
+[node name="DiamondTex" type="TextureRect" parent="DrawerSlideRoot/DrawerContentLayout/MainMargin/MainVBox/ProfilePanel/ProfileHBox/DiamondBox"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = ExtResource("4_diamond")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="LevelLabel" type="Label" parent="DrawerSlideRoot/DrawerContentLayout/MainMargin/MainVBox/ProfilePanel/ProfileHBox/DiamondBox"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_top = -3.0
+offset_bottom = -1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_colors/font_color = Color(0.918, 0.878, 0.804, 1)
+theme_override_colors/font_outline_color = Color(0.031, 0.027, 0.024, 1)
+theme_override_constants/outline_size = 3
+theme_override_font_sizes/font_size = 20
+text = "1"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="ProfileInfo" type="VBoxContainer" parent="DrawerSlideRoot/DrawerContentLayout/MainMargin/MainVBox/ProfilePanel/ProfileHBox"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+theme_override_constants/separation = 4
+
+[node name="NameRow" type="HBoxContainer" parent="DrawerSlideRoot/DrawerContentLayout/MainMargin/MainVBox/ProfilePanel/ProfileHBox/ProfileInfo"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="HeroNameLabel" type="Label" parent="DrawerSlideRoot/DrawerContentLayout/MainMargin/MainVBox/ProfilePanel/ProfileHBox/ProfileInfo/NameRow"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.918, 0.878, 0.804, 1)
+theme_override_font_sizes/font_size = 18
+text = "Герой"
+
+[node name="StatPointsLabel" type="Label" parent="DrawerSlideRoot/DrawerContentLayout/MainMargin/MainVBox/ProfilePanel/ProfileHBox/ProfileInfo/NameRow"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_override_colors/font_color = Color(0.373, 0.831, 0.471, 1)
+theme_override_font_sizes/font_size = 15
+
+[node name="TimeLabel" type="Label" parent="DrawerSlideRoot/DrawerContentLayout/MainMargin/MainVBox/ProfilePanel/ProfileHBox/ProfileInfo"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.788, 0.675, 0.467, 1)
+theme_override_font_sizes/font_size = 14
+text = "День 1 • 08:00"
+
+[node name="CurrencyRow" type="HBoxContainer" parent="DrawerSlideRoot/DrawerContentLayout/MainMargin/MainVBox/ProfilePanel/ProfileHBox/ProfileInfo"]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="GoldBox" type="HBoxContainer" parent="DrawerSlideRoot/DrawerContentLayout/MainMargin/MainVBox/ProfilePanel/ProfileHBox/ProfileInfo/CurrencyRow"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 5
+
+[node name="GoldIcon" type="TextureRect" parent="DrawerSlideRoot/DrawerContentLayout/MainMargin/MainVBox/ProfilePanel/ProfileHBox/ProfileInfo/CurrencyRow/GoldBox"]
+custom_minimum_size = Vector2(18, 18)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+texture = ExtResource("5_gold")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="GoldLabel" type="Label" parent="DrawerSlideRoot/DrawerContentLayout/MainMargin/MainVBox/ProfilePanel/ProfileHBox/ProfileInfo/CurrencyRow/GoldBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.788, 0.675, 0.467, 1)
+theme_override_font_sizes/font_size = 14
+text = "0"
+
+[node name="PremBox" type="HBoxContainer" parent="DrawerSlideRoot/DrawerContentLayout/MainMargin/MainVBox/ProfilePanel/ProfileHBox/ProfileInfo/CurrencyRow"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 5
+
+[node name="PremIcon" type="TextureRect" parent="DrawerSlideRoot/DrawerContentLayout/MainMargin/MainVBox/ProfilePanel/ProfileHBox/ProfileInfo/CurrencyRow/PremBox"]
+custom_minimum_size = Vector2(18, 18)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+texture = ExtResource("6_gem")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="PremiumLabel" type="Label" parent="DrawerSlideRoot/DrawerContentLayout/MainMargin/MainVBox/ProfilePanel/ProfileHBox/ProfileInfo/CurrencyRow/PremBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.467, 0.722, 0.949, 1)
+theme_override_font_sizes/font_size = 14
+text = "0"
+
+[node name="SectionsHeader" type="Label" parent="DrawerSlideRoot/DrawerContentLayout/MainMargin/MainVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.788, 0.675, 0.467, 1)
+theme_override_fonts/font = SubResource("FontVariation_section")
+theme_override_font_sizes/font_size = 16
+text = "РОЗДІЛИ ГРИ"
+
+[node name="SectionsGrid" type="GridContainer" parent="DrawerSlideRoot/DrawerContentLayout/MainMargin/MainVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/h_separation = 8
+theme_override_constants/v_separation = 8
+columns = 2
+
+[node name="SystemHeader" type="Label" parent="DrawerSlideRoot/DrawerContentLayout/MainMargin/MainVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.788, 0.675, 0.467, 1)
+theme_override_fonts/font = SubResource("FontVariation_section")
+theme_override_font_sizes/font_size = 16
+text = "СИСТЕМА"
+
+[node name="SystemGrid" type="GridContainer" parent="DrawerSlideRoot/DrawerContentLayout/MainMargin/MainVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/h_separation = 8
+theme_override_constants/v_separation = 8
+columns = 2
+
+[node name="BottomSpacer" type="Control" parent="DrawerSlideRoot/DrawerContentLayout/MainMargin/MainVBox"]
+layout_mode = 2
+size_flags_vertical = 3
+mouse_filter = 2
+
+[node name="RightUtilityRail" type="Control" parent="DrawerSlideRoot/DrawerContentLayout"]
+custom_minimum_size = Vector2(56, 0)
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="RailBg" type="ColorRect" parent="DrawerSlideRoot/DrawerContentLayout/RightUtilityRail"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0.03, 0.028, 0.026, 0.42)
+
+[node name="RailMargin" type="MarginContainer" parent="DrawerSlideRoot/DrawerContentLayout/RightUtilityRail"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_constants/margin_left = 6
+theme_override_constants/margin_top = 16
+theme_override_constants/margin_right = 6
+theme_override_constants/margin_bottom = 18
+
+[node name="RailVBox" type="VBoxContainer" parent="DrawerSlideRoot/DrawerContentLayout/RightUtilityRail/RailMargin"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 12
+
+[node name="BtnCloseRail" type="Button" parent="DrawerSlideRoot/DrawerContentLayout/RightUtilityRail/RailMargin/RailVBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(28, 28)
+layout_mode = 2
+size_flags_horizontal = 4
+focus_mode = 0
+mouse_default_cursor_shape = 2
+theme_override_colors/icon_normal_color = Color(0.94, 0.91, 0.86, 0.94)
+theme_override_colors/icon_pressed_color = Color(0.82, 0.76, 0.64, 0.96)
+theme_override_colors/icon_hover_color = Color(1.25, 1.18, 1.04, 1)
+theme_override_styles/normal = SubResource("StyleBoxEmpty_close")
+theme_override_styles/pressed = SubResource("StyleBoxEmpty_close")
+theme_override_styles/hover = SubResource("StyleBoxEmpty_close")
+theme_override_styles/disabled = SubResource("StyleBoxEmpty_close")
+theme_override_styles/focus = SubResource("StyleBoxEmpty_close")
+icon = ExtResource("7_close")
+icon_alignment = 1
+expand_icon = true
+
+[node name="RailSpacer" type="Control" parent="DrawerSlideRoot/DrawerContentLayout/RightUtilityRail/RailMargin/RailVBox"]
+layout_mode = 2
+size_flags_vertical = 3
+mouse_filter = 2
+
+[node name="BtnRailSettings" type="Button" parent="DrawerSlideRoot/DrawerContentLayout/RightUtilityRail/RailMargin/RailVBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(40, 40)
+layout_mode = 2
+size_flags_horizontal = 4
+focus_mode = 0
+mouse_default_cursor_shape = 2
+theme_override_colors/icon_normal_color = Color(0.84, 0.8, 0.73, 0.82)
+theme_override_colors/icon_pressed_color = Color(0.76, 0.7, 0.58, 0.95)
+theme_override_colors/icon_hover_color = Color(1.22, 1.14, 0.96, 1)
+theme_override_styles/normal = SubResource("StyleBoxEmpty_rail")
+theme_override_styles/pressed = SubResource("StyleBoxEmpty_rail")
+theme_override_styles/hover = SubResource("StyleBoxEmpty_rail")
+theme_override_styles/focus = SubResource("StyleBoxEmpty_rail")
+icon = ExtResource("8_settings")
+icon_alignment = 1
+expand_icon = true
+
+[node name="BtnRailSave" type="Button" parent="DrawerSlideRoot/DrawerContentLayout/RightUtilityRail/RailMargin/RailVBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(40, 40)
+layout_mode = 2
+size_flags_horizontal = 4
+focus_mode = 0
+mouse_default_cursor_shape = 2
+theme_override_colors/icon_normal_color = Color(0.84, 0.8, 0.73, 0.82)
+theme_override_colors/icon_pressed_color = Color(0.76, 0.7, 0.58, 0.95)
+theme_override_colors/icon_hover_color = Color(1.22, 1.14, 0.96, 1)
+theme_override_styles/normal = SubResource("StyleBoxEmpty_rail")
+theme_override_styles/pressed = SubResource("StyleBoxEmpty_rail")
+theme_override_styles/hover = SubResource("StyleBoxEmpty_rail")
+theme_override_styles/focus = SubResource("StyleBoxEmpty_rail")
+icon = ExtResource("9_save")
+icon_alignment = 1
+expand_icon = true
+
+[node name="BtnRailHome" type="Button" parent="DrawerSlideRoot/DrawerContentLayout/RightUtilityRail/RailMargin/RailVBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(40, 40)
+layout_mode = 2
+size_flags_horizontal = 4
+focus_mode = 0
+mouse_default_cursor_shape = 2
+theme_override_colors/icon_normal_color = Color(0.84, 0.8, 0.73, 0.82)
+theme_override_colors/icon_pressed_color = Color(0.76, 0.7, 0.58, 0.95)
+theme_override_colors/icon_hover_color = Color(1.22, 1.14, 0.96, 1)
+theme_override_styles/normal = SubResource("StyleBoxEmpty_rail")
+theme_override_styles/pressed = SubResource("StyleBoxEmpty_rail")
+theme_override_styles/hover = SubResource("StyleBoxEmpty_rail")
+theme_override_styles/focus = SubResource("StyleBoxEmpty_rail")
+icon = ExtResource("10_home")
+icon_alignment = 1
+expand_icon = true
+
+[node name="BtnRailExit" type="Button" parent="DrawerSlideRoot/DrawerContentLayout/RightUtilityRail/RailMargin/RailVBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(40, 40)
+layout_mode = 2
+size_flags_horizontal = 4
+focus_mode = 0
+mouse_default_cursor_shape = 2
+theme_override_colors/icon_normal_color = Color(0.84, 0.8, 0.73, 0.82)
+theme_override_colors/icon_pressed_color = Color(0.76, 0.7, 0.58, 0.95)
+theme_override_colors/icon_hover_color = Color(1, 0.56, 0.5, 1)
+theme_override_styles/normal = SubResource("StyleBoxEmpty_rail")
+theme_override_styles/pressed = SubResource("StyleBoxEmpty_rail")
+theme_override_styles/hover = SubResource("StyleBoxEmpty_rail")
+theme_override_styles/focus = SubResource("StyleBoxEmpty_rail")
+icon = ExtResource("11_exit")
+icon_alignment = 1
+expand_icon = true

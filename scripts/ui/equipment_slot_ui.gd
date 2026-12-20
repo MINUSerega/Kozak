@@ -9,9 +9,9 @@ signal unequip_requested(slot_type: int)
 const SLOT_FRAME_PATH: String = "res://ui/sprites/slot_ink.png"
 const SLOT_SIZE: Vector2 = Vector2(50.0, 50.0)
 
-var slot_type: int = EquipmentData.EquipmentSlot.WEAPON
-var slot_caption: String = "Зброя"
-var empty_icon_path: String = ""
+@export var slot_type: int = EquipmentData.EquipmentSlot.WEAPON
+@export var slot_caption: String = "Зброя"
+@export var empty_icon_path: String = ""
 var equipped_item: EquipmentData = null
 
 var _default_slot_tex: Texture2D = null
@@ -93,7 +93,8 @@ func _build_children() -> void:
 	_empty_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_empty_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_empty_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_empty_label.add_theme_font_size_override("font_size", 11)
+	_empty_label.add_theme_font_size_override("font_size", 12)
+	_empty_label.set_meta("ignore_text_scale", true)
 	_empty_label.add_theme_color_override("font_color", Color(0.58, 0.53, 0.45, 0.72))
 	add_child(_empty_label)
 
@@ -105,7 +106,8 @@ func _build_children() -> void:
 	_enchant_label.offset_bottom = 19.0
 	_enchant_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	_enchant_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_enchant_label.add_theme_font_size_override("font_size", 12)
+	_enchant_label.add_theme_font_size_override("font_size", 13)
+	_enchant_label.set_meta("ignore_text_scale", true)
 	_enchant_label.add_theme_color_override("font_color", UIPalette.GOLD_BRIGHT)
 	_enchant_label.add_theme_color_override("font_outline_color", UIPalette.TEXT_OUTLINE)
 	_enchant_label.add_theme_constant_override("outline_size", 3)

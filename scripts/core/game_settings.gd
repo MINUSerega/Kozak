@@ -12,6 +12,11 @@ enum WindowModeOption {
 	WINDOWED = 2     # Віконний режим
 }
 
+enum TextSizeOption {
+	NORMAL = 0,  # Стандартний розмір шрифту (100%)
+	LARGE = 1    # Великий шрифт (+15%) для комфортного читання
+}
+
 const SETTINGS_FILE_PATH: String = "user://settings.cfg"
 
 ## Доступні роздільні здатності для ПК (у віконному режимі)
@@ -71,6 +76,7 @@ var max_fps: int = 0
 var brightness: float = 1.0
 
 # --- ІНТЕРФЕЙС / HUD ---
+var text_size_mode: int = TextSizeOption.NORMAL
 var show_damage_dealt: bool = true
 var show_damage_taken: bool = true
 var show_heal_numbers: bool = true
@@ -92,6 +98,10 @@ var gamepad_deadzone: float = 0.22
 
 # Тимчасовий стан приховування всього UI під час гри (клавіша F9)
 var hud_hidden: bool = false
+
+## Повертає активний множник розміру шрифту інтерфейсу (1.0 або 1.15)
+func get_text_scale_multiplier() -> float:
+	return 1.15 if text_size_mode == TextSizeOption.LARGE else 1.0
 
 ## Повертає активний екземпляр налаштувань гри
 static func get_instance() -> GameSettings:
@@ -178,6 +188,7 @@ func load_settings() -> void:
 	max_fps = maxi(0, int(cfg.get_value("graphics", "max_fps", 0)))
 	brightness = clampf(float(cfg.get_value("graphics", "brightness", 1.0)), 0.65, 1.45)
 
+	text_size_mode = clampi(int(cfg.get_value("ui", "text_size_mode", TextSizeOption.NORMAL)), 0, 1)
 	show_damage_dealt = bool(cfg.get_value("ui", "show_damage_dealt", true))
 	show_damage_taken = bool(cfg.get_value("ui", "show_damage_taken", true))
 	show_heal_numbers = bool(cfg.get_value("ui", "show_heal_numbers", true))
@@ -222,6 +233,7 @@ func save_settings() -> void:
 	cfg.set_value("graphics", "max_fps", max_fps)
 	cfg.set_value("graphics", "brightness", brightness)
 
+	cfg.set_value("ui", "text_size_mode", text_size_mode)
 	cfg.set_value("ui", "show_damage_dealt", show_damage_dealt)
 	cfg.set_value("ui", "show_damage_taken", show_damage_taken)
 	cfg.set_value("ui", "show_heal_numbers", show_heal_numbers)
@@ -262,6 +274,7 @@ func to_dict() -> Dictionary:
 		"vsync": vsync,
 		"max_fps": max_fps,
 		"brightness": brightness,
+		"text_size_mode": text_size_mode,
 		"show_damage_dealt": show_damage_dealt,
 		"show_damage_taken": show_damage_taken,
 		"show_heal_numbers": show_heal_numbers,
@@ -301,6 +314,7 @@ func from_dict(data: Dictionary, apply_immediately: bool = true) -> void:
 	max_fps = maxi(0, int(data.get("max_fps", max_fps)))
 	brightness = clampf(float(data.get("brightness", brightness)), 0.65, 1.45)
 
+	text_size_mode = clampi(int(data.get("text_size_mode", text_size_mode)), 0, 1)
 	show_damage_dealt = bool(data.get("show_damage_dealt", show_damage_dealt))
 	show_damage_taken = bool(data.get("show_damage_taken", show_damage_taken))
 	show_heal_numbers = bool(data.get("show_heal_numbers", show_heal_numbers))
@@ -344,6 +358,7 @@ func reset_to_defaults(save_immediately: bool = true) -> void:
 	max_fps = 0
 	brightness = 1.0
 
+	text_size_mode = TextSizeOption.NORMAL
 	show_damage_dealt = true
 	show_damage_taken = true
 	show_heal_numbers = true

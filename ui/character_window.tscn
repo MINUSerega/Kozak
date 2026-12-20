@@ -1,0 +1,978 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/character_window.gd" id="1_script"]
+[ext_resource type="Script" path="res://scripts/ui/equipment_slot_ui.gd" id="2_eq_slot"]
+[ext_resource type="FontFile" path="res://ui/fonts/main_bold.ttf" id="3_font_bold"]
+[ext_resource type="Texture2D" path="res://ui/sprites/equip_ornament_ring.png" id="4_ornament"]
+[ext_resource type="Texture2D" path="res://ui/sprites/slot_ink.png" id="5_slot_ink"]
+[ext_resource type="Texture2D" path="res://ui/sprites/subpanel_ink.png" id="6_subpanel"]
+[ext_resource type="Texture2D" path="res://ui/sprites/icons/icon_minus_ink.png" id="7_icon_minus"]
+[ext_resource type="Texture2D" path="res://ui/sprites/icons/icon_plus_ink.png" id="8_icon_plus"]
+
+[sub_resource type="FontVariation" id="FontVariation_bold"]
+base_font = ExtResource("3_font_bold")
+opentype_features = {
+1819178349: 1,
+1869509997: 0
+}
+
+[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_bonus_box"]
+content_margin_left = 12.0
+content_margin_top = 8.0
+content_margin_right = 12.0
+content_margin_bottom = 8.0
+texture = ExtResource("6_subpanel")
+texture_margin_left = 16.0
+texture_margin_top = 12.0
+texture_margin_right = 16.0
+texture_margin_bottom = 12.0
+
+[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_attr_tile"]
+content_margin_left = 4.0
+content_margin_top = 7.0
+content_margin_right = 4.0
+content_margin_bottom = 7.0
+texture = ExtResource("6_subpanel")
+texture_margin_left = 12.0
+texture_margin_top = 10.0
+texture_margin_right = 12.0
+texture_margin_bottom = 10.0
+
+[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_forged"]
+
+[node name="CharacterWindow" type="PanelContainer"]
+custom_minimum_size = Vector2(486, 700)
+size_flags_vertical = 3
+script = ExtResource("1_script")
+
+[node name="RootVBox" type="VBoxContainer" parent="."]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_override_constants/separation = 6
+
+[node name="HeaderRow" type="HBoxContainer" parent="RootVBox"]
+layout_mode = 2
+
+[node name="HeaderLabel" type="Label" parent="RootVBox/HeaderRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.788, 0.675, 0.467, 1)
+theme_override_fonts/font = SubResource("FontVariation_bold")
+theme_override_font_sizes/font_size = 16
+text = "ГРАВЕЦЬ"
+horizontal_alignment = 1
+
+[node name="RingCenter" type="CenterContainer" parent="RootVBox"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="RingCanvas" type="Control" parent="RootVBox/RingCenter"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(320, 304)
+layout_mode = 2
+mouse_filter = 2
+
+[node name="OrnamentRing" type="TextureRect" parent="RootVBox/RingCenter/RingCanvas"]
+modulate = Color(1, 1, 1, 0.14)
+custom_minimum_size = Vector2(284, 284)
+layout_mode = 0
+offset_left = 18.0
+offset_top = 10.0
+offset_right = 302.0
+offset_bottom = 294.0
+mouse_filter = 2
+texture = ExtResource("4_ornament")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="SlotHead" type="TextureRect" parent="RootVBox/RingCenter/RingCanvas"]
+custom_minimum_size = Vector2(50, 50)
+layout_mode = 0
+offset_left = 135.0
+offset_top = 3.0
+offset_right = 185.0
+offset_bottom = 53.0
+texture = ExtResource("5_slot_ink")
+expand_mode = 1
+script = ExtResource("2_eq_slot")
+slot_type = 2
+slot_caption = "Капелюх"
+empty_icon_path = "res://ui/sprites/slots/slot_head.svg"
+
+[node name="SlotOuterwear" type="TextureRect" parent="RootVBox/RingCenter/RingCanvas"]
+custom_minimum_size = Vector2(50, 50)
+layout_mode = 0
+offset_left = 223.0
+offset_top = 39.0
+offset_right = 273.0
+offset_bottom = 89.0
+texture = ExtResource("5_slot_ink")
+expand_mode = 1
+script = ExtResource("2_eq_slot")
+slot_type = 7
+slot_caption = "Верхній одяг"
+empty_icon_path = "res://ui/sprites/slots/slot_outerwear.svg"
+
+[node name="SlotOffhand" type="TextureRect" parent="RootVBox/RingCenter/RingCanvas"]
+custom_minimum_size = Vector2(50, 50)
+layout_mode = 0
+offset_left = 259.0
+offset_top = 127.0
+offset_right = 309.0
+offset_bottom = 177.0
+texture = ExtResource("5_slot_ink")
+expand_mode = 1
+script = ExtResource("2_eq_slot")
+slot_type = 1
+slot_caption = "Маг. палиця"
+empty_icon_path = "res://ui/sprites/slots/slot_offhand.svg"
+
+[node name="SlotBelt" type="TextureRect" parent="RootVBox/RingCenter/RingCanvas"]
+custom_minimum_size = Vector2(50, 50)
+layout_mode = 0
+offset_left = 223.0
+offset_top = 215.0
+offset_right = 273.0
+offset_bottom = 265.0
+texture = ExtResource("5_slot_ink")
+expand_mode = 1
+script = ExtResource("2_eq_slot")
+slot_type = 8
+slot_caption = "Пояс"
+empty_icon_path = "res://ui/sprites/slots/slot_belt.svg"
+
+[node name="SlotFeet" type="TextureRect" parent="RootVBox/RingCenter/RingCanvas"]
+custom_minimum_size = Vector2(50, 50)
+layout_mode = 0
+offset_left = 135.0
+offset_top = 251.0
+offset_right = 185.0
+offset_bottom = 301.0
+texture = ExtResource("5_slot_ink")
+expand_mode = 1
+script = ExtResource("2_eq_slot")
+slot_type = 5
+slot_caption = "Чоботи"
+empty_icon_path = "res://ui/sprites/slots/slot_feet.svg"
+
+[node name="SlotLegs" type="TextureRect" parent="RootVBox/RingCenter/RingCanvas"]
+custom_minimum_size = Vector2(50, 50)
+layout_mode = 0
+offset_left = 47.0
+offset_top = 215.0
+offset_right = 97.0
+offset_bottom = 265.0
+texture = ExtResource("5_slot_ink")
+expand_mode = 1
+script = ExtResource("2_eq_slot")
+slot_type = 4
+slot_caption = "Штани"
+empty_icon_path = "res://ui/sprites/slots/slot_legs.svg"
+
+[node name="SlotWeapon" type="TextureRect" parent="RootVBox/RingCenter/RingCanvas"]
+custom_minimum_size = Vector2(50, 50)
+layout_mode = 0
+offset_left = 11.0
+offset_top = 127.0
+offset_right = 61.0
+offset_bottom = 177.0
+texture = ExtResource("5_slot_ink")
+expand_mode = 1
+script = ExtResource("2_eq_slot")
+slot_type = 0
+slot_caption = "Топірець"
+empty_icon_path = "res://ui/sprites/slots/slot_weapon.svg"
+
+[node name="SlotChest" type="TextureRect" parent="RootVBox/RingCenter/RingCanvas"]
+custom_minimum_size = Vector2(50, 50)
+layout_mode = 0
+offset_left = 47.0
+offset_top = 39.0
+offset_right = 97.0
+offset_bottom = 89.0
+texture = ExtResource("5_slot_ink")
+expand_mode = 1
+script = ExtResource("2_eq_slot")
+slot_type = 3
+slot_caption = "Сорочка"
+empty_icon_path = "res://ui/sprites/slots/slot_chest.svg"
+
+[node name="SlotAmulet" type="TextureRect" parent="RootVBox/RingCenter/RingCanvas"]
+custom_minimum_size = Vector2(50, 50)
+layout_mode = 0
+offset_left = 135.0
+offset_top = 65.0
+offset_right = 185.0
+offset_bottom = 115.0
+texture = ExtResource("5_slot_ink")
+expand_mode = 1
+script = ExtResource("2_eq_slot")
+slot_type = 9
+slot_caption = "Намисто"
+empty_icon_path = "res://ui/sprites/slots/slot_amulet.svg"
+
+[node name="SlotRing1" type="TextureRect" parent="RootVBox/RingCenter/RingCanvas"]
+custom_minimum_size = Vector2(50, 50)
+layout_mode = 0
+offset_left = 76.0
+offset_top = 108.0
+offset_right = 126.0
+offset_bottom = 158.0
+texture = ExtResource("5_slot_ink")
+expand_mode = 1
+script = ExtResource("2_eq_slot")
+slot_type = 6
+slot_caption = "Перстень 1"
+empty_icon_path = "res://ui/sprites/slots/slot_ring.svg"
+
+[node name="SlotRing2" type="TextureRect" parent="RootVBox/RingCenter/RingCanvas"]
+custom_minimum_size = Vector2(50, 50)
+layout_mode = 0
+offset_left = 194.0
+offset_top = 108.0
+offset_right = 244.0
+offset_bottom = 158.0
+texture = ExtResource("5_slot_ink")
+expand_mode = 1
+script = ExtResource("2_eq_slot")
+slot_type = 10
+slot_caption = "Перстень 2"
+empty_icon_path = "res://ui/sprites/slots/slot_ring.svg"
+
+[node name="SlotKnife" type="TextureRect" parent="RootVBox/RingCenter/RingCanvas"]
+custom_minimum_size = Vector2(50, 50)
+layout_mode = 0
+offset_left = 99.0
+offset_top = 177.0
+offset_right = 149.0
+offset_bottom = 227.0
+texture = ExtResource("5_slot_ink")
+expand_mode = 1
+script = ExtResource("2_eq_slot")
+slot_type = 11
+slot_caption = "Ніж"
+empty_icon_path = "res://ui/sprites/slots/slot_knife.svg"
+
+[node name="SlotPouch" type="TextureRect" parent="RootVBox/RingCenter/RingCanvas"]
+custom_minimum_size = Vector2(50, 50)
+layout_mode = 0
+offset_left = 171.0
+offset_top = 177.0
+offset_right = 221.0
+offset_bottom = 227.0
+texture = ExtResource("5_slot_ink")
+expand_mode = 1
+script = ExtResource("2_eq_slot")
+slot_type = 12
+slot_caption = "Мішечок"
+empty_icon_path = "res://ui/sprites/slots/slot_pouch.svg"
+
+[node name="RunesRow" type="HBoxContainer" parent="RootVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 12
+alignment = 1
+
+[node name="SlotRune1" type="TextureRect" parent="RootVBox/RunesRow"]
+custom_minimum_size = Vector2(50, 50)
+layout_mode = 2
+texture = ExtResource("5_slot_ink")
+expand_mode = 1
+script = ExtResource("2_eq_slot")
+slot_type = 13
+slot_caption = "Руна"
+
+[node name="SlotRune2" type="TextureRect" parent="RootVBox/RunesRow"]
+custom_minimum_size = Vector2(50, 50)
+layout_mode = 2
+texture = ExtResource("5_slot_ink")
+expand_mode = 1
+script = ExtResource("2_eq_slot")
+slot_type = 14
+slot_caption = "Руна"
+
+[node name="SlotRune3" type="TextureRect" parent="RootVBox/RunesRow"]
+custom_minimum_size = Vector2(50, 50)
+layout_mode = 2
+texture = ExtResource("5_slot_ink")
+expand_mode = 1
+script = ExtResource("2_eq_slot")
+slot_type = 15
+slot_caption = "Руна"
+
+[node name="SlotRune4" type="TextureRect" parent="RootVBox/RunesRow"]
+custom_minimum_size = Vector2(50, 50)
+layout_mode = 2
+texture = ExtResource("5_slot_ink")
+expand_mode = 1
+script = ExtResource("2_eq_slot")
+slot_type = 16
+slot_caption = "Руна"
+
+[node name="TopSeparator" type="HSeparator" parent="RootVBox"]
+layout_mode = 2
+
+[node name="StatsScroll" type="ScrollContainer" parent="RootVBox"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+
+[node name="StatsMargin" type="MarginContainer" parent="RootVBox/StatsScroll"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/margin_right = 6
+
+[node name="StatsVBox" type="VBoxContainer" parent="RootVBox/StatsScroll/StatsMargin"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 6
+
+[node name="StatsTitleLabel" type="Label" parent="RootVBox/StatsScroll/StatsMargin/StatsVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.788, 0.675, 0.467, 1)
+theme_override_fonts/font = SubResource("FontVariation_bold")
+theme_override_font_sizes/font_size = 16
+text = "ХАРАКТЕРИСТИКИ"
+horizontal_alignment = 1
+
+[node name="StatsGrid1" type="GridContainer" parent="RootVBox/StatsScroll/StatsMargin/StatsVBox"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/h_separation = 18
+theme_override_constants/v_separation = 3
+columns = 2
+
+[node name="RowPhysAtk" type="HBoxContainer" parent="RootVBox/StatsScroll/StatsMargin/StatsVBox/StatsGrid1"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="Name_physical_damage" type="Label" parent="RootVBox/StatsScroll/StatsMargin/StatsVBox/StatsGrid1/RowPhysAtk"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.71, 0.671, 0.604, 1)
+theme_override_font_sizes/font_size = 15
+text = "Фіз. атака"
+
+[node name="Val_physical_damage" type="Label" parent="RootVBox/StatsScroll/StatsMargin/StatsVBox/StatsGrid1/RowPhysAtk"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.918, 0.878, 0.804, 1)
+theme_override_font_sizes/font_size = 15
+text = "0"
+horizontal_alignment = 2
+
+[node name="RowMagAtk" type="HBoxContainer" parent="RootVBox/StatsScroll/StatsMargin/StatsVBox/StatsGrid1"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="Name_magic_damage" type="Label" parent="RootVBox/StatsScroll/StatsMargin/StatsVBox/StatsGrid1/RowMagAtk"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.71, 0.671, 0.604, 1)
+theme_override_font_sizes/font_size = 15
+text = "Маг. атака"
+
+[node name="Val_magic_damage" type="Label" parent="RootVBox/StatsScroll/StatsMargin/StatsVBox/StatsGrid1/RowMagAtk"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.918, 0.878, 0.804, 1)
+theme_override_font_sizes/font_size = 15
+text = "0"
+horizontal_alignment = 2
+
+[node name="RowArmor" type="HBoxContainer" parent="RootVBox/StatsScroll/StatsMargin/StatsVBox/StatsGrid1"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="Name_armor" type="Label" parent="RootVBox/StatsScroll/StatsMargin/StatsVBox/StatsGrid1/RowArmor"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.71, 0.671, 0.604, 1)
+theme_override_font_sizes/font_size = 15
+text = "Фіз. захист"
+
+[node name="Val_armor" type="Label" parent="RootVBox/StatsScroll/StatsMargin/StatsVBox/StatsGrid1/RowArmor"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.918, 0.878, 0.804, 1)
+theme_override_font_sizes/font_size = 15
+text = "0"
+horizontal_alignment = 2
+
+[node name="RowAtkSpd" type="HBoxContainer" parent="RootVBox/StatsScroll/StatsMargin/StatsVBox/StatsGrid1"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="Name_attack_speed" type="Label" parent="RootVBox/StatsScroll/StatsMargin/StatsVBox/StatsGrid1/RowAtkSpd"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.71, 0.671, 0.604, 1)
+theme_override_font_sizes/font_size = 15
+text = "Швидк. атаки"
+
+[node name="Val_attack_speed" type="Label" parent="RootVBox/StatsScroll/StatsMargin/StatsVBox/StatsGrid1/RowAtkSpd"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.918, 0.878, 0.804, 1)
+theme_override_font_sizes/font_size = 15
+text = "1.00"
+horizontal_alignment = 2
+
+[node name="StatsSep" type="HSeparator" parent="RootVBox/StatsScroll/StatsMargin/StatsVBox"]
+layout_mode = 2
+
+[node name="StatsGrid2" type="GridContainer" parent="RootVBox/StatsScroll/StatsMargin/StatsVBox"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/h_separation = 18
+theme_override_constants/v_separation = 3
+columns = 2
+
+[node name="RowHealth" type="HBoxContainer" parent="RootVBox/StatsScroll/StatsMargin/StatsVBox/StatsGrid2"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="Name_health" type="Label" parent="RootVBox/StatsScroll/StatsMargin/StatsVBox/StatsGrid2/RowHealth"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.71, 0.671, 0.604, 1)
+theme_override_font_sizes/font_size = 15
+text = "Здоров'я"
+
+[node name="Val_health" type="Label" parent="RootVBox/StatsScroll/StatsMargin/StatsVBox/StatsGrid2/RowHealth"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.918, 0.878, 0.804, 1)
+theme_override_font_sizes/font_size = 15
+text = "100 / 100"
+horizontal_alignment = 2
+
+[node name="RowCritChance" type="HBoxContainer" parent="RootVBox/StatsScroll/StatsMargin/StatsVBox/StatsGrid2"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="Name_critical_chance" type="Label" parent="RootVBox/StatsScroll/StatsMargin/StatsVBox/StatsGrid2/RowCritChance"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.71, 0.671, 0.604, 1)
+theme_override_font_sizes/font_size = 15
+text = "Шанс криту"
+
+[node name="Val_critical_chance" type="Label" parent="RootVBox/StatsScroll/StatsMargin/StatsVBox/StatsGrid2/RowCritChance"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.918, 0.878, 0.804, 1)
+theme_override_font_sizes/font_size = 15
+text = "0.0%"
+horizontal_alignment = 2
+
+[node name="RowCritMult" type="HBoxContainer" parent="RootVBox/StatsScroll/StatsMargin/StatsVBox/StatsGrid2"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="Name_critical_multiplier" type="Label" parent="RootVBox/StatsScroll/StatsMargin/StatsVBox/StatsGrid2/RowCritMult"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.71, 0.671, 0.604, 1)
+theme_override_font_sizes/font_size = 15
+text = "Сила криту"
+
+[node name="Val_critical_multiplier" type="Label" parent="RootVBox/StatsScroll/StatsMargin/StatsVBox/StatsGrid2/RowCritMult"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.918, 0.878, 0.804, 1)
+theme_override_font_sizes/font_size = 15
+text = "150%"
+horizontal_alignment = 2
+
+[node name="RowEvasion" type="HBoxContainer" parent="RootVBox/StatsScroll/StatsMargin/StatsVBox/StatsGrid2"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="Name_evasion" type="Label" parent="RootVBox/StatsScroll/StatsMargin/StatsVBox/StatsGrid2/RowEvasion"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.71, 0.671, 0.604, 1)
+theme_override_font_sizes/font_size = 15
+text = "Ухилення"
+
+[node name="Val_evasion" type="Label" parent="RootVBox/StatsScroll/StatsMargin/StatsVBox/StatsGrid2/RowEvasion"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.918, 0.878, 0.804, 1)
+theme_override_font_sizes/font_size = 15
+text = "0.0%"
+horizontal_alignment = 2
+
+[node name="RowMoveSpd" type="HBoxContainer" parent="RootVBox/StatsScroll/StatsMargin/StatsVBox/StatsGrid2"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="Name_movement_speed" type="Label" parent="RootVBox/StatsScroll/StatsMargin/StatsVBox/StatsGrid2/RowMoveSpd"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.71, 0.671, 0.604, 1)
+theme_override_font_sizes/font_size = 15
+text = "Швидк. руху"
+
+[node name="Val_movement_speed" type="Label" parent="RootVBox/StatsScroll/StatsMargin/StatsVBox/StatsGrid2/RowMoveSpd"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.918, 0.878, 0.804, 1)
+theme_override_font_sizes/font_size = 15
+text = "200"
+horizontal_alignment = 2
+
+[node name="RowLifeSteal" type="HBoxContainer" parent="RootVBox/StatsScroll/StatsMargin/StatsVBox/StatsGrid2"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="Name_life_steal" type="Label" parent="RootVBox/StatsScroll/StatsMargin/StatsVBox/StatsGrid2/RowLifeSteal"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.71, 0.671, 0.604, 1)
+theme_override_font_sizes/font_size = 15
+text = "Вампіризм"
+
+[node name="Val_life_steal" type="Label" parent="RootVBox/StatsScroll/StatsMargin/StatsVBox/StatsGrid2/RowLifeSteal"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.918, 0.878, 0.804, 1)
+theme_override_font_sizes/font_size = 15
+text = "0.0%"
+horizontal_alignment = 2
+
+[node name="BonusSep" type="HSeparator" parent="RootVBox/StatsScroll/StatsMargin/StatsVBox"]
+layout_mode = 2
+
+[node name="BonusHeaderLabel" type="Label" parent="RootVBox/StatsScroll/StatsMargin/StatsVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.788, 0.675, 0.467, 1)
+theme_override_fonts/font = SubResource("FontVariation_bold")
+theme_override_font_sizes/font_size = 16
+text = "БОНУСИ ПЕРСОНАЖА"
+horizontal_alignment = 1
+
+[node name="BonusBox" type="PanelContainer" parent="RootVBox/StatsScroll/StatsMargin/StatsVBox"]
+layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBoxTexture_bonus_box")
+
+[node name="BonusesVBox" type="VBoxContainer" parent="RootVBox/StatsScroll/StatsMargin/StatsVBox/BonusBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="AttrSep" type="HSeparator" parent="RootVBox/StatsScroll/StatsMargin/StatsVBox"]
+layout_mode = 2
+
+[node name="AttrHeaderVBox" type="VBoxContainer" parent="RootVBox/StatsScroll/StatsMargin/StatsVBox"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 2
+
+[node name="AttrTitleLabel" type="Label" parent="RootVBox/StatsScroll/StatsMargin/StatsVBox/AttrHeaderVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.788, 0.675, 0.467, 1)
+theme_override_fonts/font = SubResource("FontVariation_bold")
+theme_override_font_sizes/font_size = 16
+text = "АТРИБУТИ"
+horizontal_alignment = 1
+
+[node name="FreePointsRow" type="HBoxContainer" parent="RootVBox/StatsScroll/StatsMargin/StatsVBox/AttrHeaderVBox"]
+layout_mode = 2
+theme_override_constants/separation = 6
+alignment = 1
+
+[node name="FreePointsTextLabel" type="Label" parent="RootVBox/StatsScroll/StatsMargin/StatsVBox/AttrHeaderVBox/FreePointsRow"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.71, 0.671, 0.604, 1)
+theme_override_font_sizes/font_size = 14
+text = "Вільних очок:"
+vertical_alignment = 1
+
+[node name="FreePointsValueLabel" type="Label" parent="RootVBox/StatsScroll/StatsMargin/StatsVBox/AttrHeaderVBox/FreePointsRow"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.49, 0.459, 0.408, 1)
+theme_override_fonts/font = SubResource("FontVariation_bold")
+theme_override_font_sizes/font_size = 18
+text = "0"
+vertical_alignment = 1
+
+[node name="AttrBar" type="HBoxContainer" parent="RootVBox/StatsScroll/StatsMargin/StatsVBox"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 6
+
+[node name="Tile_strength" type="PanelContainer" parent="RootVBox/StatsScroll/StatsMargin/StatsVBox/AttrBar"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_styles/panel = SubResource("StyleBoxTexture_attr_tile")
+
+[node name="VBox" type="VBoxContainer" parent="RootVBox/StatsScroll/StatsMargin/StatsVBox/AttrBar/Tile_strength"]
+layout_mode = 2
+theme_override_constants/separation = 4
+alignment = 1
+
+[node name="Name" type="Label" parent="RootVBox/StatsScroll/StatsMargin/StatsVBox/AttrBar/Tile_strength/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.788, 0.675, 0.467, 1)
+theme_override_font_sizes/font_size = 14
+text = "СИЛ"
+horizontal_alignment = 1
+
+[node name="CtrlRow" type="HBoxContainer" parent="RootVBox/StatsScroll/StatsMargin/StatsVBox/AttrBar/Tile_strength/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 2
+alignment = 1
+
+[node name="BtnMinus" type="Button" parent="RootVBox/StatsScroll/StatsMargin/StatsVBox/AttrBar/Tile_strength/VBox/CtrlRow"]
+custom_minimum_size = Vector2(18, 18)
+layout_mode = 2
+size_flags_vertical = 4
+focus_mode = 0
+disabled = true
+theme_override_colors/icon_normal_color = Color(0.94, 0.91, 0.86, 0.94)
+theme_override_colors/icon_pressed_color = Color(0.82, 0.76, 0.64, 0.96)
+theme_override_colors/icon_hover_color = Color(1.25, 1.18, 1.04, 1)
+theme_override_colors/icon_disabled_color = Color(0.55, 0.5, 0.44, 0.28)
+theme_override_styles/normal = SubResource("StyleBoxEmpty_forged")
+theme_override_styles/pressed = SubResource("StyleBoxEmpty_forged")
+theme_override_styles/hover = SubResource("StyleBoxEmpty_forged")
+theme_override_styles/disabled = SubResource("StyleBoxEmpty_forged")
+theme_override_styles/focus = SubResource("StyleBoxEmpty_forged")
+icon = ExtResource("7_icon_minus")
+icon_alignment = 1
+expand_icon = true
+
+[node name="Value" type="Label" parent="RootVBox/StatsScroll/StatsMargin/StatsVBox/AttrBar/Tile_strength/VBox/CtrlRow"]
+custom_minimum_size = Vector2(24, 0)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.71, 0.671, 0.604, 1)
+theme_override_fonts/font = SubResource("FontVariation_bold")
+theme_override_font_sizes/font_size = 16
+text = "0"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="BtnPlus" type="Button" parent="RootVBox/StatsScroll/StatsMargin/StatsVBox/AttrBar/Tile_strength/VBox/CtrlRow"]
+custom_minimum_size = Vector2(18, 18)
+layout_mode = 2
+size_flags_vertical = 4
+focus_mode = 0
+disabled = true
+theme_override_colors/icon_normal_color = Color(0.94, 0.91, 0.86, 0.94)
+theme_override_colors/icon_pressed_color = Color(0.82, 0.76, 0.64, 0.96)
+theme_override_colors/icon_hover_color = Color(1.25, 1.18, 1.04, 1)
+theme_override_colors/icon_disabled_color = Color(0.55, 0.5, 0.44, 0.28)
+theme_override_styles/normal = SubResource("StyleBoxEmpty_forged")
+theme_override_styles/pressed = SubResource("StyleBoxEmpty_forged")
+theme_override_styles/hover = SubResource("StyleBoxEmpty_forged")
+theme_override_styles/disabled = SubResource("StyleBoxEmpty_forged")
+theme_override_styles/focus = SubResource("StyleBoxEmpty_forged")
+icon = ExtResource("8_icon_plus")
+icon_alignment = 1
+expand_icon = true
+
+[node name="Tile_dexterity" type="PanelContainer" parent="RootVBox/StatsScroll/StatsMargin/StatsVBox/AttrBar"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_styles/panel = SubResource("StyleBoxTexture_attr_tile")
+
+[node name="VBox" type="VBoxContainer" parent="RootVBox/StatsScroll/StatsMargin/StatsVBox/AttrBar/Tile_dexterity"]
+layout_mode = 2
+theme_override_constants/separation = 4
+alignment = 1
+
+[node name="Name" type="Label" parent="RootVBox/StatsScroll/StatsMargin/StatsVBox/AttrBar/Tile_dexterity/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.788, 0.675, 0.467, 1)
+theme_override_font_sizes/font_size = 14
+text = "СПР"
+horizontal_alignment = 1
+
+[node name="CtrlRow" type="HBoxContainer" parent="RootVBox/StatsScroll/StatsMargin/StatsVBox/AttrBar/Tile_dexterity/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 2
+alignment = 1
+
+[node name="BtnMinus" type="Button" parent="RootVBox/StatsScroll/StatsMargin/StatsVBox/AttrBar/Tile_dexterity/VBox/CtrlRow"]
+custom_minimum_size = Vector2(18, 18)
+layout_mode = 2
+size_flags_vertical = 4
+focus_mode = 0
+disabled = true
+theme_override_colors/icon_normal_color = Color(0.94, 0.91, 0.86, 0.94)
+theme_override_colors/icon_pressed_color = Color(0.82, 0.76, 0.64, 0.96)
+theme_override_colors/icon_hover_color = Color(1.25, 1.18, 1.04, 1)
+theme_override_colors/icon_disabled_color = Color(0.55, 0.5, 0.44, 0.28)
+theme_override_styles/normal = SubResource("StyleBoxEmpty_forged")
+theme_override_styles/pressed = SubResource("StyleBoxEmpty_forged")
+theme_override_styles/hover = SubResource("StyleBoxEmpty_forged")
+theme_override_styles/disabled = SubResource("StyleBoxEmpty_forged")
+theme_override_styles/focus = SubResource("StyleBoxEmpty_forged")
+icon = ExtResource("7_icon_minus")
+icon_alignment = 1
+expand_icon = true
+
+[node name="Value" type="Label" parent="RootVBox/StatsScroll/StatsMargin/StatsVBox/AttrBar/Tile_dexterity/VBox/CtrlRow"]
+custom_minimum_size = Vector2(24, 0)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.71, 0.671, 0.604, 1)
+theme_override_fonts/font = SubResource("FontVariation_bold")
+theme_override_font_sizes/font_size = 16
+text = "0"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="BtnPlus" type="Button" parent="RootVBox/StatsScroll/StatsMargin/StatsVBox/AttrBar/Tile_dexterity/VBox/CtrlRow"]
+custom_minimum_size = Vector2(18, 18)
+layout_mode = 2
+size_flags_vertical = 4
+focus_mode = 0
+disabled = true
+theme_override_colors/icon_normal_color = Color(0.94, 0.91, 0.86, 0.94)
+theme_override_colors/icon_pressed_color = Color(0.82, 0.76, 0.64, 0.96)
+theme_override_colors/icon_hover_color = Color(1.25, 1.18, 1.04, 1)
+theme_override_colors/icon_disabled_color = Color(0.55, 0.5, 0.44, 0.28)
+theme_override_styles/normal = SubResource("StyleBoxEmpty_forged")
+theme_override_styles/pressed = SubResource("StyleBoxEmpty_forged")
+theme_override_styles/hover = SubResource("StyleBoxEmpty_forged")
+theme_override_styles/disabled = SubResource("StyleBoxEmpty_forged")
+theme_override_styles/focus = SubResource("StyleBoxEmpty_forged")
+icon = ExtResource("8_icon_plus")
+icon_alignment = 1
+expand_icon = true
+
+[node name="Tile_intelligence" type="PanelContainer" parent="RootVBox/StatsScroll/StatsMargin/StatsVBox/AttrBar"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_styles/panel = SubResource("StyleBoxTexture_attr_tile")
+
+[node name="VBox" type="VBoxContainer" parent="RootVBox/StatsScroll/StatsMargin/StatsVBox/AttrBar/Tile_intelligence"]
+layout_mode = 2
+theme_override_constants/separation = 4
+alignment = 1
+
+[node name="Name" type="Label" parent="RootVBox/StatsScroll/StatsMargin/StatsVBox/AttrBar/Tile_intelligence/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.788, 0.675, 0.467, 1)
+theme_override_font_sizes/font_size = 14
+text = "ІНТ"
+horizontal_alignment = 1
+
+[node name="CtrlRow" type="HBoxContainer" parent="RootVBox/StatsScroll/StatsMargin/StatsVBox/AttrBar/Tile_intelligence/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 2
+alignment = 1
+
+[node name="BtnMinus" type="Button" parent="RootVBox/StatsScroll/StatsMargin/StatsVBox/AttrBar/Tile_intelligence/VBox/CtrlRow"]
+custom_minimum_size = Vector2(18, 18)
+layout_mode = 2
+size_flags_vertical = 4
+focus_mode = 0
+disabled = true
+theme_override_colors/icon_normal_color = Color(0.94, 0.91, 0.86, 0.94)
+theme_override_colors/icon_pressed_color = Color(0.82, 0.76, 0.64, 0.96)
+theme_override_colors/icon_hover_color = Color(1.25, 1.18, 1.04, 1)
+theme_override_colors/icon_disabled_color = Color(0.55, 0.5, 0.44, 0.28)
+theme_override_styles/normal = SubResource("StyleBoxEmpty_forged")
+theme_override_styles/pressed = SubResource("StyleBoxEmpty_forged")
+theme_override_styles/hover = SubResource("StyleBoxEmpty_forged")
+theme_override_styles/disabled = SubResource("StyleBoxEmpty_forged")
+theme_override_styles/focus = SubResource("StyleBoxEmpty_forged")
+icon = ExtResource("7_icon_minus")
+icon_alignment = 1
+expand_icon = true
+
+[node name="Value" type="Label" parent="RootVBox/StatsScroll/StatsMargin/StatsVBox/AttrBar/Tile_intelligence/VBox/CtrlRow"]
+custom_minimum_size = Vector2(24, 0)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.71, 0.671, 0.604, 1)
+theme_override_fonts/font = SubResource("FontVariation_bold")
+theme_override_font_sizes/font_size = 16
+text = "0"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="BtnPlus" type="Button" parent="RootVBox/StatsScroll/StatsMargin/StatsVBox/AttrBar/Tile_intelligence/VBox/CtrlRow"]
+custom_minimum_size = Vector2(18, 18)
+layout_mode = 2
+size_flags_vertical = 4
+focus_mode = 0
+disabled = true
+theme_override_colors/icon_normal_color = Color(0.94, 0.91, 0.86, 0.94)
+theme_override_colors/icon_pressed_color = Color(0.82, 0.76, 0.64, 0.96)
+theme_override_colors/icon_hover_color = Color(1.25, 1.18, 1.04, 1)
+theme_override_colors/icon_disabled_color = Color(0.55, 0.5, 0.44, 0.28)
+theme_override_styles/normal = SubResource("StyleBoxEmpty_forged")
+theme_override_styles/pressed = SubResource("StyleBoxEmpty_forged")
+theme_override_styles/hover = SubResource("StyleBoxEmpty_forged")
+theme_override_styles/disabled = SubResource("StyleBoxEmpty_forged")
+theme_override_styles/focus = SubResource("StyleBoxEmpty_forged")
+icon = ExtResource("8_icon_plus")
+icon_alignment = 1
+expand_icon = true
+
+[node name="Tile_constitution" type="PanelContainer" parent="RootVBox/StatsScroll/StatsMargin/StatsVBox/AttrBar"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_styles/panel = SubResource("StyleBoxTexture_attr_tile")
+
+[node name="VBox" type="VBoxContainer" parent="RootVBox/StatsScroll/StatsMargin/StatsVBox/AttrBar/Tile_constitution"]
+layout_mode = 2
+theme_override_constants/separation = 4
+alignment = 1
+
+[node name="Name" type="Label" parent="RootVBox/StatsScroll/StatsMargin/StatsVBox/AttrBar/Tile_constitution/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.788, 0.675, 0.467, 1)
+theme_override_font_sizes/font_size = 14
+text = "ВИТ"
+horizontal_alignment = 1
+
+[node name="CtrlRow" type="HBoxContainer" parent="RootVBox/StatsScroll/StatsMargin/StatsVBox/AttrBar/Tile_constitution/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 2
+alignment = 1
+
+[node name="BtnMinus" type="Button" parent="RootVBox/StatsScroll/StatsMargin/StatsVBox/AttrBar/Tile_constitution/VBox/CtrlRow"]
+custom_minimum_size = Vector2(18, 18)
+layout_mode = 2
+size_flags_vertical = 4
+focus_mode = 0
+disabled = true
+theme_override_colors/icon_normal_color = Color(0.94, 0.91, 0.86, 0.94)
+theme_override_colors/icon_pressed_color = Color(0.82, 0.76, 0.64, 0.96)
+theme_override_colors/icon_hover_color = Color(1.25, 1.18, 1.04, 1)
+theme_override_colors/icon_disabled_color = Color(0.55, 0.5, 0.44, 0.28)
+theme_override_styles/normal = SubResource("StyleBoxEmpty_forged")
+theme_override_styles/pressed = SubResource("StyleBoxEmpty_forged")
+theme_override_styles/hover = SubResource("StyleBoxEmpty_forged")
+theme_override_styles/disabled = SubResource("StyleBoxEmpty_forged")
+theme_override_styles/focus = SubResource("StyleBoxEmpty_forged")
+icon = ExtResource("7_icon_minus")
+icon_alignment = 1
+expand_icon = true
+
+[node name="Value" type="Label" parent="RootVBox/StatsScroll/StatsMargin/StatsVBox/AttrBar/Tile_constitution/VBox/CtrlRow"]
+custom_minimum_size = Vector2(24, 0)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.71, 0.671, 0.604, 1)
+theme_override_fonts/font = SubResource("FontVariation_bold")
+theme_override_font_sizes/font_size = 16
+text = "0"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="BtnPlus" type="Button" parent="RootVBox/StatsScroll/StatsMargin/StatsVBox/AttrBar/Tile_constitution/VBox/CtrlRow"]
+custom_minimum_size = Vector2(18, 18)
+layout_mode = 2
+size_flags_vertical = 4
+focus_mode = 0
+disabled = true
+theme_override_colors/icon_normal_color = Color(0.94, 0.91, 0.86, 0.94)
+theme_override_colors/icon_pressed_color = Color(0.82, 0.76, 0.64, 0.96)
+theme_override_colors/icon_hover_color = Color(1.25, 1.18, 1.04, 1)
+theme_override_colors/icon_disabled_color = Color(0.55, 0.5, 0.44, 0.28)
+theme_override_styles/normal = SubResource("StyleBoxEmpty_forged")
+theme_override_styles/pressed = SubResource("StyleBoxEmpty_forged")
+theme_override_styles/hover = SubResource("StyleBoxEmpty_forged")
+theme_override_styles/disabled = SubResource("StyleBoxEmpty_forged")
+theme_override_styles/focus = SubResource("StyleBoxEmpty_forged")
+icon = ExtResource("8_icon_plus")
+icon_alignment = 1
+expand_icon = true
+
+[node name="Tile_luck" type="PanelContainer" parent="RootVBox/StatsScroll/StatsMargin/StatsVBox/AttrBar"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_styles/panel = SubResource("StyleBoxTexture_attr_tile")
+
+[node name="VBox" type="VBoxContainer" parent="RootVBox/StatsScroll/StatsMargin/StatsVBox/AttrBar/Tile_luck"]
+layout_mode = 2
+theme_override_constants/separation = 4
+alignment = 1
+
+[node name="Name" type="Label" parent="RootVBox/StatsScroll/StatsMargin/StatsVBox/AttrBar/Tile_luck/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.788, 0.675, 0.467, 1)
+theme_override_font_sizes/font_size = 14
+text = "УДЧ"
+horizontal_alignment = 1
+
+[node name="CtrlRow" type="HBoxContainer" parent="RootVBox/StatsScroll/StatsMargin/StatsVBox/AttrBar/Tile_luck/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 2
+alignment = 1
+
+[node name="BtnMinus" type="Button" parent="RootVBox/StatsScroll/StatsMargin/StatsVBox/AttrBar/Tile_luck/VBox/CtrlRow"]
+custom_minimum_size = Vector2(18, 18)
+layout_mode = 2
+size_flags_vertical = 4
+focus_mode = 0
+disabled = true
+theme_override_colors/icon_normal_color = Color(0.94, 0.91, 0.86, 0.94)
+theme_override_colors/icon_pressed_color = Color(0.82, 0.76, 0.64, 0.96)
+theme_override_colors/icon_hover_color = Color(1.25, 1.18, 1.04, 1)
+theme_override_colors/icon_disabled_color = Color(0.55, 0.5, 0.44, 0.28)
+theme_override_styles/normal = SubResource("StyleBoxEmpty_forged")
+theme_override_styles/pressed = SubResource("StyleBoxEmpty_forged")
+theme_override_styles/hover = SubResource("StyleBoxEmpty_forged")
+theme_override_styles/disabled = SubResource("StyleBoxEmpty_forged")
+theme_override_styles/focus = SubResource("StyleBoxEmpty_forged")
+icon = ExtResource("7_icon_minus")
+icon_alignment = 1
+expand_icon = true
+
+[node name="Value" type="Label" parent="RootVBox/StatsScroll/StatsMargin/StatsVBox/AttrBar/Tile_luck/VBox/CtrlRow"]
+custom_minimum_size = Vector2(24, 0)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.71, 0.671, 0.604, 1)
+theme_override_fonts/font = SubResource("FontVariation_bold")
+theme_override_font_sizes/font_size = 16
+text = "0"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="BtnPlus" type="Button" parent="RootVBox/StatsScroll/StatsMargin/StatsVBox/AttrBar/Tile_luck/VBox/CtrlRow"]
+custom_minimum_size = Vector2(18, 18)
+layout_mode = 2
+size_flags_vertical = 4
+focus_mode = 0
+disabled = true
+theme_override_colors/icon_normal_color = Color(0.94, 0.91, 0.86, 0.94)
+theme_override_colors/icon_pressed_color = Color(0.82, 0.76, 0.64, 0.96)
+theme_override_colors/icon_hover_color = Color(1.25, 1.18, 1.04, 1)
+theme_override_colors/icon_disabled_color = Color(0.55, 0.5, 0.44, 0.28)
+theme_override_styles/normal = SubResource("StyleBoxEmpty_forged")
+theme_override_styles/pressed = SubResource("StyleBoxEmpty_forged")
+theme_override_styles/hover = SubResource("StyleBoxEmpty_forged")
+theme_override_styles/disabled = SubResource("StyleBoxEmpty_forged")
+theme_override_styles/focus = SubResource("StyleBoxEmpty_forged")
+icon = ExtResource("8_icon_plus")
+icon_alignment = 1
+expand_icon = true

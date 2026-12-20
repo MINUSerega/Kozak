@@ -12,6 +12,7 @@ signal main_menu_requested
 signal exit_game_requested
 signal closed
 
+const SCENE_PATH: String = "res://ui/side_menu_drawer.tscn"
 # Повна ширина шару (включає плавний градієнтний шлейф прозорості ліворуч)
 const BACKDROP_TOTAL_WIDTH: float = 650.0
 # Ширина інтерактивної зони меню (основна колонка + вузька права панель іконок)
@@ -65,20 +66,96 @@ var _tile_style_hover: StyleBoxTexture = null
 var _tile_style_pressed: StyleBoxTexture = null
 var _tile_style_danger_hover: StyleBoxTexture = null
 
+## Створює екземпляр бокового меню зі сцени .tscn (із резервом на програмне створення)
+static func instantiate_scene() -> SideMenuDrawer:
+	if ResourceLoader.exists(SCENE_PATH):
+		var packed: PackedScene = load(SCENE_PATH) as PackedScene
+		if packed != null:
+			return packed.instantiate() as SideMenuDrawer
+	return SideMenuDrawer.new()
+
 func _ready() -> void:
 	name = "SideMenuDrawer"
 	process_mode = Node.PROCESS_MODE_ALWAYS
-	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	visible = false
-
 	_init_tile_styles()
-	_build_ui()
+	if not _bind_scene_nodes():
+		set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_build_ui()
+	visible = false
 	apply_localization()
 
 	var lm: LocalizationManager = LocalizationManager.get_instance()
 	if lm != null and not lm.language_changed.is_connected(_on_language_changed):
 		lm.language_changed.connect(_on_language_changed)
+
+func _bind_scene_nodes() -> bool:
+	_outside_catcher = get_node_or_null("%OutsideClickCatcher") as Control
+	_slide_container = get_node_or_null("%DrawerSlideRoot") as Control
+	_level_label = get_node_or_null("%LevelLabel") as Label
+	_hero_name_label = get_node_or_null("%HeroNameLabel") as Label
+	_stat_points_label = get_node_or_null("%StatPointsLabel") as Label
+	_time_label = get_node_or_null("%TimeLabel") as Label
+	_gold_label = get_node_or_null("%GoldLabel") as Label
+	_premium_label = get_node_or_null("%PremiumLabel") as Label
+	var sec_hdr: Label = get_node_or_null("%SectionsHeader") as Label
+	var sys_hdr: Label = get_node_or_null("%SystemHeader") as Label
+	var sections_grid: GridContainer = get_node_or_null("%SectionsGrid") as GridContainer
+	var sys_grid: GridContainer = get_node_or_null("%SystemGrid") as GridContainer
+	if _outside_catcher == null or _slide_container == null or sections_grid == null or sys_grid == null:
+		return false
+
+	_outside_catcher.gui_input.connect(_on_outside_gui_input)
+	# У редакторі DrawerSlideRoot відкритий для зручного перегляду; при старті гри ховаємо за правий край
+	_slide_container.offset_left = 0.0
+	_slide_container.offset_right = BACKDROP_TOTAL_WIDTH
+
+	if sec_hdr != null:
+		_reg_lbl(sec_hdr, "SM_SEC_SECTIONS")
+	if sys_hdr != null:
+		_reg_lbl(sys_hdr, "SM_SEC_SYSTEM")
+
+	if sections_grid.get_child_count() == 0:
+		sections_grid.add_child(_create_compact_tile("SM_INVENTORY", "SM_INV_SUB", "I", ICON_BAG, false, func() -> void: inventory_requested.emit())["button"] as Button)
+		sections_grid.add_child(_create_compact_tile("SM_EQUIP_TITLE", "SM_EQUIP_SUB", "", ICON_CHARACTER, false, func() -> void: character_requested.emit())["button"] as Button)
+		sections_grid.add_child(_create_compact_tile("SM_CODEX", "SM_CODEX_SUB", "K", ICON_CODEX, false, func() -> void: codex_requested.emit())["button"] as Button)
+		sections_grid.add_child(_create_compact_tile("SM_QUESTS_TITLE", "UI_COMING_SOON", "", ICON_QUEST, false, func() -> void: coming_soon_requested.emit("SM_QUESTS_TITLE"))["button"] as Button)
+		sections_grid.add_child(_create_compact_tile("SM_SKILLS_TITLE", "UI_COMING_SOON", "", ICON_SKILLS, false, func() -> void: coming_soon_requested.emit("SM_SKILLS_TITLE"))["button"] as Button)
+		sections_grid.add_child(_create_compact_tile("SM_DAILY_TITLE", "UI_COMING_SOON", "", ICON_DAILY, false, func() -> void: coming_soon_requested.emit("SM_DAILY_TITLE"))["button"] as Button)
+
+	if sys_grid.get_child_count() == 0:
+		sys_grid.add_child(_create_compact_tile("SM_SETTINGS_TITLE", "SM_SETTINGS_SUB", "", ICON_SETTINGS, false, func() -> void: settings_requested.emit())["button"] as Button)
+		var save_tile: Dictionary = _create_compact_tile("SM_SAVE_TITLE", "SM_SAVE_SUB", "", ICON_SAVE, false, func() -> void: save_game_requested.emit())
+		sys_grid.add_child(save_tile["button"] as Button)
+		_save_tile_sub_label = save_tile["subtitle"] as Label
+		sys_grid.add_child(_create_compact_tile("SM_HOME_TITLE", "SM_HOME_SUB", "", ICON_HOME, false, func() -> void: main_menu_requested.emit())["button"] as Button)
+		if OS.get_name() != "iOS":
+			sys_grid.add_child(_create_compact_tile("SM_EXIT_TITLE", "SM_EXIT_SUB", "", ICON_EXIT, true, func() -> void: exit_game_requested.emit())["button"] as Button)
+
+	var btn_close: Button = get_node_or_null("%BtnCloseRail") as Button
+	if btn_close != null:
+		btn_close.pressed.connect(func() -> void: close_menu())
+		_reg_tip(btn_close, "SM_CLOSE_TIP")
+	var btn_r_set: Button = get_node_or_null("%BtnRailSettings") as Button
+	if btn_r_set != null:
+		btn_r_set.pressed.connect(func() -> void: settings_requested.emit())
+		_reg_tip(btn_r_set, "SM_SETTINGS_TITLE")
+	var btn_r_save: Button = get_node_or_null("%BtnRailSave") as Button
+	if btn_r_save != null:
+		btn_r_save.pressed.connect(func() -> void: save_game_requested.emit())
+		_reg_tip(btn_r_save, "SM_SAVE_TITLE")
+	var btn_r_home: Button = get_node_or_null("%BtnRailHome") as Button
+	if btn_r_home != null:
+		btn_r_home.pressed.connect(func() -> void: main_menu_requested.emit())
+		_reg_tip(btn_r_home, "SM_HOME_TITLE")
+	var btn_r_exit: Button = get_node_or_null("%BtnRailExit") as Button
+	if btn_r_exit != null:
+		if OS.get_name() == "iOS":
+			btn_r_exit.hide()
+		else:
+			btn_r_exit.pressed.connect(func() -> void: exit_game_requested.emit())
+			_reg_tip(btn_r_exit, "SM_EXIT_TITLE")
+	return true
 
 func _exit_tree() -> void:
 	var lm: LocalizationManager = LocalizationManager.get_instance()
@@ -289,12 +366,12 @@ func _build_ui() -> void:
 	_stat_points_label = Label.new()
 	_stat_points_label.text = ""
 	_stat_points_label.visible = false
-	_stat_points_label.add_theme_font_size_override("font_size", 13)
+	_stat_points_label.add_theme_font_size_override("font_size", 15)
 	_stat_points_label.add_theme_color_override("font_color", UIPalette.STAT_POSITIVE)
 	name_row.add_child(_stat_points_label)
 
 	_time_label = Label.new()
-	_time_label.add_theme_font_size_override("font_size", 12)
+	_time_label.add_theme_font_size_override("font_size", 14)
 	_time_label.add_theme_color_override("font_color", UIPalette.GOLD_ANTIQUE)
 	profile_info.add_child(_time_label)
 
@@ -408,8 +485,7 @@ func _build_ui() -> void:
 
 func _make_section_header(loc_key: String) -> Label:
 	var lbl: Label = Label.new()
-	lbl.add_theme_font_size_override("font_size", 12)
-	lbl.add_theme_color_override("font_color", UIPalette.GOLD_ANTIQUE)
+	UIPalette.style_section_title(lbl)
 	_reg_lbl(lbl, loc_key)
 	return lbl
 
@@ -431,7 +507,7 @@ func _add_currency_badge(parent: HBoxContainer, icon_path: String, initial_text:
 
 	var lbl: Label = Label.new()
 	lbl.text = initial_text
-	lbl.add_theme_font_size_override("font_size", 13)
+	lbl.add_theme_font_size_override("font_size", 15)
 	lbl.add_theme_color_override("font_color", text_color)
 	lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	box.add_child(lbl)
@@ -446,7 +522,7 @@ func _create_compact_tile(
 	on_pressed: Callable
 ) -> Dictionary:
 	var btn: Button = Button.new()
-	btn.custom_minimum_size = Vector2(0.0, 52.0)
+	btn.custom_minimum_size = Vector2(0.0, 58.0)
 	btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	btn.focus_mode = Control.FOCUS_NONE
 	btn.mouse_filter = Control.MOUSE_FILTER_STOP
@@ -466,7 +542,8 @@ func _create_compact_tile(
 		hk_lbl.offset_right = -7.0
 		hk_lbl.offset_top = 4.0
 		hk_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-		hk_lbl.add_theme_font_size_override("font_size", 10)
+		hk_lbl.add_theme_font_size_override("font_size", 12)
+		hk_lbl.set_meta("ignore_text_scale", true)
 		hk_lbl.add_theme_color_override("font_color", UIPalette.TEXT_MUTED)
 		hk_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		btn.add_child(hk_lbl)
@@ -506,7 +583,7 @@ func _create_compact_tile(
 
 	var title_lbl: Label = Label.new()
 	title_lbl.clip_text = true
-	title_lbl.add_theme_font_size_override("font_size", 14)
+	title_lbl.add_theme_font_size_override("font_size", 16)
 	title_lbl.add_theme_color_override("font_color", Color(0.98, 0.74, 0.68) if is_danger else UIPalette.TEXT_PRIMARY)
 	title_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_reg_lbl(title_lbl, title_key)
@@ -514,7 +591,7 @@ func _create_compact_tile(
 
 	var sub_lbl: Label = Label.new()
 	sub_lbl.clip_text = true
-	sub_lbl.add_theme_font_size_override("font_size", 11)
+	sub_lbl.add_theme_font_size_override("font_size", 13)
 	sub_lbl.add_theme_color_override("font_color", UIPalette.TEXT_MUTED)
 	sub_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_reg_lbl(sub_lbl, subtitle_key)

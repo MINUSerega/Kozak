@@ -14,6 +14,8 @@
 [ext_resource type="PackedScene" path="res://scenes/world/resource_node.tscn" id="10_k3n1d"]
 [ext_resource type="PackedScene" path="res://scenes/world/lantern.tscn" id="11_2o6r5"]
 [ext_resource type="PackedScene" uid="uid://cyxph3tcixejj" path="res://enemy.tscn" id="13_2o6r5"]
+[ext_resource type="PackedScene" path="res://scenes/world/npc_molfar.tscn" id="14_molfar"]
+[ext_resource type="PackedScene" path="res://scenes/world/npc_innkeeper.tscn" id="15_innkeeper"]
 
 [sub_resource type="WorldBoundaryShape2D" id="WorldBoundaryShape2D_bc84e"]
 
@@ -147,6 +149,14 @@ home_offset_x = 0.0
 position = Vector2(760, 0)
 npc_id = "npc_0003"
 home_offset_x = -140.0
+
+[node name="NpcMolfar" parent="NPCs" unique_id=1416543157 instance=ExtResource("14_molfar")]
+position = Vector2(1290, 0)
+home_offset_x = 0.0
+
+[node name="NpcInnkeeper" parent="NPCs" unique_id=1956931478 instance=ExtResource("15_innkeeper")]
+position = Vector2(1610, 0)
+home_offset_x = -120.0
 
 [node name="Resources" type="Node2D" parent="." unique_id=1864745204]
 

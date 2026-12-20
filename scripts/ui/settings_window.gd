@@ -4,6 +4,7 @@ class_name SettingsWindow
 ## Сигнал закриття вікна налаштувань
 signal closed
 
+const SCENE_PATH: String = "res://ui/settings_window.tscn"
 const TEX_SUBPANEL: String = "res://ui/sprites/subpanel_ink.png"
 const TEX_BTN_SQ_NORMAL: String = "res://ui/sprites/btn_ink_sq_normal.png"
 const TEX_BTN_SQ_HOVER: String = "res://ui/sprites/btn_ink_sq_hover.png"
@@ -87,6 +88,8 @@ var _sld_sfx: HSlider = null
 var _lbl_sfx: Label = null
 
 # Вкладка 3: "Інтерфейс"
+var _lbl_text_size: Label = null
+var _opt_text_size: OptionButton = null
 var _lbl_hud_hint: Label = null
 var _ui_checks: Dictionary = {}
 
@@ -109,15 +112,23 @@ var _kb_style_normal: StyleBoxTexture = null
 var _kb_style_hover: StyleBoxTexture = null
 var _kb_style_listening: StyleBoxTexture = null
 
+## Створює екземпляр вікна налаштувань зі сцени .tscn (із резервом на програмне створення)
+static func instantiate_scene() -> SettingsWindow:
+	if ResourceLoader.exists(SCENE_PATH):
+		var packed: PackedScene = load(SCENE_PATH) as PackedScene
+		if packed != null:
+			return packed.instantiate() as SettingsWindow
+	return SettingsWindow.new()
+
 func _ready() -> void:
 	name = "SettingsWindow"
 	process_mode = Node.PROCESS_MODE_ALWAYS
-	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	mouse_filter = Control.MOUSE_FILTER_STOP
-
 	_settings = GameSettings.get_instance()
 	_init_keybind_styles()
-	_build_ui()
+	if not _bind_scene_nodes():
+		set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		mouse_filter = Control.MOUSE_FILTER_STOP
+		_build_ui()
 	_apply_localization()
 	_sync_controls_from_settings()
 	_update_save_button_state()
@@ -130,6 +141,37 @@ func _ready() -> void:
 		lm.language_changed.connect(_on_language_changed)
 
 	hide()
+
+func _bind_scene_nodes() -> bool:
+	_title_label = get_node_or_null("%TitleLabel") as Label
+	_tabs = get_node_or_null("%Tabs") as TabContainer
+	_desc_label = get_node_or_null("%DescLabel") as Label
+	_btn_reset = get_node_or_null("%BtnReset") as Button
+	_btn_save = get_node_or_null("%BtnSave") as Button
+	_btn_back = get_node_or_null("%BtnBack") as Button
+	_corner_close = get_node_or_null("%CornerClose") as Button
+	_version_label = get_node_or_null("%SettingsVersionLabel") as Label
+	_confirm_dialog = get_node_or_null("%ConfirmDialog") as ConfirmDialog
+	if _title_label == null or _tabs == null or _btn_reset == null or _btn_save == null or _btn_back == null:
+		return false
+
+	_tabs.tab_changed.connect(func(_tab_idx: int) -> void: _set_desc_key(""))
+	if _tabs.get_child_count() == 0:
+		_tabs.add_child(_build_game_tab())
+		_tabs.add_child(_build_graphics_tab())
+		_tabs.add_child(_build_audio_tab())
+		_tabs.add_child(_build_ui_tab())
+		_tabs.add_child(_build_controls_tab())
+
+	_btn_reset.pressed.connect(_on_reset_pressed)
+	_btn_save.pressed.connect(_save_changes_only)
+	_btn_back.pressed.connect(request_close)
+	if _corner_close != null:
+		_corner_close.pressed.connect(request_close)
+	if _confirm_dialog == null:
+		_confirm_dialog = ConfirmDialog.instantiate_scene()
+		add_child(_confirm_dialog)
+	return true
 
 func _exit_tree() -> void:
 	var lm: LocalizationManager = LocalizationManager.get_instance()
@@ -196,6 +238,7 @@ func open_settings() -> void:
 	_apply_localization()
 	_sync_controls_from_settings()
 	_update_save_button_state()
+	UIPalette.apply_current_text_scale(self)
 	show()
 
 ## Запит на закриття через «Назад», хрестик або Esc: якщо є незбережені зміни — питає підтвердження
@@ -305,8 +348,7 @@ func _build_ui() -> void:
 	# Заголовок
 	_title_label = Label.new()
 	_title_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_title_label.add_theme_font_size_override("font_size", 28)
-	_title_label.add_theme_color_override("font_color", UIPalette.TEXT_PRIMARY)
+	UIPalette.style_window_title(_title_label)
 	root_vbox.add_child(_title_label)
 
 	# 5 логічних вкладок (Гра / Графіка / Звук / Інтерфейс / Керування)
@@ -390,7 +432,7 @@ func _build_ui() -> void:
 	_version_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	_version_label.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
 	_version_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_version_label.add_theme_font_size_override("font_size", 13)
+	_version_label.add_theme_font_size_override("font_size", 15)
 	_version_label.add_theme_color_override("font_color", UIPalette.TEXT_MUTED)
 	add_child(_version_label)
 
@@ -477,8 +519,7 @@ func _build_game_tab() -> Control:
 
 	# Секція активації промокоду
 	_lbl_promo_header = Label.new()
-	_lbl_promo_header.add_theme_font_size_override("font_size", 14)
-	_lbl_promo_header.add_theme_color_override("font_color", UIPalette.GOLD_BRIGHT)
+	UIPalette.style_section_title(_lbl_promo_header)
 	vbox.add_child(_lbl_promo_header)
 
 	var promo_row: HBoxContainer = _add_ink_row_box(vbox, Color(1.06, 0.98, 0.84, 0.50), "SET_DESC_PROMO")
@@ -505,7 +546,7 @@ func _build_game_tab() -> Control:
 
 	_lbl_promo_status = Label.new()
 	_lbl_promo_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_lbl_promo_status.add_theme_font_size_override("font_size", 13)
+	_lbl_promo_status.add_theme_font_size_override("font_size", 15)
 	_lbl_promo_status.add_theme_color_override("font_color", UIPalette.TEXT_SECONDARY)
 	_lbl_promo_status.hide()
 	vbox.add_child(_lbl_promo_status)
@@ -613,6 +654,21 @@ func _build_ui_tab() -> Control:
 	var vbox: VBoxContainer = _create_tab_scroll("InterfaceTab")
 	var scroll_root: Control = vbox.get_parent().get_parent() as Control
 
+	var text_row: HBoxContainer = _add_ink_row_box(vbox, Color(1.16, 1.05, 0.88, 0.56), "SET_DESC_TEXT_SIZE")
+	_lbl_text_size = Label.new()
+	_lbl_text_size.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_lbl_text_size.add_theme_color_override("font_color", UIPalette.GOLD_BRIGHT)
+	text_row.add_child(_lbl_text_size)
+
+	_opt_text_size = OptionButton.new()
+	_opt_text_size.custom_minimum_size = Vector2(220.0, 38.0)
+	_opt_text_size.focus_mode = Control.FOCUS_NONE
+	_opt_text_size.add_item("Normal", GameSettings.TextSizeOption.NORMAL)
+	_opt_text_size.add_item("Large (+15%)", GameSettings.TextSizeOption.LARGE)
+	_opt_text_size.item_selected.connect(_on_text_size_selected)
+	_bind_desc(_opt_text_size, "SET_DESC_TEXT_SIZE")
+	text_row.add_child(_opt_text_size)
+
 	var hint_row: HBoxContainer = _add_ink_row_box(vbox, Color(1.18, 1.06, 0.88, 0.62), "SET_DESC_HUD_TOGGLES")
 	_lbl_hud_hint = Label.new()
 	_lbl_hud_hint.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -650,14 +706,13 @@ func _build_controls_tab() -> Control:
 	_lbl_keybinds_header = Label.new()
 	_lbl_keybinds_header.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_lbl_keybinds_header.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	_lbl_keybinds_header.add_theme_font_size_override("font_size", 14)
-	_lbl_keybinds_header.add_theme_color_override("font_color", UIPalette.GOLD_BRIGHT)
+	UIPalette.style_section_title(_lbl_keybinds_header)
 	kb_hdr_row.add_child(_lbl_keybinds_header)
 
 	_btn_reset_keys = Button.new()
 	_btn_reset_keys.custom_minimum_size = Vector2(190.0, 34.0)
 	_btn_reset_keys.focus_mode = Control.FOCUS_NONE
-	_btn_reset_keys.add_theme_font_size_override("font_size", 13)
+	_btn_reset_keys.add_theme_font_size_override("font_size", 15)
 	_btn_reset_keys.add_theme_stylebox_override("normal", _kb_style_normal)
 	_btn_reset_keys.add_theme_stylebox_override("hover", _kb_style_hover)
 	_btn_reset_keys.add_theme_stylebox_override("pressed", _kb_style_normal)
@@ -694,8 +749,7 @@ func _build_controls_tab() -> Control:
 
 	# 2. Секція Геймпада
 	_lbl_gamepad_header = Label.new()
-	_lbl_gamepad_header.add_theme_font_size_override("font_size", 14)
-	_lbl_gamepad_header.add_theme_color_override("font_color", UIPalette.GOLD_BRIGHT)
+	UIPalette.style_section_title(_lbl_gamepad_header)
 	vbox.add_child(_lbl_gamepad_header)
 
 	var status_row: HBoxContainer = _add_ink_row_box(vbox, Color(1.18, 1.06, 0.88, 0.62), "SET_DESC_GAMEPAD")
@@ -795,6 +849,11 @@ func _apply_localization() -> void:
 		_lbl_sfx_title.text = LocalizationManager.t("SET_VOL_SFX")
 
 	# Вкладка 3: Інтерфейс
+	if _lbl_text_size != null:
+		_lbl_text_size.text = LocalizationManager.t("SET_UI_TEXT_SIZE")
+	if _opt_text_size != null and _opt_text_size.item_count >= 2:
+		_opt_text_size.set_item_text(0, LocalizationManager.t("SET_TEXT_NORMAL"))
+		_opt_text_size.set_item_text(1, LocalizationManager.t("SET_TEXT_LARGE"))
 	if _lbl_hud_hint != null:
 		_lbl_hud_hint.text = LocalizationManager.t("SET_HUD_HIDE_HINT")
 	for item_def: Dictionary in UI_TOGGLE_DEFS:
@@ -900,8 +959,7 @@ func _sync_controls_from_settings() -> void:
 	_chk_screen_shake.button_pressed = _settings.screen_shake_enabled
 
 	_opt_window_mode.selected = clampi(_settings.window_mode, 0, 2)
-	_opt_resolution.selected = clampi(_settings.resolution_index, 0, GameSettings.RESOLUTIONS.size() - 1)
-	_opt_resolution.disabled = (_settings.window_mode != GameSettings.WindowModeOption.WINDOWED)
+	_refresh_resolution_option()
 	_chk_vsync.button_pressed = _settings.vsync
 
 	var fps_idx: int = GameSettings.FPS_OPTIONS.find(_settings.max_fps)
@@ -915,6 +973,8 @@ func _sync_controls_from_settings() -> void:
 	_sld_sfx.value = _settings.sfx_volume
 	_update_volume_labels()
 
+	if _opt_text_size != null:
+		_opt_text_size.selected = clampi(_settings.text_size_mode, 0, 1)
 	for key: Variant in _ui_checks.keys():
 		var prop_name: String = str(key)
 		var chk: CheckButton = _ui_checks[prop_name] as CheckButton
@@ -1030,29 +1090,61 @@ func _on_promo_redeem_pressed() -> void:
 		_input_promo.text = ""
 		_input_promo.release_focus()
 
+## Синхронізує список роздільності: у «Віконному» — вільний вибір, у «Повному екрані / Без рамок» — реальна роздільність монітора
+func _refresh_resolution_option() -> void:
+	if _opt_resolution == null or _settings == null:
+		return
+	var base_count: int = GameSettings.RESOLUTIONS.size()
+	while _opt_resolution.item_count > base_count:
+		_opt_resolution.remove_item(_opt_resolution.item_count - 1)
+
+	var is_windowed: bool = (_settings.window_mode == GameSettings.WindowModeOption.WINDOWED)
+	_opt_resolution.disabled = not is_windowed
+
+	if is_windowed:
+		_opt_resolution.selected = clampi(_settings.resolution_index, 0, base_count - 1)
+		return
+
+	var screen_idx: int = DisplayServer.window_get_current_screen()
+	var native_res: Vector2i = DisplayServer.screen_get_size(screen_idx)
+	var match_idx: int = GameSettings.RESOLUTIONS.find(native_res)
+	if match_idx >= 0:
+		_opt_resolution.selected = match_idx
+	elif native_res.x > 0 and native_res.y > 0:
+		_opt_resolution.add_item("%d × %d" % [native_res.x, native_res.y])
+		_opt_resolution.selected = _opt_resolution.item_count - 1
+	else:
+		_opt_resolution.selected = clampi(_settings.resolution_index, 0, base_count - 1)
+
 func _on_graphics_changed(_val: bool) -> void:
 	if _is_syncing_ui or _settings == null:
 		return
 	var prev_mode: int = _settings.window_mode
 	_settings.window_mode = clampi(_opt_window_mode.selected, 0, 2)
-	_opt_resolution.disabled = (_settings.window_mode != GameSettings.WindowModeOption.WINDOWED)
 
-	# Якщо гравець щойно перейшов у віконний режим, а обрана роздільність >= екрану,
-	# автоматично підставляємо найбільшу комфортну (напр. 1600×900 на FullHD-моніторі)
-	if prev_mode != GameSettings.WindowModeOption.WINDOWED and _settings.window_mode == GameSettings.WindowModeOption.WINDOWED:
-		var chosen_res: Vector2i = GameSettings.RESOLUTIONS[clampi(_opt_resolution.selected, 0, GameSettings.RESOLUTIONS.size() - 1)]
-		var usable: Rect2i = DisplayServer.screen_get_usable_rect(DisplayServer.window_get_current_screen())
-		if chosen_res.x > usable.size.x - 16 or chosen_res.y > usable.size.y - 44:
-			var dm: Node = get_node_or_null("/root/DisplayManager")
-			if dm != null and dm.has_method("get_best_windowed_resolution"):
-				var best_res: Vector2i = dm.call("get_best_windowed_resolution") as Vector2i
-				var best_idx: int = GameSettings.RESOLUTIONS.find(best_res)
-				if best_idx >= 0:
-					_is_syncing_ui = true
-					_opt_resolution.selected = best_idx
-					_is_syncing_ui = false
+	if _settings.window_mode == GameSettings.WindowModeOption.WINDOWED:
+		if prev_mode != GameSettings.WindowModeOption.WINDOWED:
+			# Повертаємо стандартний список і перевіряємо, щоб збережена віконна роздільність комфортно влазила в екран
+			var saved_idx: int = clampi(_settings.resolution_index, 0, GameSettings.RESOLUTIONS.size() - 1)
+			var saved_res: Vector2i = GameSettings.RESOLUTIONS[saved_idx]
+			var usable: Rect2i = DisplayServer.screen_get_usable_rect(DisplayServer.window_get_current_screen())
+			if saved_res.x > usable.size.x - 16 or saved_res.y > usable.size.y - 44:
+				var dm: Node = get_node_or_null("/root/DisplayManager")
+				if dm != null and dm.has_method("get_best_windowed_resolution"):
+					var best_res: Vector2i = dm.call("get_best_windowed_resolution") as Vector2i
+					var best_idx: int = GameSettings.RESOLUTIONS.find(best_res)
+					if best_idx >= 0:
+						_settings.resolution_index = best_idx
+			_is_syncing_ui = true
+			_refresh_resolution_option()
+			_is_syncing_ui = false
+		else:
+			_settings.resolution_index = clampi(_opt_resolution.selected, 0, GameSettings.RESOLUTIONS.size() - 1)
+	else:
+		_is_syncing_ui = true
+		_refresh_resolution_option()
+		_is_syncing_ui = false
 
-	_settings.resolution_index = _opt_resolution.selected
 	_settings.vsync = _chk_vsync.button_pressed
 	var selected_fps_idx: int = clampi(_opt_fps.selected, 0, GameSettings.FPS_OPTIONS.size() - 1)
 	_settings.max_fps = GameSettings.FPS_OPTIONS[selected_fps_idx]
@@ -1071,6 +1163,14 @@ func _on_audio_changed(_val: bool) -> void:
 	_settings.sfx_volume = float(_sld_sfx.value)
 	_update_volume_labels()
 	_settings.apply_audio()
+	_settings.settings_changed.emit()
+	_mark_dirty()
+
+func _on_text_size_selected(index: int) -> void:
+	if _is_syncing_ui or _settings == null:
+		return
+	_settings.text_size_mode = clampi(index, 0, 1)
+	UIPalette.apply_current_text_scale(self)
 	_settings.settings_changed.emit()
 	_mark_dirty()
 

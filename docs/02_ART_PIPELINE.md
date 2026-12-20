@@ -152,7 +152,8 @@
 | `touch_btn_ink.png` | `128×128` | Без 9-Slice (1:1) | Круглий тушевий медальйон сенсорних кнопок для Android/iOS (`touch_controls.gd`) |
 | `equip_ornament_ring.png` | `512×512` | Без 9-Slice (1:1) | Вишиване орнаментальне коло в античному золоті позаду 13 слотів спорядження (у коді приглушене до `alpha = 0.14`, `character_window.gd`) |
 | `icons/icon_close_ink.png` | `64×64` | Без 9-Slice (1:1) | Мальований кований бронзовий хрестик закриття у самому куті вікон |
-| `icons/icon_helmet_flat.png` / `icon_chevron_left_flat.png` / `icon_chevron_right_flat.png` | `96×96` / `48×64` | Без 9-Slice (1:1) | Плоскі золоті іконки (в стилі вкладок Інвентарю) безрамкового перемикача панелі Гравця (`◄ Шолом` / `Шолом ►`) |
+| `icons/icon_helmet_flat.png` / `icon_chevron_left_flat.png` / `icon_chevron_right_flat.png` | `96×96` / `48×64` | Без 9-Slice (1:1) | Плоскі золоті іконки безрамкового перемикача панелі Гравця (`◄ Шолом` / `Шолом ►`) |
+| `icons/cat_weapon_flat.png` / `cat_armor_flat.png` / `cat_accessory_flat.png` / `cat_consumable_flat.png` / `cat_resource_flat.png` | `96×96` | Без 9-Slice (1:1) | 5 плоских антично-золотих іконок вкладок категорій Інвентарю (у єдиному стилі з `icon_helmet_flat.png`) |
 | `icons/icon_helmet_gold.png` | `128×128` | Без 9-Slice (1:1) | Об'ємний золотий шолом для плитки «Спорядження» у Боковому меню |
 | `icons/icon_*_gold.png` (18 шт.) | `128×128` | Без 9-Slice (1:1) | Безрамкові рельєфні золоті іконки HUD та бокового меню (`icon_menu_gold`, `icon_inventory_gold`, `icon_codex_gold`, `icon_quest_gold`, `icon_skills_gold`, `icon_daily_gold`, `icon_settings_gold`, `icon_craft_gold`, `icon_mail_gold`, `icon_shop_gold`, `icon_gem_gold`, `icon_parry_gold`, `icon_shield_gold`, `icon_achievements_gold`, `icon_medal_gold`, `icon_coin_gold`, `icon_blacksmith_gold`, `icon_enchant_gold`) |
 | `icons/*.svg` | `24×24` | Вектор (SVG) | Іконки вкладок категорій (`cat_*.svg`), сортування, кошика, системної рейки, замка |

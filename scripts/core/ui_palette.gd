@@ -67,8 +67,16 @@ const RARITY_UNIQUE_BORDER: Color    = Color("#C93A3A") # Унікальне (г
 const RARITY_UNIQUE_BG: Color        = Color("#4F1619")
 const RARITY_UNIQUE_TEXT: Color      = Color("#F26863")
 
-# --- СПІЛЬНИЙ КОМПОНЕНТ КНОПКИ ЗАКРИТТЯ У САМОМУ КУТІ ВІКНА ---
+# --- ЄДИНА ТИПОГРАФІКА ЗАГОЛОВКІВ UI ---
+const FONT_BOLD_PATH: String = "res://ui/fonts/main_bold.ttf"
+const FONT_WINDOW_TITLE: int = 16  # Єдиний розмір усіх заголовків вікон (Інвентар, Гравець, Кодекс, Налаштування тощо)
+const FONT_SECTION_TITLE: int = 16 # Єдиний розмір заголовків секцій (Характеристики, Бонуси, Атрибути тощо)
+static var _bold_font_variation: FontVariation = null
+
+# --- СПІЛЬНИЙ КОМПОНЕНТ КНОПКИ ЗАКРИТТЯ ТА КОВАНИХ КНОПОК +/- ---
 const ICON_CLOSE_PATH: String = "res://ui/sprites/icons/icon_close_ink.png"
+const ICON_PLUS_PATH: String = "res://ui/sprites/icons/icon_plus_ink.png"
+const ICON_MINUS_PATH: String = "res://ui/sprites/icons/icon_minus_ink.png"
 const TEX_HUD_BAR_TRACK: String = "res://ui/sprites/hud_bar_track_ink.png"
 const TEX_HUD_HP_FILL: String = "res://ui/sprites/hud_hp_bar_ink.png"
 
@@ -76,33 +84,85 @@ const TEX_HUD_HP_FILL: String = "res://ui/sprites/hud_hp_bar_ink.png"
 const OVERHEAD_HP_SCREEN_WIDTH: float = 86.0
 const OVERHEAD_HP_SCREEN_HEIGHT: float = 7.0
 
-## Створює безрамкову кнопку закриття з мальованим кованим бронзовим хрестиком
-static func create_close_button(btn_size: float = 24.0, tooltip: String = "Закрити") -> Button:
+## Повертає жирний шрифт із рівними повновисотними цифрами (OpenType lnum=1, onum=0, як у game_theme.tres)
+static func get_bold_font() -> Font:
+	if _bold_font_variation != null:
+		return _bold_font_variation
+	if not ResourceLoader.exists(FONT_BOLD_PATH):
+		return null
+	var base: Font = load(FONT_BOLD_PATH) as Font
+	if base == null:
+		return null
+	var fv: FontVariation = FontVariation.new()
+	fv.base_font = base
+	fv.opentype_features = {
+		1819178349: 1,
+		1869509997: 0
+	}
+	_bold_font_variation = fv
+	return _bold_font_variation
+
+## Застосовує єдиний стиль головного заголовка вікна (16 px, Bold, античне золото)
+static func style_window_title(lbl: Label, color: Color = GOLD_ANTIQUE) -> void:
+	if lbl == null:
+		return
+	var bold_f: Font = get_bold_font()
+	if bold_f != null:
+		lbl.add_theme_font_override("font", bold_f)
+	lbl.add_theme_font_size_override("font_size", FONT_WINDOW_TITLE)
+	lbl.add_theme_color_override("font_color", color)
+
+## Застосовує єдиний стиль підзаголовка внутрішньої секції (16 px, Bold, античне золото)
+static func style_section_title(lbl: Label, color: Color = GOLD_ANTIQUE) -> void:
+	if lbl == null:
+		return
+	var bold_f: Font = get_bold_font()
+	if bold_f != null:
+		lbl.add_theme_font_override("font", bold_f)
+	lbl.add_theme_font_size_override("font_size", FONT_SECTION_TITLE)
+	lbl.add_theme_color_override("font_color", color)
+
+## Створює безрамкову ковану бронзову іконкову кнопку (у єдиному стилі хрестика закриття ✕, для +, − тощо)
+static func create_forged_icon_button(
+	icon_path: String,
+	fallback_text: String,
+	btn_size: float = 20.0,
+	tooltip: String = ""
+) -> Button:
 	var btn: Button = Button.new()
-	btn.name = "BtnCornerClose"
 	btn.custom_minimum_size = Vector2(btn_size, btn_size)
 	btn.size = Vector2(btn_size, btn_size)
 	btn.focus_mode = Control.FOCUS_NONE
 	btn.mouse_filter = Control.MOUSE_FILTER_STOP
+	btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	btn.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	btn.expand_icon = true
 	btn.tooltip_text = tooltip
-	if ResourceLoader.exists(ICON_CLOSE_PATH):
-		btn.icon = load(ICON_CLOSE_PATH) as Texture2D
+	if ResourceLoader.exists(icon_path):
+		btn.icon = load(icon_path) as Texture2D
 	else:
-		btn.text = "✕"
-		btn.add_theme_font_size_override("font_size", int(btn_size * 0.72))
+		btn.text = fallback_text
+		btn.add_theme_font_size_override("font_size", int(btn_size * 0.78))
 
 	var empty_st: StyleBoxEmpty = StyleBoxEmpty.new()
 	btn.add_theme_stylebox_override("normal", empty_st)
 	btn.add_theme_stylebox_override("hover", empty_st)
 	btn.add_theme_stylebox_override("pressed", empty_st)
 	btn.add_theme_stylebox_override("focus", empty_st)
+	btn.add_theme_stylebox_override("disabled", empty_st)
 	btn.add_theme_color_override("icon_normal_color", Color(0.94, 0.91, 0.86, 0.94))
 	btn.add_theme_color_override("icon_hover_color", Color(1.25, 1.18, 1.04, 1.0))
 	btn.add_theme_color_override("icon_pressed_color", Color(0.82, 0.76, 0.64, 0.96))
+	btn.add_theme_color_override("icon_disabled_color", Color(0.55, 0.50, 0.44, 0.28))
 	btn.add_theme_color_override("font_color", GOLD_ANTIQUE)
 	btn.add_theme_color_override("font_hover_color", GOLD_BRIGHT)
+	btn.add_theme_color_override("font_disabled_color", Color(0.55, 0.50, 0.44, 0.35))
+	return btn
+
+## Створює безрамкову кнопку закриття з мальованим кованим бронзовим хрестиком
+static func create_close_button(btn_size: float = 24.0, tooltip: String = "Закрити") -> Button:
+	var btn: Button = create_forged_icon_button(ICON_CLOSE_PATH, "✕", btn_size, tooltip)
+	btn.name = "BtnCornerClose"
 	return btn
 
 ## Прикріплює хрестик закриття впритул у верхній правий кут будь-якого PanelContainer (поверх вмісту)
@@ -280,7 +340,7 @@ static func create_item_drag_preview(item: ItemData, slot_size: float = 50.0) ->
 		ench_lbl.position = Vector2(4.0, 1.0)
 		ench_lbl.size = Vector2(36.0, 18.0)
 		ench_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		ench_lbl.add_theme_font_size_override("font_size", 12)
+		ench_lbl.add_theme_font_size_override("font_size", 13)
 		ench_lbl.add_theme_color_override("font_color", GOLD_BRIGHT)
 		ench_lbl.add_theme_color_override("font_outline_color", TEXT_OUTLINE)
 		ench_lbl.add_theme_constant_override("outline_size", 3)
@@ -301,3 +361,42 @@ static func create_item_drag_preview(item: ItemData, slot_size: float = 50.0) ->
 		slot_bg.add_child(qty_lbl)
 
 	return preview
+
+## Застосовує активний масштаб шрифту з GameSettings (100% або +15%) до всього дерева UI
+static func apply_current_text_scale(root: Node) -> void:
+	var settings: GameSettings = GameSettings.get_instance()
+	var mult: float = settings.get_text_scale_multiplier() if settings != null else 1.0
+	apply_text_scale_to_tree(root, mult)
+
+## Масштабує шрифти всіх UI-вузлів без накопичення похибки (запам'ятовує базовий розмір у meta)
+static func apply_text_scale_to_tree(root: Node, scale_mult: float) -> void:
+	if root == null or not is_instance_valid(root):
+		return
+	if bool(root.get_meta("ignore_text_scale", false)):
+		return
+
+	if root is Label or root is Button or root is LineEdit or root is OptionButton or root is CheckButton or root is TabContainer:
+		var ctrl: Control = root as Control
+		if ctrl is Label and (ctrl as Label).label_settings != null:
+			var lbl: Label = ctrl as Label
+			if not lbl.has_meta("_base_ls_font_size"):
+				lbl.label_settings = lbl.label_settings.duplicate() as LabelSettings
+				lbl.set_meta("_base_ls_font_size", lbl.label_settings.font_size)
+			var base_ls: int = int(lbl.get_meta("_base_ls_font_size"))
+			lbl.label_settings.font_size = maxi(10, int(roundf(float(base_ls) * scale_mult)))
+		else:
+			if not ctrl.has_meta("_base_font_size"):
+				ctrl.set_meta("_has_base_font_override", ctrl.has_theme_font_size_override("font_size"))
+				ctrl.set_meta("_base_font_size", ctrl.get_theme_font_size("font_size"))
+			var base_sz: int = int(ctrl.get_meta("_base_font_size"))
+			var had_override: bool = bool(ctrl.get_meta("_has_base_font_override"))
+			if absf(scale_mult - 1.0) < 0.01:
+				if had_override:
+					ctrl.add_theme_font_size_override("font_size", base_sz)
+				else:
+					ctrl.remove_theme_font_size_override("font_size")
+			else:
+				ctrl.add_theme_font_size_override("font_size", maxi(10, int(roundf(float(base_sz) * scale_mult))))
+
+	for child: Node in root.get_children():
+		apply_text_scale_to_tree(child, scale_mult)

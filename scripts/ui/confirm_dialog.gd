@@ -3,6 +3,7 @@ class_name ConfirmDialog
 
 ## Універсальне Ink-Wash модальне вікно підтвердження дій (2 або 3 кнопки, працює під час паузи)
 
+const SCENE_PATH: String = "res://ui/confirm_dialog.tscn"
 const TEX_BTN_SQ_DANGER: String = "res://ui/sprites/btn_ink_sq_danger.png"
 
 var _title_label: Label = null
@@ -17,14 +18,43 @@ var _on_primary: Callable = Callable()
 var _on_secondary: Callable = Callable()
 var _on_cancel: Callable = Callable()
 
+## Створює екземпляр вікна зі сцени .tscn (із резервом на програмне створення)
+static func instantiate_scene() -> ConfirmDialog:
+	if ResourceLoader.exists(SCENE_PATH):
+		var packed: PackedScene = load(SCENE_PATH) as PackedScene
+		if packed != null:
+			return packed.instantiate() as ConfirmDialog
+	return ConfirmDialog.new()
+
 func _ready() -> void:
 	name = "ConfirmDialog"
 	process_mode = Node.PROCESS_MODE_ALWAYS
-	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	mouse_filter = Control.MOUSE_FILTER_STOP
-	z_index = 50
-	_build_ui()
+	if not _bind_scene_nodes():
+		set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		mouse_filter = Control.MOUSE_FILTER_STOP
+		z_index = 50
+		_build_ui()
 	hide()
+
+func _bind_scene_nodes() -> bool:
+	_title_label = get_node_or_null("%TitleLabel") as Label
+	_body_label = get_node_or_null("%BodyLabel") as Label
+	_warn_label = get_node_or_null("%WarnLabel") as Label
+	_btn_cancel = get_node_or_null("%BtnCancel") as Button
+	_btn_secondary = get_node_or_null("%BtnSecondary") as Button
+	_btn_primary = get_node_or_null("%BtnPrimary") as Button
+	_btn_corner_close = get_node_or_null("%BtnCornerClose") as Button
+	if _title_label == null or _body_label == null or _btn_cancel == null or _btn_primary == null:
+		return false
+	if not _btn_cancel.pressed.is_connected(_handle_cancel):
+		_btn_cancel.pressed.connect(_handle_cancel)
+	if _btn_secondary != null and not _btn_secondary.pressed.is_connected(_handle_secondary):
+		_btn_secondary.pressed.connect(_handle_secondary)
+	if not _btn_primary.pressed.is_connected(_handle_primary):
+		_btn_primary.pressed.connect(_handle_primary)
+	if _btn_corner_close != null and not _btn_corner_close.pressed.is_connected(_handle_cancel):
+		_btn_corner_close.pressed.connect(_handle_cancel)
+	return true
 
 func _build_ui() -> void:
 	var backdrop: ColorRect = ColorRect.new()
@@ -50,8 +80,7 @@ func _build_ui() -> void:
 	_title_label = Label.new()
 	_title_label.text = "ПІДТВЕРДЖЕННЯ"
 	_title_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_title_label.add_theme_font_size_override("font_size", 20)
-	_title_label.add_theme_color_override("font_color", UIPalette.GOLD_BRIGHT)
+	UIPalette.style_window_title(_title_label)
 	vbox.add_child(_title_label)
 
 	vbox.add_child(HSeparator.new())
@@ -120,7 +149,7 @@ func open_confirm(
 	_on_cancel = on_cancel_cb
 
 	_title_label.text = title_text
-	_title_label.add_theme_color_override("font_color", UIPalette.STAT_NEGATIVE if is_danger else UIPalette.GOLD_BRIGHT)
+	_title_label.add_theme_color_override("font_color", UIPalette.STAT_NEGATIVE if is_danger else UIPalette.GOLD_ANTIQUE)
 	_body_label.text = body_text
 
 	_warn_label.visible = not warning_text.is_empty()

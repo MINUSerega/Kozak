@@ -41,6 +41,8 @@ func _ready() -> void:
 	if _default_slot_tex == null and ResourceLoader.exists(DEFAULT_SLOT_FRAME_PATH):
 		_default_slot_tex = load(DEFAULT_SLOT_FRAME_PATH) as Texture2D
 		texture = _default_slot_tex
+	if _amount_label != null:
+		_amount_label.set_meta("ignore_text_scale", true)
 	_ensure_visual_layers()
 
 func _ensure_visual_layers() -> void:
@@ -113,6 +115,7 @@ func _ensure_visual_layers() -> void:
 		_trash_badge.text = "✓"
 		_trash_badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_trash_badge.add_theme_font_size_override("font_size", 13)
+		_trash_badge.set_meta("ignore_text_scale", true)
 		_trash_badge.add_theme_color_override("font_color", Color(1.0, 0.42, 0.38))
 		_trash_badge.add_theme_color_override("font_outline_color", Color(0.05, 0.02, 0.02))
 		_trash_badge.add_theme_constant_override("outline_size", 3)
@@ -131,7 +134,8 @@ func _ensure_visual_layers() -> void:
 			_enchant_label.offset_bottom = 19.0
 			_enchant_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 			_enchant_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			_enchant_label.add_theme_font_size_override("font_size", 12)
+			_enchant_label.add_theme_font_size_override("font_size", 13)
+			_enchant_label.set_meta("ignore_text_scale", true)
 			_enchant_label.add_theme_color_override("font_color", UIPalette.GOLD_BRIGHT)
 			_enchant_label.add_theme_color_override("font_outline_color", UIPalette.TEXT_OUTLINE)
 			_enchant_label.add_theme_constant_override("outline_size", 3)
@@ -153,6 +157,8 @@ func set_slot_data(
 	allow_reorder = can_reorder
 	is_locked = locked
 	is_marked_for_delete = marked_for_delete and (item != null) and (not locked)
+	if _amount_label != null:
+		_amount_label.set_meta("ignore_text_scale", true)
 	_ensure_visual_layers()
 
 	if is_locked:

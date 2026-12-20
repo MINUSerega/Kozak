@@ -11,6 +11,7 @@ signal toggle_character_panel_requested
 signal delete_items_requested(indices: Array[int])
 signal close_requested
 
+const SCENE_PATH: String = "res://ui/inventory_window.tscn"
 const SLOT_SCENE_PATH: String = "res://ui/inventory_slot.tscn"
 const ICON_SORT_DESC_PATH: String = "res://ui/sprites/icons/icon_sort_desc.svg"
 const ICON_SORT_ASC_PATH: String = "res://ui/sprites/icons/icon_sort_asc.svg"
@@ -31,12 +32,12 @@ const GRID_COLUMNS: int = 8
 
 # Фільтри категорій: "Усі" (текст) + 5 іконкових категорій без тексту
 const FILTER_DEFINITIONS: Array[Dictionary] = [
-	{"id": "all",        "text_key": "UI_ALL", "icon": "",                                          "tip_key": "INV_FILTER_ALL_TIP"},
-	{"id": "weapon",     "text_key": "",       "icon": "res://ui/sprites/icons/cat_weapon.svg",     "tip_key": "INV_FILTER_WEAPON_TIP"},
-	{"id": "armor",      "text_key": "",       "icon": "res://ui/sprites/icons/cat_armor.svg",      "tip_key": "INV_FILTER_ARMOR_TIP"},
-	{"id": "accessory",  "text_key": "",       "icon": "res://ui/sprites/icons/cat_accessory.svg",  "tip_key": "INV_FILTER_ACC_TIP"},
-	{"id": "consumable", "text_key": "",       "icon": "res://ui/sprites/icons/cat_consumable.svg", "tip_key": "INV_FILTER_CON_TIP"},
-	{"id": "resource",   "text_key": "",       "icon": "res://ui/sprites/icons/cat_resource.svg",   "tip_key": "INV_FILTER_RES_TIP"}
+	{"id": "all",        "text_key": "UI_ALL", "icon": "",                                              "tip_key": "INV_FILTER_ALL_TIP"},
+	{"id": "weapon",     "text_key": "",       "icon": "res://ui/sprites/icons/cat_weapon_flat.png",     "tip_key": "INV_FILTER_WEAPON_TIP"},
+	{"id": "armor",      "text_key": "",       "icon": "res://ui/sprites/icons/cat_armor_flat.png",      "tip_key": "INV_FILTER_ARMOR_TIP"},
+	{"id": "accessory",  "text_key": "",       "icon": "res://ui/sprites/icons/cat_accessory_flat.png",  "tip_key": "INV_FILTER_ACC_TIP"},
+	{"id": "consumable", "text_key": "",       "icon": "res://ui/sprites/icons/cat_consumable_flat.png", "tip_key": "INV_FILTER_CON_TIP"},
+	{"id": "resource",   "text_key": "",       "icon": "res://ui/sprites/icons/cat_resource_flat.png",   "tip_key": "INV_FILTER_RES_TIP"}
 ]
 
 const SORT_OPTION_KEYS: Array[String] = [
@@ -86,6 +87,14 @@ var _premium_label: Label = null
 var _btn_trash: TrashDropButton = null
 var _btn_corner_close: Button = null
 
+## Створює екземпляр вікна зі сцени .tscn (із резервом на програмне створення)
+static func instantiate_scene() -> InventoryWindow:
+	if ResourceLoader.exists(SCENE_PATH):
+		var packed: PackedScene = load(SCENE_PATH) as PackedScene
+		if packed != null:
+			return packed.instantiate() as InventoryWindow
+	return InventoryWindow.new()
+
 func _ready() -> void:
 	name = "InventoryWindow"
 	mouse_filter = Control.MOUSE_FILTER_STOP
@@ -95,11 +104,75 @@ func _ready() -> void:
 		_sort_icon_desc = load(ICON_SORT_DESC_PATH) as Texture2D
 	if ResourceLoader.exists(ICON_SORT_ASC_PATH):
 		_sort_icon_asc = load(ICON_SORT_ASC_PATH) as Texture2D
-	_build_layout()
+	if ResourceLoader.exists(ICON_CHEVRON_LEFT_PATH):
+		_arrow_icon_left = load(ICON_CHEVRON_LEFT_PATH) as Texture2D
+	if ResourceLoader.exists(ICON_CHEVRON_RIGHT_PATH):
+		_arrow_icon_right = load(ICON_CHEVRON_RIGHT_PATH) as Texture2D
+	if not _bind_scene_nodes():
+		_build_layout()
 	apply_localization()
 	var lm: LocalizationManager = LocalizationManager.get_instance()
 	if lm != null and not lm.language_changed.is_connected(_on_language_changed):
 		lm.language_changed.connect(_on_language_changed)
+
+func _bind_scene_nodes() -> bool:
+	_btn_toggle_char = get_node_or_null("%BtnToggleCharacter") as Button
+	_char_toggle_row = get_node_or_null("%CharToggleRow") as HBoxContainer
+	_char_tab_helmet_rect = get_node_or_null("%HelmetRect") as TextureRect
+	_char_tab_arrow_rect = get_node_or_null("%ArrowRect") as TextureRect
+	_title_label = get_node_or_null("%TitleLabel") as Label
+	_capacity_label = get_node_or_null("%CapacityLabel") as Label
+	_search_edit = get_node_or_null("%SearchEdit") as LineEdit
+	_sort_option = get_node_or_null("%SortOption") as OptionButton
+	_btn_sort_dir = get_node_or_null("%BtnSortDir") as Button
+	_grid = get_node_or_null("%ItemsGrid") as GridContainer
+	_trash_bar = get_node_or_null("%TrashBar") as PanelContainer
+	_trash_count_label = get_node_or_null("%TrashCountLabel") as Label
+	_btn_trash_confirm = get_node_or_null("%BtnTrashConfirm") as Button
+	_btn_trash_cancel = get_node_or_null("%BtnTrashCancel") as Button
+	_gold_box = get_node_or_null("%GoldBox") as HBoxContainer
+	_gold_label = get_node_or_null("%GoldLabel") as Label
+	_prem_box = get_node_or_null("%PremBox") as HBoxContainer
+	_premium_label = get_node_or_null("%PremiumLabel") as Label
+	_btn_trash = get_node_or_null("%BtnTrash") as TrashDropButton
+	_btn_corner_close = get_node_or_null("%BtnCornerClose") as Button
+	if _title_label == null or _grid == null or _search_edit == null or _sort_option == null:
+		return false
+
+	if _btn_toggle_char != null:
+		_btn_toggle_char.pressed.connect(func() -> void: toggle_character_panel_requested.emit())
+		_btn_toggle_char.mouse_entered.connect(func() -> void: _update_char_toggle_tint(true, false))
+		_btn_toggle_char.mouse_exited.connect(func() -> void: _update_char_toggle_tint(false, false))
+		_btn_toggle_char.button_down.connect(func() -> void: _update_char_toggle_tint(true, true))
+		_btn_toggle_char.button_up.connect(func() -> void: _update_char_toggle_tint(_btn_toggle_char.is_hovered(), false))
+
+	_filter_buttons.clear()
+	for f_def: Dictionary in FILTER_DEFINITIONS:
+		var f_id: String = str(f_def["id"])
+		var btn: Button = get_node_or_null("%Filter_" + f_id) as Button
+		if btn != null:
+			btn.pressed.connect(_on_filter_pressed.bind(f_id))
+			_filter_buttons[f_id] = btn
+	_refresh_filter_styles()
+
+	_search_edit.text_changed.connect(_on_search_changed)
+	_sort_option.item_selected.connect(_on_sort_selected)
+	if _btn_sort_dir != null:
+		_btn_sort_dir.pressed.connect(_on_sort_direction_pressed)
+	if _btn_trash_confirm != null:
+		_btn_trash_confirm.pressed.connect(_on_trash_confirm_pressed)
+	if _btn_trash_cancel != null:
+		_btn_trash_cancel.pressed.connect(clear_trash_selection)
+	if _btn_trash != null:
+		_btn_trash.pressed.connect(_on_trash_button_pressed)
+		_btn_trash.item_dropped_on_trash.connect(_on_item_dropped_on_trash)
+	if _btn_corner_close != null:
+		_btn_corner_close.pressed.connect(func() -> void: close_requested.emit())
+
+	set_character_panel_open(_character_panel_open)
+	_refresh_sort_dir_button()
+	_refresh_trash_button_style()
+	return true
 
 func _exit_tree() -> void:
 	var lm: LocalizationManager = LocalizationManager.get_instance()
@@ -221,8 +294,7 @@ func _build_layout() -> void:
 	_title_label.text = LocalizationManager.t("INV_TITLE")
 	_title_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_title_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_title_label.add_theme_font_size_override("font_size", 20)
-	_title_label.add_theme_color_override("font_color", UIPalette.TEXT_PRIMARY)
+	UIPalette.style_window_title(_title_label)
 	header.add_child(_title_label)
 
 	_capacity_label = Label.new()
@@ -257,6 +329,8 @@ func _build_layout() -> void:
 		btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		btn.custom_minimum_size = Vector2(0.0, 36.0)
 		btn.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		btn.expand_icon = true
+		btn.add_theme_constant_override("icon_max_width", 22)
 		btn.focus_mode = Control.FOCUS_NONE
 		if not f_icon_path.is_empty() and ResourceLoader.exists(f_icon_path):
 			btn.icon = load(f_icon_path) as Texture2D
@@ -357,7 +431,7 @@ func _build_layout() -> void:
 	_trash_count_label = Label.new()
 	_trash_count_label.text = "Оберіть речі для видалення (0)"
 	_trash_count_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_trash_count_label.add_theme_font_size_override("font_size", 13)
+	_trash_count_label.add_theme_font_size_override("font_size", 15)
 	_trash_count_label.add_theme_color_override("font_color", UIPalette.TEXT_PRIMARY)
 	tb_hbox.add_child(_trash_count_label)
 
@@ -370,7 +444,7 @@ func _build_layout() -> void:
 	_btn_trash_confirm.custom_minimum_size = Vector2(108.0, 30.0)
 	_btn_trash_confirm.disabled = true
 	_btn_trash_confirm.focus_mode = Control.FOCUS_NONE
-	_btn_trash_confirm.add_theme_font_size_override("font_size", 13)
+	_btn_trash_confirm.add_theme_font_size_override("font_size", 15)
 	_btn_trash_confirm.add_theme_stylebox_override("normal", del_norm)
 	_btn_trash_confirm.add_theme_stylebox_override("hover", del_hov)
 	_btn_trash_confirm.add_theme_stylebox_override("pressed", del_norm)
@@ -383,7 +457,7 @@ func _build_layout() -> void:
 	_btn_trash_cancel.text = LocalizationManager.t("UI_CANCEL")
 	_btn_trash_cancel.custom_minimum_size = Vector2(86.0, 30.0)
 	_btn_trash_cancel.focus_mode = Control.FOCUS_NONE
-	_btn_trash_cancel.add_theme_font_size_override("font_size", 13)
+	_btn_trash_cancel.add_theme_font_size_override("font_size", 15)
 	_btn_trash_cancel.add_theme_stylebox_override("normal", sq_norm)
 	_btn_trash_cancel.add_theme_stylebox_override("hover", sq_hov)
 	_btn_trash_cancel.add_theme_stylebox_override("pressed", sq_norm)

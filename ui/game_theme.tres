@@ -2,37 +2,30 @@
 
 [ext_resource type="FontFile" uid="uid://bjndd6ttfb2lx" path="res://ui/fonts/main_bold.ttf" id="font_bold"]
 [ext_resource type="FontFile" uid="uid://b27mq6l53oxs8" path="res://ui/fonts/main_regular.ttf" id="font_regular"]
-[ext_resource type="Texture2D" path="res://ui/sprites/btn_ink_disabled.png" id="tex_btn_disabled"]
-[ext_resource type="Texture2D" path="res://ui/sprites/btn_ink_hover.png" id="tex_btn_hover"]
-[ext_resource type="Texture2D" path="res://ui/sprites/btn_ink_normal.png" id="tex_btn_normal"]
-[ext_resource type="Texture2D" path="res://ui/sprites/btn_ink_pressed.png" id="tex_btn_pressed"]
-[ext_resource type="Texture2D" path="res://ui/sprites/check_ink_off.png" id="tex_check_off"]
-[ext_resource type="Texture2D" path="res://ui/sprites/check_ink_on.png" id="tex_check_on"]
-[ext_resource type="Texture2D" path="res://ui/sprites/divider_ink.png" id="tex_divider"]
-[ext_resource type="Texture2D" path="res://ui/sprites/input_ink_focus.png" id="tex_input_focus"]
-[ext_resource type="Texture2D" path="res://ui/sprites/input_ink_normal.png" id="tex_input_normal"]
-[ext_resource type="Texture2D" path="res://ui/sprites/panel_ink.png" id="tex_panel"]
-[ext_resource type="Texture2D" path="res://ui/sprites/popup_ink.png" id="tex_popup"]
-[ext_resource type="Texture2D" path="res://ui/sprites/progress_ink_bg.png" id="tex_prog_bg"]
-[ext_resource type="Texture2D" path="res://ui/sprites/progress_ink_fill.png" id="tex_prog_fill"]
-[ext_resource type="Texture2D" path="res://ui/sprites/scroll_ink_grabber.png" id="tex_scroll_grabber"]
-[ext_resource type="Texture2D" path="res://ui/sprites/scroll_ink_grabber_hl.png" id="tex_scroll_grabber_hl"]
-[ext_resource type="Texture2D" path="res://ui/sprites/scroll_ink_track.png" id="tex_scroll_track"]
-[ext_resource type="Texture2D" path="res://ui/sprites/slider_ink_bg.png" id="tex_slider_bg"]
-[ext_resource type="Texture2D" path="res://ui/sprites/slider_ink_fill.png" id="tex_slider_fill"]
-[ext_resource type="Texture2D" path="res://ui/sprites/slider_ink_grabber.png" id="tex_slider_grabber"]
-[ext_resource type="Texture2D" path="res://ui/sprites/slider_ink_grabber_hl.png" id="tex_slider_grabber_hl"]
-[ext_resource type="Texture2D" path="res://ui/sprites/subpanel_ink.png" id="tex_subpanel"]
-[ext_resource type="Texture2D" path="res://ui/sprites/tab_ink_active.png" id="tex_tab_active"]
-[ext_resource type="Texture2D" path="res://ui/sprites/tab_ink_inactive.png" id="tex_tab_inactive"]
-[ext_resource type="Texture2D" path="res://ui/sprites/tab_panel_ink.png" id="tex_tab_panel"]
-
-[sub_resource type="FontVariation" id="FontVariation_regular"]
-base_font = ExtResource("font_regular")
-opentype_features = {
-1819178349: 1,
-1869509997: 0
-}
+[ext_resource type="Texture2D" uid="uid://o8j13h1w18vm" path="res://ui/sprites/btn_ink_disabled.png" id="tex_btn_disabled"]
+[ext_resource type="Texture2D" uid="uid://cvhotq8fhu4wh" path="res://ui/sprites/btn_ink_hover.png" id="tex_btn_hover"]
+[ext_resource type="Texture2D" uid="uid://t2obq8aijvej" path="res://ui/sprites/btn_ink_normal.png" id="tex_btn_normal"]
+[ext_resource type="Texture2D" uid="uid://cvgmdi8n2plrv" path="res://ui/sprites/btn_ink_pressed.png" id="tex_btn_pressed"]
+[ext_resource type="Texture2D" uid="uid://craat7w18srqu" path="res://ui/sprites/check_ink_off.png" id="tex_check_off"]
+[ext_resource type="Texture2D" uid="uid://du8832x8gbw44" path="res://ui/sprites/check_ink_on.png" id="tex_check_on"]
+[ext_resource type="Texture2D" uid="uid://toysmhym4u6m" path="res://ui/sprites/divider_ink.png" id="tex_divider"]
+[ext_resource type="Texture2D" uid="uid://cwfoakxkjcftk" path="res://ui/sprites/input_ink_focus.png" id="tex_input_focus"]
+[ext_resource type="Texture2D" uid="uid://b13ryjtf6vwtb" path="res://ui/sprites/input_ink_normal.png" id="tex_input_normal"]
+[ext_resource type="Texture2D" uid="uid://cowjl31ksvi35" path="res://ui/sprites/panel_ink.png" id="tex_panel"]
+[ext_resource type="Texture2D" uid="uid://bbn3xvnf5vbtr" path="res://ui/sprites/popup_ink.png" id="tex_popup"]
+[ext_resource type="Texture2D" uid="uid://v5pfgxma2iuf" path="res://ui/sprites/progress_ink_bg.png" id="tex_prog_bg"]
+[ext_resource type="Texture2D" uid="uid://ddv25f3qna4da" path="res://ui/sprites/progress_ink_fill.png" id="tex_prog_fill"]
+[ext_resource type="Texture2D" uid="uid://bdgwtew2n3gy7" path="res://ui/sprites/scroll_ink_grabber.png" id="tex_scroll_grabber"]
+[ext_resource type="Texture2D" uid="uid://b3xs31vf8rqgq" path="res://ui/sprites/scroll_ink_grabber_hl.png" id="tex_scroll_grabber_hl"]
+[ext_resource type="Texture2D" uid="uid://bv7gc603lq4yt" path="res://ui/sprites/scroll_ink_track.png" id="tex_scroll_track"]
+[ext_resource type="Texture2D" uid="uid://bnep2grv8ivvr" path="res://ui/sprites/slider_ink_bg.png" id="tex_slider_bg"]
+[ext_resource type="Texture2D" uid="uid://3pqwcfpp2sd6" path="res://ui/sprites/slider_ink_fill.png" id="tex_slider_fill"]
+[ext_resource type="Texture2D" uid="uid://d318nhuk52re8" path="res://ui/sprites/slider_ink_grabber.png" id="tex_slider_grabber"]
+[ext_resource type="Texture2D" uid="uid://b6bxxyfwfmgj1" path="res://ui/sprites/slider_ink_grabber_hl.png" id="tex_slider_grabber_hl"]
+[ext_resource type="Texture2D" uid="uid://blr00cdxma21y" path="res://ui/sprites/subpanel_ink.png" id="tex_subpanel"]
+[ext_resource type="Texture2D" uid="uid://dnj1ylc68klfv" path="res://ui/sprites/tab_ink_active.png" id="tex_tab_active"]
+[ext_resource type="Texture2D" uid="uid://b0wywtf7ydxgd" path="res://ui/sprites/tab_ink_inactive.png" id="tex_tab_inactive"]
+[ext_resource type="Texture2D" uid="uid://bptmknwpvqqri" path="res://ui/sprites/tab_panel_ink.png" id="tex_tab_panel"]
 
 [sub_resource type="FontVariation" id="FontVariation_bold"]
 base_font = ExtResource("font_bold")
@@ -51,6 +44,8 @@ texture_margin_left = 48.0
 texture_margin_top = 12.0
 texture_margin_right = 48.0
 texture_margin_bottom = 12.0
+
+[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_empty"]
 
 [sub_resource type="StyleBoxTexture" id="StyleBoxTexture_btn_hover"]
 content_margin_left = 34.0
@@ -85,6 +80,13 @@ texture_margin_top = 12.0
 texture_margin_right = 48.0
 texture_margin_bottom = 12.0
 
+[sub_resource type="FontVariation" id="FontVariation_regular"]
+base_font = ExtResource("font_regular")
+opentype_features = {
+1819178349: 1,
+1869509997: 0
+}
+
 [sub_resource type="StyleBoxTexture" id="StyleBoxTexture_row_normal"]
 content_margin_left = 12.0
 content_margin_top = 9.0
@@ -95,7 +97,7 @@ texture_margin_left = 14.0
 texture_margin_top = 10.0
 texture_margin_right = 14.0
 texture_margin_bottom = 10.0
-modulate_color = Color(0.88, 0.85, 0.80, 0.42)
+modulate_color = Color(0.88, 0.85, 0.8, 0.42)
 
 [sub_resource type="StyleBoxTexture" id="StyleBoxTexture_row_hover"]
 content_margin_left = 12.0
@@ -216,8 +218,6 @@ texture_margin_left = 30.0
 texture_margin_top = 8.0
 texture_margin_right = 30.0
 texture_margin_bottom = 2.0
-
-[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_empty"]
 
 [sub_resource type="StyleBoxTexture" id="StyleBoxTexture_tab_hover"]
 content_margin_left = 22.0

@@ -4,6 +4,7 @@ class_name ShopWindow
 ## Сигнал закриття вікна торгівлі
 signal closed
 
+const SCENE_PATH: String = "res://ui/shop_window.tscn"
 const TEX_SUBPANEL: String = "res://ui/sprites/subpanel_ink.png"
 const TEX_SLOT_FRAME: String = "res://ui/sprites/slot_ink.png"
 const ICON_GOLD_PATH: String = "res://ui/sprites/icons/icon_coin_gold.png"
@@ -20,16 +21,42 @@ var _sell_list: VBoxContainer = null
 var _btn_close: Button = null
 var _btn_corner_close: Button = null
 
+## Створює екземпляр вікна зі сцени .tscn (із резервом на програмне створення)
+static func instantiate_scene() -> ShopWindow:
+	if ResourceLoader.exists(SCENE_PATH):
+		var packed: PackedScene = load(SCENE_PATH) as PackedScene
+		if packed != null:
+			return packed.instantiate() as ShopWindow
+	return ShopWindow.new()
+
 func _ready() -> void:
 	name = "ShopWindow"
-	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	mouse_filter = Control.MOUSE_FILTER_STOP
-	_build_ui()
+	if not _bind_scene_nodes():
+		set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		mouse_filter = Control.MOUSE_FILTER_STOP
+		_build_ui()
 	apply_localization()
 	var lm: LocalizationManager = LocalizationManager.get_instance()
 	if lm != null and not lm.language_changed.is_connected(_on_language_changed):
 		lm.language_changed.connect(_on_language_changed)
 	hide()
+
+func _bind_scene_nodes() -> bool:
+	_title_label = get_node_or_null("%TitleLabel") as Label
+	_gold_label = get_node_or_null("%GoldLabel") as Label
+	_status_label = get_node_or_null("%StatusLabel") as Label
+	_tabs = get_node_or_null("%Tabs") as TabContainer
+	_buy_list = get_node_or_null("%BuyList") as VBoxContainer
+	_sell_list = get_node_or_null("%SellList") as VBoxContainer
+	_btn_close = get_node_or_null("%BtnClose") as Button
+	_btn_corner_close = get_node_or_null("%BtnCornerClose") as Button
+	if _title_label == null or _tabs == null or _buy_list == null or _sell_list == null:
+		return false
+	if _btn_close != null and not _btn_close.pressed.is_connected(close_shop):
+		_btn_close.pressed.connect(close_shop)
+	if _btn_corner_close != null and not _btn_corner_close.pressed.is_connected(close_shop):
+		_btn_corner_close.pressed.connect(close_shop)
+	return true
 
 func _exit_tree() -> void:
 	var lm: LocalizationManager = LocalizationManager.get_instance()
@@ -81,8 +108,7 @@ func _build_ui() -> void:
 	_title_label = Label.new()
 	_title_label.text = "КРАМНИЦЯ"
 	_title_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_title_label.add_theme_font_size_override("font_size", 21)
-	_title_label.add_theme_color_override("font_color", UIPalette.TEXT_PRIMARY)
+	UIPalette.style_window_title(_title_label)
 	header.add_child(_title_label)
 
 	var gold_box: HBoxContainer = HBoxContainer.new()
@@ -185,6 +211,7 @@ func refresh_shop() -> void:
 	_gold_label.text = InventoryWindow.format_number(_player.gold)
 	_populate_buy_list()
 	_populate_sell_list()
+	UIPalette.apply_current_text_scale(self)
 
 func _populate_buy_list() -> void:
 	_clear_children(_buy_list)
@@ -222,7 +249,7 @@ func _populate_buy_list() -> void:
 		var desc_lbl: Label = Label.new()
 		desc_lbl.text = _get_short_summary(item)
 		desc_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		desc_lbl.add_theme_font_size_override("font_size", 13)
+		desc_lbl.add_theme_font_size_override("font_size", 15)
 		desc_lbl.add_theme_color_override("font_color", UIPalette.TEXT_SECONDARY)
 		info_box.add_child(desc_lbl)
 
@@ -275,7 +302,7 @@ func _populate_sell_list() -> void:
 
 		var price_lbl: Label = Label.new()
 		price_lbl.text = LocalizationManager.tf("SHOP_SELL_UNIT_FMT", [unit_sell_price])
-		price_lbl.add_theme_font_size_override("font_size", 13)
+		price_lbl.add_theme_font_size_override("font_size", 15)
 		price_lbl.add_theme_color_override("font_color", UIPalette.GOLD_ANTIQUE)
 		info_box.add_child(price_lbl)
 

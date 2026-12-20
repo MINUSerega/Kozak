@@ -6,6 +6,7 @@ signal trade_requested(npc: NpcBase)
 signal workshop_requested(npc: NpcBase)
 signal closed
 
+const SCENE_PATH: String = "res://ui/npc_dialogue_window.tscn"
 const TEX_SUBPANEL: String = "res://ui/sprites/subpanel_ink.png"
 
 var _current_npc: NpcBase = null
@@ -19,16 +20,47 @@ var _btn_talk: Button = null
 var _btn_bye: Button = null
 var _btn_corner_close: Button = null
 
+## Створює екземпляр вікна зі сцени .tscn (із резервом на програмне створення)
+static func instantiate_scene() -> NpcDialogueWindow:
+	if ResourceLoader.exists(SCENE_PATH):
+		var packed: PackedScene = load(SCENE_PATH) as PackedScene
+		if packed != null:
+			return packed.instantiate() as NpcDialogueWindow
+	return NpcDialogueWindow.new()
+
 func _ready() -> void:
 	name = "NpcDialogueWindow"
-	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_build_ui()
+	if not _bind_scene_nodes():
+		set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_build_ui()
 	apply_localization()
 	var lm: LocalizationManager = LocalizationManager.get_instance()
 	if lm != null and not lm.language_changed.is_connected(_on_language_changed):
 		lm.language_changed.connect(_on_language_changed)
 	hide()
+
+func _bind_scene_nodes() -> bool:
+	_name_label = get_node_or_null("%NameLabel") as Label
+	_speech_label = get_node_or_null("%SpeechLabel") as Label
+	_btn_trade = get_node_or_null("%BtnTrade") as Button
+	_btn_workshop = get_node_or_null("%BtnWorkshop") as Button
+	_btn_talk = get_node_or_null("%BtnTalk") as Button
+	_btn_bye = get_node_or_null("%BtnBye") as Button
+	_btn_corner_close = get_node_or_null("%BtnCornerClose") as Button
+	if _name_label == null or _speech_label == null or _btn_trade == null or _btn_bye == null:
+		return false
+	if not _btn_trade.pressed.is_connected(_on_trade_pressed):
+		_btn_trade.pressed.connect(_on_trade_pressed)
+	if _btn_workshop != null and not _btn_workshop.pressed.is_connected(_on_workshop_pressed):
+		_btn_workshop.pressed.connect(_on_workshop_pressed)
+	if _btn_talk != null and not _btn_talk.pressed.is_connected(_on_talk_pressed):
+		_btn_talk.pressed.connect(_on_talk_pressed)
+	if not _btn_bye.pressed.is_connected(close_dialogue):
+		_btn_bye.pressed.connect(close_dialogue)
+	if _btn_corner_close != null and not _btn_corner_close.pressed.is_connected(close_dialogue):
+		_btn_corner_close.pressed.connect(close_dialogue)
+	return true
 
 func _exit_tree() -> void:
 	var lm: LocalizationManager = LocalizationManager.get_instance()
@@ -86,8 +118,7 @@ func _build_ui() -> void:
 
 	_name_label = Label.new()
 	_name_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_name_label.add_theme_font_size_override("font_size", 20)
-	_name_label.add_theme_color_override("font_color", UIPalette.GOLD_BRIGHT)
+	UIPalette.style_window_title(_name_label)
 	header.add_child(_name_label)
 
 	var header_close_pad: Control = Control.new()

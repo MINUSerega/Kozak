@@ -7,13 +7,14 @@ signal unequip_requested(slot_type: int)
 signal equip_drop_requested(inventory_index: int, target_slot: int)
 ## Сигнал вкладання 1 вільного очка в обраний первинний атрибут
 signal allocate_stat_requested(stat_name: String)
+## Сигнал повернення 1 вкладеного очка з обраного первинного атрибуту
+signal deallocate_stat_requested(stat_name: String)
 
+const SCENE_PATH: String = "res://ui/character_window.tscn"
 const ICON_BONUS_PATH: String = "res://ui/sprites/icons/icon_bonus.svg"
 const TEX_EQUIP_ORNAMENT: String = "res://ui/sprites/equip_ornament_ring.png"
 const EQUIP_ORNAMENT_ALPHA: float = 0.14
 const TEX_SUBPANEL: String = "res://ui/sprites/subpanel_ink.png"
-const TEX_BTN_SQ_NORMAL: String = "res://ui/sprites/btn_ink_sq_normal.png"
-const TEX_BTN_SQ_HOVER: String = "res://ui/sprites/btn_ink_sq_hover.png"
 
 # Первинні атрибути у компактних вертикальних плитках внизу панелі
 const PRIMARY_ATTRIBUTES: Array[Dictionary] = [
@@ -68,32 +69,102 @@ const RUNE_SLOTS: Array[Dictionary] = [
 ]
 
 var _header_label: Label = null
-var _runes_header_label: Label = null
 var _stats_title_label: Label = null
 var _bonus_header_label: Label = null
-var _points_label: Label = null
+var _attr_title_label: Label = null
+var _free_points_text_label: Label = null
+var _free_points_value_label: Label = null
 var _bonuses_vbox: VBoxContainer = null
 var _bonus_icon_tex: Texture2D = null
 var _last_player_ref: Player = null
 
 # Кеш квадратних слотів екіпірування: { EquipmentSlot (int): EquipmentSlotUI }
 var _equip_slots: Dictionary = {}
-# Кеш плиток первинних атрибутів: { stat_key (String): { "tile", "name", "value", "btn" } }
+# Кеш плиток первинних атрибутів: { stat_key (String): { "tile", "name", "value", "btn_minus", "btn_plus" } }
 var _attr_rows: Dictionary = {}
 # Кеш значень і назв бойових характеристик
 var _combat_name_labels: Dictionary = {}
 var _combat_value_labels: Dictionary = {}
+
+## Створює екземпляр вікна зі сцени .tscn (із резервом на програмне створення)
+static func instantiate_scene() -> CharacterWindow:
+	if ResourceLoader.exists(SCENE_PATH):
+		var packed: PackedScene = load(SCENE_PATH) as PackedScene
+		if packed != null:
+			return packed.instantiate() as CharacterWindow
+	return CharacterWindow.new()
 
 func _ready() -> void:
 	name = "CharacterWindow"
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	if ResourceLoader.exists(ICON_BONUS_PATH):
 		_bonus_icon_tex = load(ICON_BONUS_PATH) as Texture2D
-	_build_layout()
+	if not _bind_scene_nodes():
+		_build_layout()
 	apply_localization()
 	var lm: LocalizationManager = LocalizationManager.get_instance()
 	if lm != null and not lm.language_changed.is_connected(_on_language_changed):
 		lm.language_changed.connect(_on_language_changed)
+
+func _bind_scene_nodes() -> bool:
+	_header_label = get_node_or_null("%HeaderLabel") as Label
+	_stats_title_label = get_node_or_null("%StatsTitleLabel") as Label
+	_bonus_header_label = get_node_or_null("%BonusHeaderLabel") as Label
+	_attr_title_label = get_node_or_null("%AttrTitleLabel") as Label
+	_free_points_text_label = get_node_or_null("%FreePointsTextLabel") as Label
+	_free_points_value_label = get_node_or_null("%FreePointsValueLabel") as Label
+	_bonuses_vbox = get_node_or_null("%BonusesVBox") as VBoxContainer
+	var ring_canvas: Control = get_node_or_null("%RingCanvas") as Control
+	var runes_row: Control = get_node_or_null("%RunesRow") as Control
+	if _header_label == null or ring_canvas == null or runes_row == null or _bonuses_vbox == null:
+		return false
+
+	_equip_slots.clear()
+	for holder: Control in [ring_canvas, runes_row]:
+		for child: Node in holder.get_children():
+			if child is EquipmentSlotUI:
+				var slot_ui: EquipmentSlotUI = child as EquipmentSlotUI
+				if not slot_ui.equip_drop_requested.is_connected(_on_equip_slot_drop):
+					slot_ui.equip_drop_requested.connect(_on_equip_slot_drop)
+				if not slot_ui.unequip_requested.is_connected(_on_equip_slot_unequip):
+					slot_ui.unequip_requested.connect(_on_equip_slot_unequip)
+				_equip_slots[slot_ui.slot_type] = slot_ui
+
+	_combat_name_labels.clear()
+	_combat_value_labels.clear()
+	for group_arr: Array in STAT_GROUPS:
+		for stat_var: Variant in group_arr:
+			var stat_def: Dictionary = stat_var as Dictionary
+			var s_key: String = str(stat_def["key"])
+			var l_name: Label = get_node_or_null("%Name_" + s_key) as Label
+			var l_val: Label = get_node_or_null("%Val_" + s_key) as Label
+			if l_name != null:
+				_combat_name_labels[s_key] = l_name
+			if l_val != null:
+				_combat_value_labels[s_key] = l_val
+
+	_attr_rows.clear()
+	for attr_def: Dictionary in PRIMARY_ATTRIBUTES:
+		var stat_key: String = str(attr_def["key"])
+		var tile: PanelContainer = get_node_or_null("%Tile_" + stat_key) as PanelContainer
+		if tile == null:
+			continue
+		var name_lbl: Label = tile.get_node_or_null("VBox/Name") as Label
+		var minus_btn: Button = tile.get_node_or_null("VBox/CtrlRow/BtnMinus") as Button
+		var val_lbl: Label = tile.get_node_or_null("VBox/CtrlRow/Value") as Label
+		var plus_btn: Button = tile.get_node_or_null("VBox/CtrlRow/BtnPlus") as Button
+		if minus_btn != null:
+			minus_btn.pressed.connect(func() -> void: deallocate_stat_requested.emit(stat_key))
+		if plus_btn != null:
+			plus_btn.pressed.connect(func() -> void: allocate_stat_requested.emit(stat_key))
+		_attr_rows[stat_key] = {
+			"tile": tile,
+			"name": name_lbl,
+			"value": val_lbl,
+			"btn_minus": minus_btn,
+			"btn_plus": plus_btn
+		}
+	return true
 
 func _exit_tree() -> void:
 	var lm: LocalizationManager = LocalizationManager.get_instance()
@@ -108,12 +179,14 @@ func _on_language_changed(_locale: String) -> void:
 func apply_localization() -> void:
 	if _header_label != null:
 		_header_label.text = LocalizationManager.t("CHAR_TITLE")
-	if _runes_header_label != null:
-		_runes_header_label.text = LocalizationManager.t("CHAR_RUNES")
 	if _stats_title_label != null:
 		_stats_title_label.text = LocalizationManager.t("CHAR_STATS_TITLE")
 	if _bonus_header_label != null:
 		_bonus_header_label.text = LocalizationManager.t("CHAR_BONUSES_TITLE")
+	if _attr_title_label != null:
+		_attr_title_label.text = LocalizationManager.t("CHAR_ATTR_TITLE")
+	if _free_points_text_label != null:
+		_free_points_text_label.text = LocalizationManager.t("CHAR_FREE_POINTS_LABEL")
 
 	for def: Dictionary in DOUBLE_RING_SLOTS:
 		var slot_id: int = int(def["slot"])
@@ -141,17 +214,20 @@ func apply_localization() -> void:
 		var full_txt: String = LocalizationManager.t(str(attr_def["full_key"]))
 		var tile: PanelContainer = row_data.get("tile") as PanelContainer
 		var name_lbl: Label = row_data.get("name") as Label
-		var plus_btn: Button = row_data.get("btn") as Button
+		var minus_btn: Button = row_data.get("btn_minus") as Button
+		var plus_btn: Button = row_data.get("btn_plus") as Button
 		if tile != null:
 			tile.tooltip_text = full_txt
 		if name_lbl != null:
 			name_lbl.text = short_txt
+		if minus_btn != null:
+			minus_btn.tooltip_text = LocalizationManager.tf("CHAR_DEALLOC_TIP", [full_txt])
 		if plus_btn != null:
 			plus_btn.tooltip_text = LocalizationManager.tf("CHAR_ALLOC_TIP", [full_txt])
 
 func _build_layout() -> void:
-	# Ширина під двокільцеве екіпірування + колонку рун, стикується впритул до Інвентарю
-	custom_minimum_size = Vector2(464.0, 0.0)
+	# Ширина під двокільцеве екіпірування та комфортні шрифти, стикується впритул до Інвентарю
+	custom_minimum_size = Vector2(486.0, 0.0)
 	size_flags_vertical = Control.SIZE_EXPAND_FILL
 
 	if String(ProjectSettings.get_setting("gui/theme/custom", "")).is_empty():
@@ -168,7 +244,7 @@ func _build_layout() -> void:
 	root_vbox.add_theme_constant_override("separation", 6)
 	add_child(root_vbox)
 
-	# 1. Заголовок (просто "ГРАВЕЦЬ" — без дублювання рівня)
+	# 1. Заголовок (просто "ГРАВЕЦЬ" — у єдиному стилі всіх заголовків вікон)
 	var header_row: HBoxContainer = HBoxContainer.new()
 	root_vbox.add_child(header_row)
 
@@ -176,8 +252,7 @@ func _build_layout() -> void:
 	_header_label.text = "ГРАВЕЦЬ"
 	_header_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_header_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_header_label.add_theme_font_size_override("font_size", 19)
-	_header_label.add_theme_color_override("font_color", UIPalette.TEXT_PRIMARY)
+	UIPalette.style_window_title(_header_label)
 	header_row.add_child(_header_label)
 
 	# 2. Двокільцева схема спорядження рівно по центру з ледве помітним вишиваним орнаментом позаду
@@ -211,24 +286,12 @@ func _build_layout() -> void:
 		slot_ui.position = pos
 		ring_canvas.add_child(slot_ui)
 
-	# 2Б. Горизонтальний ряд із 4 слотів Рун по центру під кільцем спорядження
-	var runes_vbox: VBoxContainer = VBoxContainer.new()
-	runes_vbox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	runes_vbox.add_theme_constant_override("separation", 4)
-	root_vbox.add_child(runes_vbox)
-
-	_runes_header_label = Label.new()
-	_runes_header_label.text = LocalizationManager.t("CHAR_RUNES")
-	_runes_header_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_runes_header_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_runes_header_label.add_theme_font_size_override("font_size", 13)
-	_runes_header_label.add_theme_color_override("font_color", UIPalette.GOLD_ANTIQUE)
-	runes_vbox.add_child(_runes_header_label)
-
+	# 2Б. Горизонтальний ряд із 4 слотів Рун по центру під кільцем спорядження (без зайвого заголовка)
 	var runes_row: HBoxContainer = HBoxContainer.new()
+	runes_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	runes_row.alignment = BoxContainer.ALIGNMENT_CENTER
 	runes_row.add_theme_constant_override("separation", 12)
-	runes_vbox.add_child(runes_row)
+	root_vbox.add_child(runes_row)
 
 	for r_def: Dictionary in RUNE_SLOTS:
 		var r_slot_id: int = int(r_def["slot"])
@@ -258,8 +321,7 @@ func _build_layout() -> void:
 	_stats_title_label = Label.new()
 	_stats_title_label.text = LocalizationManager.t("CHAR_STATS_TITLE")
 	_stats_title_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_stats_title_label.add_theme_font_size_override("font_size", 14)
-	_stats_title_label.add_theme_color_override("font_color", UIPalette.TEXT_PRIMARY)
+	UIPalette.style_section_title(_stats_title_label)
 	stats_vbox.add_child(_stats_title_label)
 
 	# 2-колонкові групи характеристик
@@ -286,7 +348,7 @@ func _build_layout() -> void:
 			var l_name: Label = Label.new()
 			l_name.text = s_lbl
 			l_name.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			l_name.add_theme_font_size_override("font_size", 13)
+			l_name.add_theme_font_size_override("font_size", 15)
 			l_name.add_theme_color_override("font_color", UIPalette.TEXT_SECONDARY)
 			s_row.add_child(l_name)
 			_combat_name_labels[s_key] = l_name
@@ -294,7 +356,7 @@ func _build_layout() -> void:
 			var l_val: Label = Label.new()
 			l_val.text = "0"
 			l_val.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-			l_val.add_theme_font_size_override("font_size", 13)
+			l_val.add_theme_font_size_override("font_size", 15)
 			l_val.add_theme_color_override("font_color", UIPalette.TEXT_PRIMARY)
 			s_row.add_child(l_val)
 			_combat_value_labels[s_key] = l_val
@@ -305,8 +367,7 @@ func _build_layout() -> void:
 	_bonus_header_label = Label.new()
 	_bonus_header_label.text = LocalizationManager.t("CHAR_BONUSES_TITLE")
 	_bonus_header_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_bonus_header_label.add_theme_font_size_override("font_size", 13)
-	_bonus_header_label.add_theme_color_override("font_color", UIPalette.GOLD_ANTIQUE)
+	UIPalette.style_section_title(_bonus_header_label)
 	stats_vbox.add_child(_bonus_header_label)
 
 	var bonus_box: PanelContainer = PanelContainer.new()
@@ -320,23 +381,47 @@ func _build_layout() -> void:
 
 	stats_vbox.add_child(HSeparator.new())
 
-	# 5. Компактний горизонтальний ряд первинних атрибутів (СИЛ / СПР / ІНТ / ВИТ / УДЧ)
-	_points_label = Label.new()
-	_points_label.text = "Атрибути · Вільних очок: 0"
-	_points_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_points_label.add_theme_font_size_override("font_size", 13)
-	_points_label.add_theme_color_override("font_color", UIPalette.GOLD_ANTIQUE)
-	stats_vbox.add_child(_points_label)
+	# 5. Заголовок «АТРИБУТИ», компактний рядок «Вільних очок: N» і 5 плиток (СИЛ / СПР / ІНТ / ВИТ / УДЧ)
+	var attr_header_vbox: VBoxContainer = VBoxContainer.new()
+	attr_header_vbox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	attr_header_vbox.add_theme_constant_override("separation", 2)
+	stats_vbox.add_child(attr_header_vbox)
+
+	_attr_title_label = Label.new()
+	_attr_title_label.text = LocalizationManager.t("CHAR_ATTR_TITLE")
+	_attr_title_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	UIPalette.style_section_title(_attr_title_label)
+	attr_header_vbox.add_child(_attr_title_label)
+
+	var free_pts_row: HBoxContainer = HBoxContainer.new()
+	free_pts_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	free_pts_row.add_theme_constant_override("separation", 6)
+	attr_header_vbox.add_child(free_pts_row)
+
+	var bold_font: Font = UIPalette.get_bold_font()
+
+	_free_points_text_label = Label.new()
+	_free_points_text_label.text = LocalizationManager.t("CHAR_FREE_POINTS_LABEL")
+	_free_points_text_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_free_points_text_label.add_theme_font_size_override("font_size", 14)
+	_free_points_text_label.add_theme_color_override("font_color", UIPalette.TEXT_SECONDARY)
+	free_pts_row.add_child(_free_points_text_label)
+
+	_free_points_value_label = Label.new()
+	_free_points_value_label.text = "0"
+	_free_points_value_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	if bold_font != null:
+		_free_points_value_label.add_theme_font_override("font", bold_font)
+	_free_points_value_label.add_theme_font_size_override("font_size", 18)
+	_free_points_value_label.add_theme_color_override("font_color", UIPalette.TEXT_MUTED)
+	free_pts_row.add_child(_free_points_value_label)
 
 	var attr_bar: HBoxContainer = HBoxContainer.new()
 	attr_bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	attr_bar.add_theme_constant_override("separation", 6)
 	stats_vbox.add_child(attr_bar)
 
-	var tile_style: StyleBoxTexture = _make_ink_tex_style(TEX_SUBPANEL, 12.0, 10.0, 4.0, 6.0)
-	var plus_normal: StyleBoxTexture = _make_ink_tex_style(TEX_BTN_SQ_NORMAL, 8.0, 6.0, 4.0, 2.0)
-	var plus_hover: StyleBoxTexture = _make_ink_tex_style(TEX_BTN_SQ_HOVER, 8.0, 6.0, 4.0, 2.0)
-	var plus_disabled: StyleBoxTexture = _make_ink_tex_style(TEX_BTN_SQ_NORMAL, 8.0, 6.0, 4.0, 2.0, Color(0.65, 0.65, 0.65, 0.42))
+	var tile_style: StyleBoxTexture = _make_ink_tex_style(TEX_SUBPANEL, 12.0, 10.0, 4.0, 7.0)
 
 	for attr_def: Dictionary in PRIMARY_ATTRIBUTES:
 		var stat_key: String = str(attr_def["key"])
@@ -351,43 +436,60 @@ func _build_layout() -> void:
 
 		var tile_vbox: VBoxContainer = VBoxContainer.new()
 		tile_vbox.alignment = BoxContainer.ALIGNMENT_CENTER
-		tile_vbox.add_theme_constant_override("separation", 2)
+		tile_vbox.add_theme_constant_override("separation", 4)
 		tile.add_child(tile_vbox)
-
-		var val_lbl: Label = Label.new()
-		val_lbl.text = "0"
-		val_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		val_lbl.add_theme_font_size_override("font_size", 16)
-		val_lbl.add_theme_color_override("font_color", UIPalette.TEXT_PRIMARY)
-		tile_vbox.add_child(val_lbl)
 
 		var name_lbl: Label = Label.new()
 		name_lbl.text = short_lbl
 		name_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		name_lbl.add_theme_font_size_override("font_size", 11)
-		name_lbl.add_theme_color_override("font_color", UIPalette.TEXT_MUTED)
+		name_lbl.add_theme_font_size_override("font_size", 14)
+		name_lbl.add_theme_color_override("font_color", UIPalette.GOLD_ANTIQUE)
 		tile_vbox.add_child(name_lbl)
 
-		var plus_btn: Button = Button.new()
-		plus_btn.text = "+"
-		plus_btn.custom_minimum_size = Vector2(0.0, 22.0)
+		var ctrl_row: HBoxContainer = HBoxContainer.new()
+		ctrl_row.alignment = BoxContainer.ALIGNMENT_CENTER
+		ctrl_row.add_theme_constant_override("separation", 2)
+		tile_vbox.add_child(ctrl_row)
+
+		var minus_btn: Button = UIPalette.create_forged_icon_button(
+			UIPalette.ICON_MINUS_PATH,
+			"−",
+			18.0,
+			LocalizationManager.tf("CHAR_DEALLOC_TIP", [full_tip])
+		)
+		minus_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		minus_btn.disabled = true
+		minus_btn.pressed.connect(func() -> void: deallocate_stat_requested.emit(stat_key))
+		ctrl_row.add_child(minus_btn)
+
+		var val_lbl: Label = Label.new()
+		val_lbl.text = "0"
+		val_lbl.custom_minimum_size = Vector2(24.0, 0.0)
+		val_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		val_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		if bold_font != null:
+			val_lbl.add_theme_font_override("font", bold_font)
+		val_lbl.add_theme_font_size_override("font_size", 16)
+		val_lbl.add_theme_color_override("font_color", UIPalette.TEXT_PRIMARY)
+		ctrl_row.add_child(val_lbl)
+
+		var plus_btn: Button = UIPalette.create_forged_icon_button(
+			UIPalette.ICON_PLUS_PATH,
+			"+",
+			18.0,
+			LocalizationManager.tf("CHAR_ALLOC_TIP", [full_tip])
+		)
+		plus_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		plus_btn.disabled = true
-		plus_btn.focus_mode = Control.FOCUS_NONE
-		plus_btn.tooltip_text = LocalizationManager.tf("CHAR_ALLOC_TIP", [full_tip])
-		plus_btn.add_theme_font_size_override("font_size", 13)
-		plus_btn.add_theme_stylebox_override("normal", plus_normal)
-		plus_btn.add_theme_stylebox_override("hover", plus_hover)
-		plus_btn.add_theme_stylebox_override("pressed", plus_normal)
-		plus_btn.add_theme_stylebox_override("focus", plus_hover)
-		plus_btn.add_theme_stylebox_override("disabled", plus_disabled)
 		plus_btn.pressed.connect(func() -> void: allocate_stat_requested.emit(stat_key))
-		tile_vbox.add_child(plus_btn)
+		ctrl_row.add_child(plus_btn)
 
 		_attr_rows[stat_key] = {
 			"tile": tile,
 			"name": name_lbl,
 			"value": val_lbl,
-			"btn": plus_btn
+			"btn_minus": minus_btn,
+			"btn_plus": plus_btn
 		}
 
 func _make_ink_tex_style(
@@ -468,23 +570,36 @@ func refresh_from_player(player: Player) -> void:
 		else:
 			slot_ui.refresh_slot(null)
 
-	# Оновлення первинних атрибутів
-	_points_label.text = LocalizationManager.tf("CHAR_POINTS_FMT", [free_pts])
-	_points_label.add_theme_color_override(
-		"font_color",
-		UIPalette.STAT_POSITIVE if free_pts > 0 else UIPalette.GOLD_ANTIQUE
-	)
+	# Оновлення первинних атрибутів та лічильника вільних очок
+	if _free_points_value_label != null:
+		_free_points_value_label.text = str(free_pts)
+		_free_points_value_label.add_theme_color_override(
+			"font_color",
+			UIPalette.GOLD_BRIGHT if free_pts > 0 else UIPalette.TEXT_MUTED
+		)
 
 	if player.stats != null:
 		for attr_def: Dictionary in PRIMARY_ATTRIBUTES:
 			var stat_key: String = str(attr_def["key"])
 			var row_data: Dictionary = _attr_rows.get(stat_key, {}) as Dictionary
+			var tile: PanelContainer = row_data.get("tile") as PanelContainer
 			var val_lbl: Label = row_data.get("value") as Label
-			var plus_btn: Button = row_data.get("btn") as Button
+			var minus_btn: Button = row_data.get("btn_minus") as Button
+			var plus_btn: Button = row_data.get("btn_plus") as Button
+			var invested: int = player.experience.get_allocated_stat(stat_key) if player.experience != null else 0
+			var total_val: int = int(roundf(player.stats.get_stat(stat_key)))
+			if tile != null:
+				var full_txt: String = LocalizationManager.t(str(attr_def["full_key"]))
+				tile.tooltip_text = "%s (%d)" % [full_txt, total_val]
 			if val_lbl != null:
-				val_lbl.text = str(int(roundf(player.stats.get_stat(stat_key))))
+				val_lbl.text = str(invested)
+				val_lbl.add_theme_color_override("font_color", UIPalette.GOLD_BRIGHT if invested > 0 else UIPalette.TEXT_SECONDARY)
+			if minus_btn != null:
+				minus_btn.disabled = invested <= 0
+				minus_btn.mouse_default_cursor_shape = Control.CURSOR_ARROW if minus_btn.disabled else Control.CURSOR_POINTING_HAND
 			if plus_btn != null:
 				plus_btn.disabled = free_pts <= 0
+				plus_btn.mouse_default_cursor_shape = Control.CURSOR_ARROW if plus_btn.disabled else Control.CURSOR_POINTING_HAND
 
 		# Оновлення 2-колонкової таблиці бойових PvE-характеристик
 		var max_hp: int = int(roundf(player.stats.get_stat("max_health")))
@@ -523,9 +638,10 @@ func _refresh_bonuses_block(player: Player) -> void:
 		empty_lbl.text = LocalizationManager.t("CHAR_BONUS_EMPTY")
 		empty_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		empty_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		empty_lbl.add_theme_font_size_override("font_size", 12)
+		empty_lbl.add_theme_font_size_override("font_size", 14)
 		empty_lbl.add_theme_color_override("font_color", UIPalette.TEXT_MUTED)
 		_bonuses_vbox.add_child(empty_lbl)
+		UIPalette.apply_current_text_scale(_bonuses_vbox)
 		return
 
 	for text_line: String in lines:
@@ -536,7 +652,7 @@ func _refresh_bonuses_block(player: Player) -> void:
 		if _bonus_icon_tex != null:
 			var ic: TextureRect = TextureRect.new()
 			ic.texture = _bonus_icon_tex
-			ic.custom_minimum_size = Vector2(12.0, 12.0)
+			ic.custom_minimum_size = Vector2(14.0, 14.0)
 			ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 			ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 			row.add_child(ic)
@@ -545,9 +661,10 @@ func _refresh_bonuses_block(player: Player) -> void:
 		lbl.text = text_line
 		lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		lbl.add_theme_font_size_override("font_size", 12)
+		lbl.add_theme_font_size_override("font_size", 14)
 		lbl.add_theme_color_override("font_color", UIPalette.TEXT_PRIMARY)
 		row.add_child(lbl)
+	UIPalette.apply_current_text_scale(_bonuses_vbox)
 
 func _set_combat_val(key: String, text_val: String) -> void:
 	var lbl: Label = _combat_value_labels.get(key) as Label

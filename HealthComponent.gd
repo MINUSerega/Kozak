@@ -33,6 +33,15 @@ func initialize_health() -> void:
 	current_health = max_hp
 	health_changed.emit(current_health, max_hp)
 
+## Синхронізація поточного здоров'я з новим максимумом (без безкоштовного лікування при зміні Витривалості)
+func sync_max_health() -> void:
+	if stats_component == null:
+		return
+
+	var max_hp: float = maxf(1.0, stats_component.get_stat("max_health"))
+	current_health = clampf(current_health, 0.0, max_hp)
+	health_changed.emit(current_health, max_hp)
+
 ## Отримання шкоди з урахуванням ухилення, броні та валідацією значень
 func take_damage(data: DamageData) -> void:
 	if data == null or current_health <= 0.0:

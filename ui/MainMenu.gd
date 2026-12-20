@@ -25,24 +25,34 @@ func _ready() -> void:
 	_setup_credits_button()
 	_setup_version_label()
 
-	_settings_window = SettingsWindow.new()
+	_settings_window = SettingsWindow.instantiate_scene()
 	add_child(_settings_window)
 
-	_credits_window = CreditsWindow.new()
+	_credits_window = CreditsWindow.instantiate_scene()
 	add_child(_credits_window)
 
-	_confirm_dialog = ConfirmDialog.new()
+	_confirm_dialog = ConfirmDialog.instantiate_scene()
 	add_child(_confirm_dialog)
 
 	_apply_localization()
+	_apply_text_scale()
 	var lm: LocalizationManager = LocalizationManager.get_instance()
 	if lm != null and not lm.language_changed.is_connected(_on_language_changed):
 		lm.language_changed.connect(_on_language_changed)
+	var settings: GameSettings = GameSettings.get_instance()
+	if settings != null and not settings.settings_changed.is_connected(_apply_text_scale):
+		settings.settings_changed.connect(_apply_text_scale)
 
 func _exit_tree() -> void:
 	var lm: LocalizationManager = LocalizationManager.get_instance()
 	if lm != null and lm.language_changed.is_connected(_on_language_changed):
 		lm.language_changed.disconnect(_on_language_changed)
+	var settings: GameSettings = GameSettings.get_instance()
+	if settings != null and settings.settings_changed.is_connected(_apply_text_scale):
+		settings.settings_changed.disconnect(_apply_text_scale)
+
+func _apply_text_scale() -> void:
+	UIPalette.apply_current_text_scale(self)
 
 func _on_language_changed(_locale: String) -> void:
 	_apply_localization()
@@ -90,7 +100,7 @@ func _setup_version_label() -> void:
 	_version_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	_version_label.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
 	_version_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_version_label.add_theme_font_size_override("font_size", 13)
+	_version_label.add_theme_font_size_override("font_size", 15)
 	_version_label.add_theme_color_override("font_color", UIPalette.TEXT_MUTED)
 	_version_label.add_theme_color_override("font_outline_color", UIPalette.TEXT_OUTLINE)
 	_version_label.add_theme_constant_override("outline_size", 2)

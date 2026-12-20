@@ -1,0 +1,495 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/inventory_window.gd" id="1_script"]
+[ext_resource type="Script" path="res://scripts/ui/trash_drop_button.gd" id="2_trash_script"]
+[ext_resource type="FontFile" path="res://ui/fonts/main_bold.ttf" id="3_font_bold"]
+[ext_resource type="Texture2D" path="res://ui/sprites/icons/icon_helmet_flat.png" id="4_helmet"]
+[ext_resource type="Texture2D" path="res://ui/sprites/icons/icon_chevron_right_flat.png" id="5_chev_r"]
+[ext_resource type="Texture2D" path="res://ui/sprites/icons/cat_weapon_flat.png" id="6_cat_wpn"]
+[ext_resource type="Texture2D" path="res://ui/sprites/icons/cat_armor_flat.png" id="7_cat_arm"]
+[ext_resource type="Texture2D" path="res://ui/sprites/icons/cat_accessory_flat.png" id="8_cat_acc"]
+[ext_resource type="Texture2D" path="res://ui/sprites/icons/cat_consumable_flat.png" id="9_cat_con"]
+[ext_resource type="Texture2D" path="res://ui/sprites/icons/cat_resource_flat.png" id="10_cat_res"]
+[ext_resource type="Texture2D" path="res://ui/sprites/btn_ink_sq_normal.png" id="11_sq_norm"]
+[ext_resource type="Texture2D" path="res://ui/sprites/btn_ink_sq_hover.png" id="12_sq_hov"]
+[ext_resource type="Texture2D" path="res://ui/sprites/btn_ink_sq_danger.png" id="13_sq_danger"]
+[ext_resource type="Texture2D" path="res://ui/sprites/subpanel_ink.png" id="14_subpanel"]
+[ext_resource type="Texture2D" path="res://ui/sprites/icons/icon_sort_desc.svg" id="15_sort_desc"]
+[ext_resource type="Texture2D" path="res://ui/sprites/icons/icon_coin_gold.png" id="16_gold"]
+[ext_resource type="Texture2D" path="res://ui/sprites/icons/icon_gem_gold.png" id="17_gem"]
+[ext_resource type="Texture2D" path="res://ui/sprites/icons/icon_trash.svg" id="18_trash"]
+[ext_resource type="Texture2D" path="res://ui/sprites/icons/icon_close_ink.png" id="19_close"]
+
+[sub_resource type="FontVariation" id="FontVariation_title"]
+base_font = ExtResource("3_font_bold")
+opentype_features = {
+1819178349: 1,
+1869509997: 0
+}
+
+[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_plain"]
+
+[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_opt_norm"]
+content_margin_left = 12.0
+content_margin_top = 6.0
+content_margin_right = 12.0
+content_margin_bottom = 6.0
+texture = ExtResource("11_sq_norm")
+texture_margin_left = 10.0
+texture_margin_top = 8.0
+texture_margin_right = 10.0
+texture_margin_bottom = 8.0
+
+[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_opt_hov"]
+content_margin_left = 12.0
+content_margin_top = 6.0
+content_margin_right = 12.0
+content_margin_bottom = 6.0
+texture = ExtResource("12_sq_hov")
+texture_margin_left = 10.0
+texture_margin_top = 8.0
+texture_margin_right = 10.0
+texture_margin_bottom = 8.0
+
+[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_sq_norm"]
+content_margin_left = 6.0
+content_margin_top = 4.0
+content_margin_right = 6.0
+content_margin_bottom = 4.0
+texture = ExtResource("11_sq_norm")
+texture_margin_left = 10.0
+texture_margin_top = 8.0
+texture_margin_right = 10.0
+texture_margin_bottom = 8.0
+
+[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_sq_hov"]
+content_margin_left = 6.0
+content_margin_top = 4.0
+content_margin_right = 6.0
+content_margin_bottom = 4.0
+texture = ExtResource("12_sq_hov")
+texture_margin_left = 10.0
+texture_margin_top = 8.0
+texture_margin_right = 10.0
+texture_margin_bottom = 8.0
+
+[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_trash_bar"]
+content_margin_left = 10.0
+content_margin_top = 6.0
+content_margin_right = 10.0
+content_margin_bottom = 6.0
+texture = ExtResource("14_subpanel")
+texture_margin_left = 14.0
+texture_margin_top = 10.0
+texture_margin_right = 14.0
+texture_margin_bottom = 10.0
+modulate_color = Color(0.75, 0.32, 0.3, 0.96)
+
+[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_del_norm"]
+content_margin_left = 8.0
+content_margin_top = 4.0
+content_margin_right = 8.0
+content_margin_bottom = 4.0
+texture = ExtResource("13_sq_danger")
+texture_margin_left = 10.0
+texture_margin_top = 8.0
+texture_margin_right = 10.0
+texture_margin_bottom = 8.0
+
+[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_del_hov"]
+content_margin_left = 8.0
+content_margin_top = 4.0
+content_margin_right = 8.0
+content_margin_bottom = 4.0
+texture = ExtResource("13_sq_danger")
+texture_margin_left = 10.0
+texture_margin_top = 8.0
+texture_margin_right = 10.0
+texture_margin_bottom = 8.0
+modulate_color = Color(1.22, 1.12, 1.1, 1)
+
+[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_del_dis"]
+content_margin_left = 8.0
+content_margin_top = 4.0
+content_margin_right = 8.0
+content_margin_bottom = 4.0
+texture = ExtResource("11_sq_norm")
+texture_margin_left = 10.0
+texture_margin_top = 8.0
+texture_margin_right = 10.0
+texture_margin_bottom = 8.0
+modulate_color = Color(0.65, 0.6, 0.6, 0.55)
+
+[node name="InventoryWindow" type="PanelContainer"]
+custom_minimum_size = Vector2(520, 700)
+size_flags_vertical = 3
+script = ExtResource("1_script")
+
+[node name="MainVBox" type="VBoxContainer" parent="."]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_override_constants/separation = 8
+
+[node name="Header" type="HBoxContainer" parent="MainVBox"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="BtnToggleCharacter" type="Button" parent="MainVBox/Header"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(88, 32)
+layout_mode = 2
+focus_mode = 0
+mouse_default_cursor_shape = 2
+theme_override_styles/normal = SubResource("StyleBoxEmpty_plain")
+theme_override_styles/pressed = SubResource("StyleBoxEmpty_plain")
+theme_override_styles/hover = SubResource("StyleBoxEmpty_plain")
+theme_override_styles/disabled = SubResource("StyleBoxEmpty_plain")
+theme_override_styles/focus = SubResource("StyleBoxEmpty_plain")
+
+[node name="CharToggleRow" type="HBoxContainer" parent="MainVBox/Header/BtnToggleCharacter"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_constants/separation = 5
+
+[node name="HelmetRect" type="TextureRect" parent="MainVBox/Header/BtnToggleCharacter/CharToggleRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(24, 24)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+texture = ExtResource("4_helmet")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="ArrowRect" type="TextureRect" parent="MainVBox/Header/BtnToggleCharacter/CharToggleRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(12, 16)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+texture = ExtResource("5_chev_r")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="TitleLabel" type="Label" parent="MainVBox/Header"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.788, 0.675, 0.467, 1)
+theme_override_fonts/font = SubResource("FontVariation_title")
+theme_override_font_sizes/font_size = 16
+text = "ІНВЕНТАР"
+horizontal_alignment = 1
+
+[node name="CapacityLabel" type="Label" parent="MainVBox/Header"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(88, 0)
+layout_mode = 2
+tooltip_text = "Зайнято / Відкрито слотів / Максимум"
+theme_override_colors/font_color = Color(0.788, 0.675, 0.467, 1)
+theme_override_font_sizes/font_size = 14
+text = "0 / 32 / 80"
+horizontal_alignment = 2
+
+[node name="CloseSpacer" type="Control" parent="MainVBox/Header"]
+custom_minimum_size = Vector2(24, 0)
+layout_mode = 2
+mouse_filter = 2
+
+[node name="FilterRow" type="HBoxContainer" parent="MainVBox"]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="Filter_all" type="Button" parent="MainVBox/FilterRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 36)
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+theme_override_constants/icon_max_width = 22
+theme_override_font_sizes/font_size = 15
+text = "Усі"
+icon_alignment = 1
+expand_icon = true
+
+[node name="Filter_weapon" type="Button" parent="MainVBox/FilterRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 36)
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+theme_override_constants/icon_max_width = 22
+theme_override_font_sizes/font_size = 15
+icon = ExtResource("6_cat_wpn")
+icon_alignment = 1
+expand_icon = true
+
+[node name="Filter_armor" type="Button" parent="MainVBox/FilterRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 36)
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+theme_override_constants/icon_max_width = 22
+theme_override_font_sizes/font_size = 15
+icon = ExtResource("7_cat_arm")
+icon_alignment = 1
+expand_icon = true
+
+[node name="Filter_accessory" type="Button" parent="MainVBox/FilterRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 36)
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+theme_override_constants/icon_max_width = 22
+theme_override_font_sizes/font_size = 15
+icon = ExtResource("8_cat_acc")
+icon_alignment = 1
+expand_icon = true
+
+[node name="Filter_consumable" type="Button" parent="MainVBox/FilterRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 36)
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+theme_override_constants/icon_max_width = 22
+theme_override_font_sizes/font_size = 15
+icon = ExtResource("9_cat_con")
+icon_alignment = 1
+expand_icon = true
+
+[node name="Filter_resource" type="Button" parent="MainVBox/FilterRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 36)
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+theme_override_constants/icon_max_width = 22
+theme_override_font_sizes/font_size = 15
+icon = ExtResource("10_cat_res")
+icon_alignment = 1
+expand_icon = true
+
+[node name="ToolsRow" type="HBoxContainer" parent="MainVBox"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="SearchEdit" type="LineEdit" parent="MainVBox/ToolsRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 42)
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+placeholder_text = "Пошук за назвою..."
+clear_button_enabled = true
+
+[node name="SortOption" type="OptionButton" parent="MainVBox/ToolsRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(158, 42)
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_font_sizes/font_size = 15
+theme_override_styles/normal = SubResource("StyleBoxTexture_opt_norm")
+theme_override_styles/pressed = SubResource("StyleBoxTexture_opt_norm")
+theme_override_styles/hover = SubResource("StyleBoxTexture_opt_hov")
+theme_override_styles/focus = SubResource("StyleBoxTexture_opt_hov")
+selected = 0
+item_count = 5
+popup/item_0/text = "Рідкість"
+popup/item_0/id = 0
+popup/item_1/text = "Тип"
+popup/item_1/id = 1
+popup/item_2/text = "Назва"
+popup/item_2/id = 2
+popup/item_3/text = "Ціна"
+popup/item_3/id = 3
+popup/item_4/text = "Кількість"
+popup/item_4/id = 4
+
+[node name="BtnSortDir" type="Button" parent="MainVBox/ToolsRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(42, 42)
+layout_mode = 2
+size_flags_vertical = 3
+focus_mode = 0
+theme_override_styles/normal = SubResource("StyleBoxTexture_sq_norm")
+theme_override_styles/pressed = SubResource("StyleBoxTexture_sq_norm")
+theme_override_styles/hover = SubResource("StyleBoxTexture_sq_hov")
+theme_override_styles/focus = SubResource("StyleBoxTexture_sq_hov")
+icon = ExtResource("15_sort_desc")
+icon_alignment = 1
+
+[node name="SepTop" type="HSeparator" parent="MainVBox"]
+layout_mode = 2
+
+[node name="GridScroll" type="ScrollContainer" parent="MainVBox"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+follow_focus = true
+horizontal_scroll_mode = 0
+vertical_scroll_mode = 2
+
+[node name="ScrollMargin" type="MarginContainer" parent="MainVBox/GridScroll"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/margin_left = 2
+theme_override_constants/margin_top = 2
+theme_override_constants/margin_right = 6
+theme_override_constants/margin_bottom = 2
+
+[node name="CenterGrid" type="CenterContainer" parent="MainVBox/GridScroll/ScrollMargin"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="ItemsGrid" type="GridContainer" parent="MainVBox/GridScroll/ScrollMargin/CenterGrid"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/h_separation = 5
+theme_override_constants/v_separation = 5
+columns = 8
+
+[node name="TrashBar" type="PanelContainer" parent="MainVBox"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBoxTexture_trash_bar")
+
+[node name="HBox" type="HBoxContainer" parent="MainVBox/TrashBar"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="TrashCountLabel" type="Label" parent="MainVBox/TrashBar/HBox"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.918, 0.878, 0.804, 1)
+theme_override_font_sizes/font_size = 15
+text = "Оберіть речі для видалення (0)"
+
+[node name="BtnTrashConfirm" type="Button" parent="MainVBox/TrashBar/HBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(108, 30)
+layout_mode = 2
+focus_mode = 0
+disabled = true
+theme_override_font_sizes/font_size = 15
+theme_override_styles/normal = SubResource("StyleBoxTexture_del_norm")
+theme_override_styles/pressed = SubResource("StyleBoxTexture_del_norm")
+theme_override_styles/hover = SubResource("StyleBoxTexture_del_hov")
+theme_override_styles/disabled = SubResource("StyleBoxTexture_del_dis")
+theme_override_styles/focus = SubResource("StyleBoxTexture_del_hov")
+text = "Видалити (0)"
+
+[node name="BtnTrashCancel" type="Button" parent="MainVBox/TrashBar/HBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(86, 30)
+layout_mode = 2
+focus_mode = 0
+theme_override_font_sizes/font_size = 15
+theme_override_styles/normal = SubResource("StyleBoxTexture_sq_norm")
+theme_override_styles/pressed = SubResource("StyleBoxTexture_sq_norm")
+theme_override_styles/hover = SubResource("StyleBoxTexture_sq_hov")
+theme_override_styles/focus = SubResource("StyleBoxTexture_sq_hov")
+text = "Скасувати"
+
+[node name="SepBottom" type="HSeparator" parent="MainVBox"]
+layout_mode = 2
+
+[node name="Footer" type="HBoxContainer" parent="MainVBox"]
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="GoldBox" type="HBoxContainer" parent="MainVBox/Footer"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="GoldIcon" type="TextureRect" parent="MainVBox/Footer/GoldBox"]
+custom_minimum_size = Vector2(22, 22)
+layout_mode = 2
+texture = ExtResource("16_gold")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="GoldLabel" type="Label" parent="MainVBox/Footer/GoldBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.788, 0.675, 0.467, 1)
+theme_override_font_sizes/font_size = 16
+text = "0"
+vertical_alignment = 1
+
+[node name="PremBox" type="HBoxContainer" parent="MainVBox/Footer"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="PremIcon" type="TextureRect" parent="MainVBox/Footer/PremBox"]
+custom_minimum_size = Vector2(22, 22)
+layout_mode = 2
+texture = ExtResource("17_gem")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="PremiumLabel" type="Label" parent="MainVBox/Footer/PremBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.467, 0.722, 0.949, 1)
+theme_override_font_sizes/font_size = 16
+text = "0"
+vertical_alignment = 1
+
+[node name="FooterSpacer" type="Control" parent="MainVBox/Footer"]
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+
+[node name="BtnTrash" type="Button" parent="MainVBox/Footer"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(40, 38)
+layout_mode = 2
+focus_mode = 0
+icon = ExtResource("18_trash")
+icon_alignment = 1
+script = ExtResource("2_trash_script")
+
+[node name="CornerCloseLayer" type="Control" parent="."]
+layout_mode = 2
+mouse_filter = 2
+
+[node name="BtnCornerClose" type="Button" parent="CornerCloseLayer"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(24, 24)
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -10.0
+offset_top = -12.0
+offset_right = 14.0
+offset_bottom = 12.0
+grow_horizontal = 0
+tooltip_text = "Закрити"
+focus_mode = 0
+mouse_default_cursor_shape = 2
+theme_override_colors/icon_normal_color = Color(0.94, 0.91, 0.86, 0.94)
+theme_override_colors/icon_pressed_color = Color(0.82, 0.76, 0.64, 0.96)
+theme_override_colors/icon_hover_color = Color(1.25, 1.18, 1.04, 1)
+theme_override_styles/normal = SubResource("StyleBoxEmpty_plain")
+theme_override_styles/pressed = SubResource("StyleBoxEmpty_plain")
+theme_override_styles/hover = SubResource("StyleBoxEmpty_plain")
+theme_override_styles/disabled = SubResource("StyleBoxEmpty_plain")
+theme_override_styles/focus = SubResource("StyleBoxEmpty_plain")
+icon = ExtResource("19_close")
+icon_alignment = 1
+expand_icon = true

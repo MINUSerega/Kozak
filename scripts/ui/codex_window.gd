@@ -4,6 +4,7 @@ class_name CodexWindow
 ## Сигнал закриття вікна Кодексу
 signal closed
 
+const SCENE_PATH: String = "res://ui/codex_window.tscn"
 const ALL_CATEGORY_KEY: String = "__all__"
 const TEX_SUBPANEL: String = "res://ui/sprites/subpanel_ink.png"
 const TEX_SLOT_FRAME: String = "res://ui/sprites/slot_ink.png"
@@ -23,16 +24,46 @@ var _btn_close: Button = null
 var _btn_corner_close: Button = null
 var _confirm_dialog: ConfirmDialog = null
 
+## Створює екземпляр вікна зі сцени .tscn (із резервом на програмне створення)
+static func instantiate_scene() -> CodexWindow:
+	if ResourceLoader.exists(SCENE_PATH):
+		var packed: PackedScene = load(SCENE_PATH) as PackedScene
+		if packed != null:
+			return packed.instantiate() as CodexWindow
+	return CodexWindow.new()
+
 func _ready() -> void:
 	name = "CodexWindow"
-	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	mouse_filter = Control.MOUSE_FILTER_STOP
-	_build_ui()
+	if not _bind_scene_nodes():
+		set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		mouse_filter = Control.MOUSE_FILTER_STOP
+		_build_ui()
 	apply_localization()
 	var lm: LocalizationManager = LocalizationManager.get_instance()
 	if lm != null and not lm.language_changed.is_connected(_on_language_changed):
 		lm.language_changed.connect(_on_language_changed)
 	hide()
+
+func _bind_scene_nodes() -> bool:
+	_title_label = get_node_or_null("%TitleLabel") as Label
+	_progress_label = get_node_or_null("%ProgressLabel") as Label
+	_bonuses_label = get_node_or_null("%BonusesLabel") as Label
+	_status_label = get_node_or_null("%StatusLabel") as Label
+	_filter_bar = get_node_or_null("%FilterBar") as HBoxContainer
+	_entries_list = get_node_or_null("%EntriesList") as VBoxContainer
+	_btn_close = get_node_or_null("%BtnClose") as Button
+	_btn_corner_close = get_node_or_null("%BtnCornerClose") as Button
+	_confirm_dialog = get_node_or_null("%ConfirmDialog") as ConfirmDialog
+	if _title_label == null or _filter_bar == null or _entries_list == null:
+		return false
+	if _btn_close != null and not _btn_close.pressed.is_connected(close_codex):
+		_btn_close.pressed.connect(close_codex)
+	if _btn_corner_close != null and not _btn_corner_close.pressed.is_connected(close_codex):
+		_btn_corner_close.pressed.connect(close_codex)
+	if _confirm_dialog == null:
+		_confirm_dialog = ConfirmDialog.instantiate_scene()
+		add_child(_confirm_dialog)
+	return true
 
 func _exit_tree() -> void:
 	var lm: LocalizationManager = LocalizationManager.get_instance()
@@ -84,8 +115,7 @@ func _build_ui() -> void:
 	_title_label = Label.new()
 	_title_label.text = LocalizationManager.t("CODEX_TITLE")
 	_title_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_title_label.add_theme_font_size_override("font_size", 22)
-	_title_label.add_theme_color_override("font_color", UIPalette.TEXT_PRIMARY)
+	UIPalette.style_window_title(_title_label)
 	header.add_child(_title_label)
 
 	_progress_label = Label.new()
@@ -120,7 +150,7 @@ func _build_ui() -> void:
 	_status_label = Label.new()
 	_status_label.text = "Реєструй знайдені предмети й дублікати назавжди, щоб підсилити характеристики персонажа."
 	_status_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_status_label.add_theme_font_size_override("font_size", 13)
+	_status_label.add_theme_font_size_override("font_size", 15)
 	_status_label.add_theme_color_override("font_color", UIPalette.TEXT_SECONDARY)
 	banner_vbox.add_child(_status_label)
 
@@ -333,6 +363,7 @@ func _build_collection_card(entry: Dictionary, item_db: Node) -> void:
 			btn_reg.disabled = can_submit <= 0
 			btn_reg.pressed.connect(_on_register_pressed.bind(cid, item_id, item_name))
 		item_row.add_child(btn_reg)
+	UIPalette.apply_current_text_scale(_entries_list)
 
 func _create_item_icon_frame(item: ItemData) -> PanelContainer:
 	var frame: PanelContainer = PanelContainer.new()

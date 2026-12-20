@@ -120,6 +120,10 @@ func set_level(target_level: int) -> void:
 	stat_points_changed.emit(unspent_stat_points)
 	experience_changed.emit(current_xp, get_xp_for_next_level())
 
+## Повертає кількість очок, вкладених гравцем у конкретний первинний атрибут
+func get_allocated_stat(stat_name: String) -> int:
+	return maxi(0, int(allocated_stats.get(stat_name, 0)))
+
 ## Вкладання очок характеристик у вибраний первинний атрибут
 func allocate_stat_point(stat_name: String, amount: int = 1) -> bool:
 	if amount <= 0 or unspent_stat_points < amount:
@@ -131,6 +135,28 @@ func allocate_stat_point(stat_name: String, amount: int = 1) -> bool:
 	unspent_stat_points -= amount
 	allocated_stats[stat_name] = int(allocated_stats[stat_name]) + amount
 	_apply_allocated_stats_to_component()
+	if health_component != null and is_instance_valid(health_component):
+		health_component.sync_max_health()
+	stat_points_changed.emit(unspent_stat_points)
+	return true
+
+## Вільне повернення вкладених очок із первинного атрибуту назад у вільні очки (без зменшення нижче 0)
+func deallocate_stat_point(stat_name: String, amount: int = 1) -> bool:
+	if amount <= 0:
+		return false
+	if not allocated_stats.has(stat_name):
+		push_warning("ExperienceComponent: Невідомий атрибут для зняття очок -> " + stat_name)
+		return false
+
+	var current_alloc: int = maxi(0, int(allocated_stats[stat_name]))
+	if current_alloc < amount:
+		return false
+
+	allocated_stats[stat_name] = current_alloc - amount
+	unspent_stat_points += amount
+	_apply_allocated_stats_to_component()
+	if health_component != null and is_instance_valid(health_component):
+		health_component.sync_max_health()
 	stat_points_changed.emit(unspent_stat_points)
 	return true
 

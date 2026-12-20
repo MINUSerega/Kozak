@@ -4,13 +4,14 @@ class_name CreditsWindow
 ## Сигнал закриття вікна «Автори»
 signal closed
 
+const SCENE_PATH: String = "res://ui/credits_window.tscn"
 const TEX_SUBPANEL: String = "res://ui/sprites/subpanel_ink.png"
 
 const CREDIT_ROWS: Array[Dictionary] = [
-	{"role": "CREDITS_ROLE_CREATOR", "name": "CREDITS_NAME_CREATOR"},
-	{"role": "CREDITS_ROLE_TECH",    "name": "CREDITS_NAME_TECH"},
-	{"role": "CREDITS_ROLE_ENGINE",  "name": "CREDITS_NAME_ENGINE"},
-	{"role": "CREDITS_ROLE_FONT",    "name": "CREDITS_NAME_FONT"}
+	{"role": "CREDITS_ROLE_CREATOR", "name": "CREDITS_NAME_CREATOR", "role_node": "%RoleCreator", "name_node": "%NameCreator"},
+	{"role": "CREDITS_ROLE_TECH",    "name": "CREDITS_NAME_TECH",    "role_node": "%RoleTech",    "name_node": "%NameTech"},
+	{"role": "CREDITS_ROLE_ENGINE",  "name": "CREDITS_NAME_ENGINE",  "role_node": "%RoleEngine",  "name_node": "%NameEngine"},
+	{"role": "CREDITS_ROLE_FONT",    "name": "CREDITS_NAME_FONT",    "role_node": "%RoleFont",    "name_node": "%NameFont"}
 ]
 
 var _title_label: Label = null
@@ -20,18 +21,52 @@ var _btn_close: Button = null
 var _btn_corner_close: Button = null
 var _row_nodes: Array[Dictionary] = []
 
+## Створює екземпляр вікна зі сцени .tscn (із резервом на програмне створення)
+static func instantiate_scene() -> CreditsWindow:
+	if ResourceLoader.exists(SCENE_PATH):
+		var packed: PackedScene = load(SCENE_PATH) as PackedScene
+		if packed != null:
+			return packed.instantiate() as CreditsWindow
+	return CreditsWindow.new()
+
 func _ready() -> void:
 	name = "CreditsWindow"
 	process_mode = Node.PROCESS_MODE_ALWAYS
-	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	mouse_filter = Control.MOUSE_FILTER_STOP
-	_build_ui()
+	if not _bind_scene_nodes():
+		set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		mouse_filter = Control.MOUSE_FILTER_STOP
+		_build_ui()
 	apply_localization()
 
 	var lm: LocalizationManager = LocalizationManager.get_instance()
 	if lm != null and not lm.language_changed.is_connected(_on_language_changed):
 		lm.language_changed.connect(_on_language_changed)
 	hide()
+
+func _bind_scene_nodes() -> bool:
+	_title_label = get_node_or_null("%TitleLabel") as Label
+	_footer_label = get_node_or_null("%FooterLabel") as Label
+	_version_label = get_node_or_null("%VersionLabel") as Label
+	_btn_close = get_node_or_null("%BtnClose") as Button
+	_btn_corner_close = get_node_or_null("%BtnCornerClose") as Button
+	if _title_label == null or _btn_close == null:
+		return false
+	_row_nodes.clear()
+	for row_def: Dictionary in CREDIT_ROWS:
+		var r_lbl: Label = get_node_or_null(str(row_def["role_node"])) as Label
+		var n_lbl: Label = get_node_or_null(str(row_def["name_node"])) as Label
+		if r_lbl != null and n_lbl != null:
+			_row_nodes.append({
+				"role_lbl": r_lbl,
+				"name_lbl": n_lbl,
+				"role_key": str(row_def["role"]),
+				"name_key": str(row_def["name"])
+			})
+	if not _btn_close.pressed.is_connected(close_credits):
+		_btn_close.pressed.connect(close_credits)
+	if _btn_corner_close != null and not _btn_corner_close.pressed.is_connected(close_credits):
+		_btn_corner_close.pressed.connect(close_credits)
+	return true
 
 func _exit_tree() -> void:
 	var lm: LocalizationManager = LocalizationManager.get_instance()
@@ -93,8 +128,7 @@ func _build_ui() -> void:
 
 	_title_label = Label.new()
 	_title_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_title_label.add_theme_font_size_override("font_size", 24)
-	_title_label.add_theme_color_override("font_color", UIPalette.GOLD_BRIGHT)
+	UIPalette.style_window_title(_title_label)
 	vbox.add_child(_title_label)
 
 	vbox.add_child(HSeparator.new())
@@ -122,7 +156,7 @@ func _build_ui() -> void:
 
 		var r_lbl: Label = Label.new()
 		r_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		r_lbl.add_theme_font_size_override("font_size", 12)
+		r_lbl.add_theme_font_size_override("font_size", 14)
 		r_lbl.add_theme_color_override("font_color", UIPalette.GOLD_ANTIQUE)
 		row_vbox.add_child(r_lbl)
 
@@ -149,7 +183,7 @@ func _build_ui() -> void:
 
 	_version_label = Label.new()
 	_version_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_version_label.add_theme_font_size_override("font_size", 12)
+	_version_label.add_theme_font_size_override("font_size", 14)
 	_version_label.add_theme_color_override("font_color", UIPalette.TEXT_MUTED)
 	vbox.add_child(_version_label)
 

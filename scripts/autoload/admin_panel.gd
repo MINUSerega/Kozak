@@ -290,7 +290,7 @@ func _build_ui() -> void:
 
 	UIPalette.attach_corner_close_button(_root_panel, func() -> void: _set_panel_visible(false), 24.0, 10.0, 10.0, "Закрити [F1]")
 
-	_confirm_dialog = ConfirmDialog.new()
+	_confirm_dialog = ConfirmDialog.instantiate_scene()
 	add_child(_confirm_dialog)
 
 	_append_log("[color=#ffd269]Готово. Введіть [b]help[/b], щоб побачити всі команди.[/color]")

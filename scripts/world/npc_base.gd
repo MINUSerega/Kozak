@@ -64,6 +64,8 @@ var _state_timer: float = 2.0
 var _target_x: float = 0.0
 
 var _visual_root: Node2D = null
+var _anim_player: AnimationPlayer = null
+var _staff_light: PointLight2D = null
 var _name_label: Label = null
 var _prompt_label: Label = null
 var _interaction_area: Area2D = null
@@ -171,6 +173,11 @@ func _ensure_structure() -> void:
 			if editor_marker != null:
 				editor_marker.queue_free()
 			_populate_placeholder_visual(_visual_root)
+
+	_anim_player = get_node_or_null("AnimationPlayer") as AnimationPlayer
+	_staff_light = find_child("StaffGlowLight", true, false) as PointLight2D
+	if _anim_player != null and _anim_player.has_animation("idle"):
+		_anim_player.play("idle")
 
 	# Ім'я та роль над головою NPC (єдиний зафіксований стиль із UIPalette)
 	_name_label = get_node_or_null("NameLabel") as Label
@@ -393,6 +400,13 @@ func _physics_process(delta: float) -> void:
 		if _visual_root != null:
 			_night_torch_light.position.x = 28.0 if _visual_root.scale.x >= 0.0 else -28.0
 
+	# М'яке смарагдове мерехтіння кристала на посоху мольфара (активне вночі, без пересвіту)
+	if _staff_light != null and _staff_light.enabled:
+		_torch_flicker_seed += delta * 2.4
+		var pulse: float = sin(_torch_flicker_seed) * 0.5 + 0.5
+		_staff_light.color.a = lerpf(0.62, 0.82, pulse)
+		_staff_light.texture_scale = lerpf(2.35, 2.75, pulse)
+
 	# Пріоритетна бойова логіка вартового хутора: миттєвий захист від мобів у периметрі + жорстке повернення на пост
 	if is_guard():
 		_update_guard_defense(delta)
@@ -402,6 +416,7 @@ func _physics_process(delta: float) -> void:
 		if _player_in_range != null and is_instance_valid(_player_in_range):
 			_face_toward(_player_in_range.global_position.x)
 		move_and_slide()
+		_update_skeleton_animation()
 		return
 
 	match current_state:
@@ -464,6 +479,22 @@ func _physics_process(delta: float) -> void:
 						velocity.x = signf(dx) * (move_speed * guard_chase_speed_mult)
 
 	move_and_slide()
+	_update_skeleton_animation()
+
+## Керування скелетною анімацією (idle / walk), якщо в сцені NPC налаштований AnimationPlayer + Skeleton2D
+func _update_skeleton_animation() -> void:
+	if _anim_player == null:
+		return
+	if absf(velocity.x) > 4.0:
+		if _anim_player.has_animation("walk"):
+			if _anim_player.current_animation != "walk":
+				_anim_player.play("walk")
+			_anim_player.speed_scale = clampf(absf(velocity.x) / 72.0, 0.55, 1.8)
+	else:
+		if _anim_player.has_animation("idle"):
+			if _anim_player.current_animation != "idle":
+				_anim_player.play("idle")
+			_anim_player.speed_scale = 1.0
 
 ## Чи є цей NPC вартовим, який охороняє хутір від ворогів
 func is_guard() -> bool:
@@ -616,6 +647,8 @@ func _on_time_updated(_hour: float, _day: int) -> void:
 			_night_torch_light.enabled = is_night_now
 		if _guard_lantern_flame != null:
 			_guard_lantern_flame.visible = is_night_now
+	if _staff_light != null:
+		_staff_light.enabled = is_night_now
 
 func _apply_schedule_for_current_time(instant: bool) -> void:
 	var tm: TimeManager = TimeManager.get_instance()
@@ -625,6 +658,8 @@ func _apply_schedule_for_current_time(instant: bool) -> void:
 		_night_torch_light.enabled = (schedule_mode == ScheduleMode.PATROL_AT_NIGHT and night_now)
 	if _guard_lantern_flame != null:
 		_guard_lantern_flame.visible = (schedule_mode == ScheduleMode.PATROL_AT_NIGHT and night_now)
+	if _staff_light != null:
+		_staff_light.enabled = night_now
 
 	if schedule_mode != ScheduleMode.SLEEP_AT_NIGHT:
 		visible = true

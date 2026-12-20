@@ -7,6 +7,7 @@ signal use_requested(slot_index: int)
 signal drop_requested(slot_index: int)
 signal card_closed
 
+const SCENE_PATH: String = "res://ui/item_action_card.tscn"
 const TEX_BADGE_EQUIPPED: String = "res://ui/sprites/badge_equipped_ink.png"
 const TEX_CARD_HEADER: String = "res://ui/sprites/card_header_ink.png"
 const TEX_SLOT_FRAME: String = "res://ui/sprites/slot_ink.png"
@@ -44,21 +45,91 @@ var _rarity_label: Label = null
 var _stats_vbox: VBoxContainer = null
 var _price_label: Label = null
 var _desc_label: Label = null
-var _hint_label: Label = null
 var _touch_actions_sep: HSeparator = null
 var _touch_actions_box: VBoxContainer = null
 var _btn_primary: Button = null
 var _btn_drop: Button = null
 var _btn_corner_close: Button = null
 
+## Створює екземпляр картки зі сцени .tscn (із резервом на програмне створення)
+static func instantiate_scene() -> ItemActionCard:
+	if ResourceLoader.exists(SCENE_PATH):
+		var packed: PackedScene = load(SCENE_PATH) as PackedScene
+		if packed != null:
+			return packed.instantiate() as ItemActionCard
+	return ItemActionCard.new()
+
 func _ready() -> void:
 	name = "ItemActionCard"
-	# Сам контейнер прозорий для кліків, щоб порожня ліва частина (коли немає порівняння) не блокувала гру
-	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	alignment = BoxContainer.ALIGNMENT_END
-	add_theme_constant_override("separation", 10)
-	_build_layout()
+	if not _bind_scene_nodes():
+		# Сам контейнер прозорий для кліків, щоб порожня ліва частина (коли немає порівняння) не блокувала гру
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		alignment = BoxContainer.ALIGNMENT_END
+		size_flags_horizontal = Control.SIZE_SHRINK_END
+		size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		add_theme_constant_override("separation", -6)
+		_build_layout()
 	hide()
+
+func _bind_scene_nodes() -> bool:
+	_equipped_panel = get_node_or_null("%EquippedPanel") as PanelContainer
+	_eq_badge_label = get_node_or_null("%EqBadgeLabel") as Label
+	_eq_header_panel = get_node_or_null("%EqHeaderPanel") as PanelContainer
+	_eq_icon_frame = get_node_or_null("%EqIconFrame") as PanelContainer
+	_eq_icon_rect = get_node_or_null("%EqIconRect") as TextureRect
+	_eq_enchant_label = get_node_or_null("%EqEnchantLabel") as Label
+	_eq_title_label = get_node_or_null("%EqTitleLabel") as Label
+	_eq_slot_label = get_node_or_null("%EqSlotLabel") as Label
+	_eq_rarity_label = get_node_or_null("%EqRarityLabel") as Label
+	_eq_stats_vbox = get_node_or_null("%EqStatsVBox") as VBoxContainer
+	_eq_price_label = get_node_or_null("%EqPriceLabel") as Label
+	_eq_desc_label = get_node_or_null("%EqDescLabel") as Label
+
+	_main_panel = get_node_or_null("%MainPanel") as PanelContainer
+	_main_header_panel = get_node_or_null("%MainHeaderPanel") as PanelContainer
+	_main_icon_frame = get_node_or_null("%MainIconFrame") as PanelContainer
+	_icon_rect = get_node_or_null("%MainIconRect") as TextureRect
+	_main_enchant_label = get_node_or_null("%MainEnchantLabel") as Label
+	_title_label = get_node_or_null("%MainTitleLabel") as Label
+	_slot_label = get_node_or_null("%MainSlotLabel") as Label
+	_rarity_label = get_node_or_null("%MainRarityLabel") as Label
+	_stats_vbox = get_node_or_null("%MainStatsVBox") as VBoxContainer
+	_price_label = get_node_or_null("%MainPriceLabel") as Label
+	_desc_label = get_node_or_null("%MainDescLabel") as Label
+	_touch_actions_sep = get_node_or_null("%TouchActionsSep") as HSeparator
+	_touch_actions_box = get_node_or_null("%TouchActionsBox") as VBoxContainer
+	_btn_primary = get_node_or_null("%BtnPrimary") as Button
+	_btn_drop = get_node_or_null("%BtnDrop") as Button
+	_btn_corner_close = get_node_or_null("%BtnCornerClose") as Button
+
+	if _equipped_panel == null or _main_panel == null or _title_label == null or _stats_vbox == null:
+		return false
+
+	# Унікальні копії StyleBoxTexture для динамічного фарбування шапки й слота під рідкісність предмета
+	_eq_header_style = _make_rarity_header_style(ItemData.Rarity.COMMON)
+	if _eq_header_panel != null:
+		_eq_header_panel.add_theme_stylebox_override("panel", _eq_header_style)
+	_eq_icon_style = _make_icon_frame_style(ItemData.Rarity.COMMON)
+	if _eq_icon_frame != null:
+		_eq_icon_frame.add_theme_stylebox_override("panel", _eq_icon_style)
+	_main_header_style = _make_rarity_header_style(ItemData.Rarity.COMMON)
+	if _main_header_panel != null:
+		_main_header_panel.add_theme_stylebox_override("panel", _main_header_style)
+	_main_icon_style = _make_icon_frame_style(ItemData.Rarity.COMMON)
+	if _main_icon_frame != null:
+		_main_icon_frame.add_theme_stylebox_override("panel", _main_icon_style)
+
+	if _btn_primary != null and not _btn_primary.pressed.is_connected(_on_primary_pressed):
+		_btn_primary.pressed.connect(_on_primary_pressed)
+	if _btn_drop != null and not _btn_drop.pressed.is_connected(_on_drop_pressed):
+		_btn_drop.pressed.connect(_on_drop_pressed)
+	if _btn_corner_close != null and not _btn_corner_close.pressed.is_connected(_on_close_pressed):
+		_btn_corner_close.pressed.connect(_on_close_pressed)
+	return true
+
+## Встановлює відступ між карткою порівняння («Споряджено») та основною карткою предмета
+func set_card_gap(gap_px: int) -> void:
+	add_theme_constant_override("separation", gap_px)
 
 func _build_layout() -> void:
 	_build_equipped_comparison_panel()
@@ -66,7 +137,7 @@ func _build_layout() -> void:
 
 func _build_equipped_comparison_panel() -> void:
 	_equipped_panel = PanelContainer.new()
-	_equipped_panel.custom_minimum_size = Vector2(304.0, 0.0)
+	_equipped_panel.custom_minimum_size = Vector2(318.0, 0.0)
 	_equipped_panel.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_equipped_panel.mouse_filter = Control.MOUSE_FILTER_STOP
 	_equipped_panel.visible = false
@@ -131,7 +202,7 @@ func _build_equipped_comparison_panel() -> void:
 
 	_eq_title_label = Label.new()
 	_eq_title_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_eq_title_label.add_theme_font_size_override("font_size", 16)
+	_eq_title_label.add_theme_font_size_override("font_size", 17)
 	title_box.add_child(_eq_title_label)
 
 	var sub_row: HBoxContainer = HBoxContainer.new()
@@ -139,13 +210,13 @@ func _build_equipped_comparison_panel() -> void:
 
 	_eq_slot_label = Label.new()
 	_eq_slot_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_eq_slot_label.add_theme_font_size_override("font_size", 12)
+	_eq_slot_label.add_theme_font_size_override("font_size", 14)
 	_eq_slot_label.add_theme_color_override("font_color", UIPalette.TEXT_SECONDARY)
 	sub_row.add_child(_eq_slot_label)
 
 	_eq_rarity_label = Label.new()
 	_eq_rarity_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	_eq_rarity_label.add_theme_font_size_override("font_size", 12)
+	_eq_rarity_label.add_theme_font_size_override("font_size", 14)
 	sub_row.add_child(_eq_rarity_label)
 
 	vbox.add_child(HSeparator.new())
@@ -157,19 +228,19 @@ func _build_equipped_comparison_panel() -> void:
 	vbox.add_child(HSeparator.new())
 
 	_eq_price_label = Label.new()
-	_eq_price_label.add_theme_font_size_override("font_size", 13)
+	_eq_price_label.add_theme_font_size_override("font_size", 15)
 	_eq_price_label.add_theme_color_override("font_color", UIPalette.GOLD_ANTIQUE)
 	vbox.add_child(_eq_price_label)
 
 	_eq_desc_label = Label.new()
 	_eq_desc_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_eq_desc_label.add_theme_font_size_override("font_size", 13)
+	_eq_desc_label.add_theme_font_size_override("font_size", 15)
 	_eq_desc_label.add_theme_color_override("font_color", UIPalette.TEXT_SECONDARY)
 	vbox.add_child(_eq_desc_label)
 
 func _build_main_item_panel() -> void:
 	_main_panel = PanelContainer.new()
-	_main_panel.custom_minimum_size = Vector2(312.0, 0.0)
+	_main_panel.custom_minimum_size = Vector2(326.0, 0.0)
 	_main_panel.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_main_panel.mouse_filter = Control.MOUSE_FILTER_STOP
 	add_child(_main_panel)
@@ -225,7 +296,7 @@ func _build_main_item_panel() -> void:
 	_title_label = Label.new()
 	_title_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_title_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_title_label.add_theme_font_size_override("font_size", 16)
+	_title_label.add_theme_font_size_override("font_size", 17)
 	top_title_row.add_child(_title_label)
 
 	# Невеликий правий запас, щоб довгі назви не наїжджали на кутовий хрестик закриття
@@ -239,13 +310,13 @@ func _build_main_item_panel() -> void:
 
 	_slot_label = Label.new()
 	_slot_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_slot_label.add_theme_font_size_override("font_size", 12)
+	_slot_label.add_theme_font_size_override("font_size", 14)
 	_slot_label.add_theme_color_override("font_color", UIPalette.TEXT_SECONDARY)
 	sub_row.add_child(_slot_label)
 
 	_rarity_label = Label.new()
 	_rarity_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	_rarity_label.add_theme_font_size_override("font_size", 12)
+	_rarity_label.add_theme_font_size_override("font_size", 14)
 	sub_row.add_child(_rarity_label)
 
 	vbox.add_child(HSeparator.new())
@@ -258,21 +329,15 @@ func _build_main_item_panel() -> void:
 	vbox.add_child(HSeparator.new())
 
 	_price_label = Label.new()
-	_price_label.add_theme_font_size_override("font_size", 13)
+	_price_label.add_theme_font_size_override("font_size", 15)
 	_price_label.add_theme_color_override("font_color", UIPalette.GOLD_ANTIQUE)
 	vbox.add_child(_price_label)
 
 	_desc_label = Label.new()
 	_desc_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_desc_label.add_theme_font_size_override("font_size", 13)
+	_desc_label.add_theme_font_size_override("font_size", 15)
 	_desc_label.add_theme_color_override("font_color", UIPalette.TEXT_SECONDARY)
 	vbox.add_child(_desc_label)
-
-	_hint_label = Label.new()
-	_hint_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_hint_label.add_theme_font_size_override("font_size", 11)
-	_hint_label.add_theme_color_override("font_color", UIPalette.TEXT_MUTED)
-	vbox.add_child(_hint_label)
 
 	# Кнопки дій показуються лише на сенсорних пристроях (Android / iOS), на ПК працюють ПКМ та Drag & Drop
 	_touch_actions_sep = HSeparator.new()
@@ -310,7 +375,8 @@ func _create_enchant_badge_label() -> Label:
 	lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	lbl.vertical_alignment = VERTICAL_ALIGNMENT_TOP
 	lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	lbl.add_theme_font_size_override("font_size", 12)
+	lbl.add_theme_font_size_override("font_size", 13)
+	lbl.set_meta("ignore_text_scale", true)
 	lbl.add_theme_color_override("font_color", UIPalette.GOLD_BRIGHT)
 	lbl.add_theme_color_override("font_outline_color", UIPalette.TEXT_OUTLINE)
 	lbl.add_theme_constant_override("outline_size", 3)
@@ -354,10 +420,7 @@ func show_item(slot_index: int, item: ItemData, compared_equipped: EquipmentData
 	if _btn_corner_close != null:
 		_btn_corner_close.tooltip_text = LocalizationManager.t("UI_CLOSE")
 
-	if item.quantity > 1:
-		_price_label.text = LocalizationManager.tf("CARD_SELL_PRICE_STACK", [item.price, item.price * item.quantity])
-	else:
-		_price_label.text = LocalizationManager.tf("CARD_SELL_PRICE_ONE", [item.price])
+	_price_label.text = LocalizationManager.tf("CARD_SELL_PRICE_ONE", [item.price])
 	var loc_desc: String = item.get_localized_description()
 	_desc_label.text = loc_desc if not loc_desc.is_empty() else LocalizationManager.t("CARD_NO_DESC")
 
@@ -370,15 +433,6 @@ func show_item(slot_index: int, item: ItemData, compared_equipped: EquipmentData
 		_touch_actions_sep.visible = is_touch_ui
 	if _touch_actions_box != null:
 		_touch_actions_box.visible = is_touch_ui
-	if _hint_label != null:
-		var hints_enabled: bool = settings == null or settings.show_tutorial_hints
-		_hint_label.visible = (not is_touch_ui) and hints_enabled
-		if eq_item != null:
-			_hint_label.text = LocalizationManager.t("CARD_HINT_EQUIP")
-		elif item.type == ItemData.ItemType.CONSUMABLE:
-			_hint_label.text = LocalizationManager.t("CARD_HINT_USE")
-		else:
-			_hint_label.text = LocalizationManager.t("CARD_HINT_MISC")
 
 	if eq_item != null:
 		_btn_primary.text = LocalizationManager.t("CARD_BTN_REPLACE") if has_compare else LocalizationManager.t("CARD_BTN_EQUIP")
@@ -479,16 +533,17 @@ func _add_stat_row(container: VBoxContainer, label_text: String, value_text: Str
 	var l_name: Label = Label.new()
 	l_name.text = label_text + ":"
 	l_name.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	l_name.add_theme_font_size_override("font_size", 13)
+	l_name.add_theme_font_size_override("font_size", 15)
 	l_name.add_theme_color_override("font_color", UIPalette.TEXT_SECONDARY)
 	row.add_child(l_name)
 
 	var l_val: Label = Label.new()
 	l_val.text = value_text
 	l_val.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	l_val.add_theme_font_size_override("font_size", 13)
+	l_val.add_theme_font_size_override("font_size", 15)
 	l_val.add_theme_color_override("font_color", value_color)
 	row.add_child(l_val)
+	UIPalette.apply_current_text_scale(row)
 
 func _apply_rarity_header(header_style: StyleBoxTexture, icon_style: StyleBoxTexture, rarity: ItemData.Rarity) -> void:
 	if header_style != null:

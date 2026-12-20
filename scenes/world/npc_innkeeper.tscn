@@ -1,0 +1,802 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/world/npc_base.gd" id="1_npc"]
+[ext_resource type="Texture2D" path="res://assets/npcs/innkeeper/innkeeper_torso.png" id="2_torso"]
+[ext_resource type="Texture2D" path="res://assets/npcs/innkeeper/innkeeper_skirt.png" id="3_skirt"]
+[ext_resource type="Texture2D" path="res://assets/npcs/innkeeper/innkeeper_head.png" id="4_head"]
+[ext_resource type="Texture2D" path="res://assets/npcs/innkeeper/innkeeper_headscarf.png" id="5_scarf"]
+[ext_resource type="Texture2D" path="res://assets/npcs/innkeeper/innkeeper_braid.png" id="6_braid"]
+[ext_resource type="Texture2D" path="res://assets/npcs/innkeeper/innkeeper_arm_upper.png" id="7_arm_u"]
+[ext_resource type="Texture2D" path="res://assets/npcs/innkeeper/innkeeper_arm_lower.png" id="8_arm_l"]
+[ext_resource type="Texture2D" path="res://assets/npcs/innkeeper/innkeeper_hand.png" id="9_hand"]
+[ext_resource type="Texture2D" path="res://assets/npcs/innkeeper/innkeeper_leg_upper.png" id="10_leg_u"]
+[ext_resource type="Texture2D" path="res://assets/npcs/innkeeper/innkeeper_leg_lower.png" id="11_leg_l"]
+[ext_resource type="Texture2D" path="res://assets/npcs/innkeeper/innkeeper_boot.png" id="12_boot"]
+[ext_resource type="Texture2D" path="res://assets/npcs/innkeeper/innkeeper_jug.png" id="13_jug"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_innkeeper"]
+size = Vector2(40, 162)
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_interact"]
+radius = 145.0
+
+[sub_resource type="SkeletonModification2DTwoBoneIK" id="SkeletonModification2DTwoBoneIK_leg_back"]
+target_nodepath = NodePath("../Target_Leg_Back")
+joint_one_bone_idx = 11
+joint_one_bone2d_node = NodePath("Bone_Hips/Bone_Leg_Back_Upper")
+joint_two_bone_idx = 12
+joint_two_bone2d_node = NodePath("Bone_Hips/Bone_Leg_Back_Upper/Bone_Leg_Back_Lower")
+
+[sub_resource type="SkeletonModification2DTwoBoneIK" id="SkeletonModification2DTwoBoneIK_leg_front"]
+target_nodepath = NodePath("../Target_Leg_Front")
+joint_one_bone_idx = 14
+joint_one_bone2d_node = NodePath("Bone_Hips/Bone_Leg_Front_Upper")
+joint_two_bone_idx = 15
+joint_two_bone2d_node = NodePath("Bone_Hips/Bone_Leg_Front_Upper/Bone_Leg_Front_Lower")
+
+[sub_resource type="SkeletonModificationStack2D" id="SkeletonModificationStack2D_innkeeper"]
+enabled = true
+modification_count = 2
+modifications/0 = SubResource("SkeletonModification2DTwoBoneIK_leg_back")
+modifications/1 = SubResource("SkeletonModification2DTwoBoneIK_leg_front")
+
+[sub_resource type="Animation" id="Animation_reset"]
+length = 0.001
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("Visuals/Skeleton2D/Bone_Hips:position")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 0,
+"values": [Vector2(0, -230)]
+}
+tracks/1/type = "value"
+tracks/1/imported = false
+tracks/1/enabled = true
+tracks/1/path = NodePath("Visuals/Skeleton2D/Bone_Hips/Bone_Torso:rotation")
+tracks/1/interp = 1
+tracks/1/loop_wrap = true
+tracks/1/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 0,
+"values": [0.0]
+}
+tracks/2/type = "value"
+tracks/2/imported = false
+tracks/2/enabled = true
+tracks/2/path = NodePath("Visuals/Skeleton2D/Bone_Hips/Bone_Torso:scale")
+tracks/2/interp = 1
+tracks/2/loop_wrap = true
+tracks/2/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 0,
+"values": [Vector2(1, 1)]
+}
+tracks/3/type = "value"
+tracks/3/imported = false
+tracks/3/enabled = true
+tracks/3/path = NodePath("Visuals/Skeleton2D/Bone_Hips/Bone_Torso/Bone_Head:rotation")
+tracks/3/interp = 1
+tracks/3/loop_wrap = true
+tracks/3/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 0,
+"values": [0.0]
+}
+tracks/4/type = "value"
+tracks/4/imported = false
+tracks/4/enabled = true
+tracks/4/path = NodePath("Visuals/Skeleton2D/Bone_Hips/Bone_Torso/Bone_Head/Bone_Braid:rotation")
+tracks/4/interp = 1
+tracks/4/loop_wrap = true
+tracks/4/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 0,
+"values": [0.06]
+}
+tracks/5/type = "value"
+tracks/5/imported = false
+tracks/5/enabled = true
+tracks/5/path = NodePath("Visuals/Skeleton2D/Bone_Hips/Bone_Skirt:rotation")
+tracks/5/interp = 1
+tracks/5/loop_wrap = true
+tracks/5/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 0,
+"values": [0.0]
+}
+tracks/6/type = "value"
+tracks/6/imported = false
+tracks/6/enabled = true
+tracks/6/path = NodePath("Visuals/Skeleton2D/Bone_Hips/Bone_Skirt:skew")
+tracks/6/interp = 1
+tracks/6/loop_wrap = true
+tracks/6/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 0,
+"values": [0.0]
+}
+tracks/7/type = "value"
+tracks/7/imported = false
+tracks/7/enabled = true
+tracks/7/path = NodePath("Visuals/Skeleton2D/Bone_Hips/Bone_Torso/Bone_Arm_Back_Upper:rotation")
+tracks/7/interp = 1
+tracks/7/loop_wrap = true
+tracks/7/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 0,
+"values": [-0.08]
+}
+tracks/8/type = "value"
+tracks/8/imported = false
+tracks/8/enabled = true
+tracks/8/path = NodePath("Visuals/Skeleton2D/Bone_Hips/Bone_Torso/Bone_Arm_Back_Upper/Bone_Arm_Back_Lower:rotation")
+tracks/8/interp = 1
+tracks/8/loop_wrap = true
+tracks/8/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 0,
+"values": [-0.14]
+}
+tracks/9/type = "value"
+tracks/9/imported = false
+tracks/9/enabled = true
+tracks/9/path = NodePath("Visuals/Skeleton2D/Bone_Hips/Bone_Torso/Bone_Arm_Front_Upper:rotation")
+tracks/9/interp = 1
+tracks/9/loop_wrap = true
+tracks/9/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 0,
+"values": [0.12]
+}
+tracks/10/type = "value"
+tracks/10/imported = false
+tracks/10/enabled = true
+tracks/10/path = NodePath("Visuals/Skeleton2D/Bone_Hips/Bone_Torso/Bone_Arm_Front_Upper/Bone_Arm_Front_Lower:rotation")
+tracks/10/interp = 1
+tracks/10/loop_wrap = true
+tracks/10/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 0,
+"values": [-0.56]
+}
+tracks/11/type = "value"
+tracks/11/imported = false
+tracks/11/enabled = true
+tracks/11/path = NodePath("Visuals/Target_Leg_Back:position")
+tracks/11/interp = 1
+tracks/11/loop_wrap = true
+tracks/11/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 0,
+"values": [Vector2(18, -34)]
+}
+tracks/12/type = "value"
+tracks/12/imported = false
+tracks/12/enabled = true
+tracks/12/path = NodePath("Visuals/Target_Leg_Front:position")
+tracks/12/interp = 1
+tracks/12/loop_wrap = true
+tracks/12/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 0,
+"values": [Vector2(-16, -34)]
+}
+tracks/13/type = "value"
+tracks/13/imported = false
+tracks/13/enabled = true
+tracks/13/path = NodePath("Visuals/Skeleton2D/Bone_Hips/Bone_Leg_Back_Upper/Bone_Leg_Back_Lower/Bone_Foot_Back:rotation")
+tracks/13/interp = 1
+tracks/13/loop_wrap = true
+tracks/13/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 0,
+"values": [0.0]
+}
+tracks/14/type = "value"
+tracks/14/imported = false
+tracks/14/enabled = true
+tracks/14/path = NodePath("Visuals/Skeleton2D/Bone_Hips/Bone_Leg_Front_Upper/Bone_Leg_Front_Lower/Bone_Foot_Front:rotation")
+tracks/14/interp = 1
+tracks/14/loop_wrap = true
+tracks/14/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 0,
+"values": [0.0]
+}
+
+[sub_resource type="Animation" id="Animation_idle"]
+resource_name = "idle"
+length = 3.0
+loop_mode = 1
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("Visuals/Skeleton2D/Bone_Hips:position")
+tracks/0/interp = 2
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0, 1.5, 3),
+"transitions": PackedFloat32Array(1, 1, 1),
+"update": 0,
+"values": [Vector2(0, -230), Vector2(0, -226), Vector2(0, -230)]
+}
+tracks/1/type = "value"
+tracks/1/imported = false
+tracks/1/enabled = true
+tracks/1/path = NodePath("Visuals/Skeleton2D/Bone_Hips/Bone_Torso:scale")
+tracks/1/interp = 2
+tracks/1/loop_wrap = true
+tracks/1/keys = {
+"times": PackedFloat32Array(0, 1.5, 3),
+"transitions": PackedFloat32Array(1, 1, 1),
+"update": 0,
+"values": [Vector2(1, 1), Vector2(1.018, 0.99), Vector2(1, 1)]
+}
+tracks/2/type = "value"
+tracks/2/imported = false
+tracks/2/enabled = true
+tracks/2/path = NodePath("Visuals/Skeleton2D/Bone_Hips/Bone_Torso:rotation")
+tracks/2/interp = 2
+tracks/2/loop_wrap = true
+tracks/2/keys = {
+"times": PackedFloat32Array(0, 1.5, 3),
+"transitions": PackedFloat32Array(1, 1, 1),
+"update": 0,
+"values": [0.0, 0.018, 0.0]
+}
+tracks/3/type = "value"
+tracks/3/imported = false
+tracks/3/enabled = true
+tracks/3/path = NodePath("Visuals/Skeleton2D/Bone_Hips/Bone_Torso/Bone_Head:rotation")
+tracks/3/interp = 2
+tracks/3/loop_wrap = true
+tracks/3/keys = {
+"times": PackedFloat32Array(0, 1.1, 2.2, 3),
+"transitions": PackedFloat32Array(1, 1, 1, 1),
+"update": 0,
+"values": [0.0, -0.045, 0.03, 0.0]
+}
+tracks/4/type = "value"
+tracks/4/imported = false
+tracks/4/enabled = true
+tracks/4/path = NodePath("Visuals/Skeleton2D/Bone_Hips/Bone_Torso/Bone_Head/Bone_Braid:rotation")
+tracks/4/interp = 2
+tracks/4/loop_wrap = true
+tracks/4/keys = {
+"times": PackedFloat32Array(0, 0.9, 1.9, 3),
+"transitions": PackedFloat32Array(1, 1, 1, 1),
+"update": 0,
+"values": [0.05, 0.12, 0.02, 0.05]
+}
+tracks/5/type = "value"
+tracks/5/imported = false
+tracks/5/enabled = true
+tracks/5/path = NodePath("Visuals/Skeleton2D/Bone_Hips/Bone_Skirt:skew")
+tracks/5/interp = 2
+tracks/5/loop_wrap = true
+tracks/5/keys = {
+"times": PackedFloat32Array(0, 1.5, 3),
+"transitions": PackedFloat32Array(1, 1, 1),
+"update": 0,
+"values": [-0.012, 0.012, -0.012]
+}
+tracks/6/type = "value"
+tracks/6/imported = false
+tracks/6/enabled = true
+tracks/6/path = NodePath("Visuals/Skeleton2D/Bone_Hips/Bone_Skirt:rotation")
+tracks/6/interp = 2
+tracks/6/loop_wrap = true
+tracks/6/keys = {
+"times": PackedFloat32Array(0, 3),
+"transitions": PackedFloat32Array(1, 1),
+"update": 0,
+"values": [0.0, 0.0]
+}
+tracks/7/type = "value"
+tracks/7/imported = false
+tracks/7/enabled = true
+tracks/7/path = NodePath("Visuals/Skeleton2D/Bone_Hips/Bone_Torso/Bone_Arm_Back_Upper:rotation")
+tracks/7/interp = 2
+tracks/7/loop_wrap = true
+tracks/7/keys = {
+"times": PackedFloat32Array(0, 1.5, 3),
+"transitions": PackedFloat32Array(1, 1, 1),
+"update": 0,
+"values": [-0.08, -0.02, -0.08]
+}
+tracks/8/type = "value"
+tracks/8/imported = false
+tracks/8/enabled = true
+tracks/8/path = NodePath("Visuals/Skeleton2D/Bone_Hips/Bone_Torso/Bone_Arm_Back_Upper/Bone_Arm_Back_Lower:rotation")
+tracks/8/interp = 2
+tracks/8/loop_wrap = true
+tracks/8/keys = {
+"times": PackedFloat32Array(0, 1.5, 3),
+"transitions": PackedFloat32Array(1, 1, 1),
+"update": 0,
+"values": [-0.14, -0.19, -0.14]
+}
+tracks/9/type = "value"
+tracks/9/imported = false
+tracks/9/enabled = true
+tracks/9/path = NodePath("Visuals/Skeleton2D/Bone_Hips/Bone_Torso/Bone_Arm_Front_Upper:rotation")
+tracks/9/interp = 2
+tracks/9/loop_wrap = true
+tracks/9/keys = {
+"times": PackedFloat32Array(0, 1.5, 3),
+"transitions": PackedFloat32Array(1, 1, 1),
+"update": 0,
+"values": [0.12, 0.16, 0.12]
+}
+tracks/10/type = "value"
+tracks/10/imported = false
+tracks/10/enabled = true
+tracks/10/path = NodePath("Visuals/Skeleton2D/Bone_Hips/Bone_Torso/Bone_Arm_Front_Upper/Bone_Arm_Front_Lower:rotation")
+tracks/10/interp = 2
+tracks/10/loop_wrap = true
+tracks/10/keys = {
+"times": PackedFloat32Array(0, 1.5, 3),
+"transitions": PackedFloat32Array(1, 1, 1),
+"update": 0,
+"values": [-0.56, -0.60, -0.56]
+}
+tracks/11/type = "value"
+tracks/11/imported = false
+tracks/11/enabled = true
+tracks/11/path = NodePath("Visuals/Target_Leg_Back:position")
+tracks/11/interp = 1
+tracks/11/loop_wrap = true
+tracks/11/keys = {
+"times": PackedFloat32Array(0, 3),
+"transitions": PackedFloat32Array(1, 1),
+"update": 0,
+"values": [Vector2(18, -34), Vector2(18, -34)]
+}
+tracks/12/type = "value"
+tracks/12/imported = false
+tracks/12/enabled = true
+tracks/12/path = NodePath("Visuals/Target_Leg_Front:position")
+tracks/12/interp = 1
+tracks/12/loop_wrap = true
+tracks/12/keys = {
+"times": PackedFloat32Array(0, 3),
+"transitions": PackedFloat32Array(1, 1),
+"update": 0,
+"values": [Vector2(-16, -34), Vector2(-16, -34)]
+}
+tracks/13/type = "value"
+tracks/13/imported = false
+tracks/13/enabled = true
+tracks/13/path = NodePath("Visuals/Skeleton2D/Bone_Hips/Bone_Leg_Back_Upper/Bone_Leg_Back_Lower/Bone_Foot_Back:rotation")
+tracks/13/interp = 1
+tracks/13/loop_wrap = true
+tracks/13/keys = {
+"times": PackedFloat32Array(0, 3),
+"transitions": PackedFloat32Array(1, 1),
+"update": 0,
+"values": [0.0, 0.0]
+}
+tracks/14/type = "value"
+tracks/14/imported = false
+tracks/14/enabled = true
+tracks/14/path = NodePath("Visuals/Skeleton2D/Bone_Hips/Bone_Leg_Front_Upper/Bone_Leg_Front_Lower/Bone_Foot_Front:rotation")
+tracks/14/interp = 1
+tracks/14/loop_wrap = true
+tracks/14/keys = {
+"times": PackedFloat32Array(0, 3),
+"transitions": PackedFloat32Array(1, 1),
+"update": 0,
+"values": [0.0, 0.0]
+}
+
+[sub_resource type="Animation" id="Animation_walk"]
+resource_name = "walk"
+length = 1.0
+loop_mode = 1
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("Visuals/Target_Leg_Back:position")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0, 0.25, 0.5, 0.75, 1),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector2(56, -34), Vector2(2, -34), Vector2(-52, -34), Vector2(4, -60), Vector2(56, -34)]
+}
+tracks/1/type = "value"
+tracks/1/imported = false
+tracks/1/enabled = true
+tracks/1/path = NodePath("Visuals/Target_Leg_Front:position")
+tracks/1/interp = 1
+tracks/1/loop_wrap = true
+tracks/1/keys = {
+"times": PackedFloat32Array(0, 0.25, 0.5, 0.75, 1),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector2(-52, -34), Vector2(4, -60), Vector2(56, -34), Vector2(2, -34), Vector2(-52, -34)]
+}
+tracks/2/type = "value"
+tracks/2/imported = false
+tracks/2/enabled = true
+tracks/2/path = NodePath("Visuals/Skeleton2D/Bone_Hips:position")
+tracks/2/interp = 2
+tracks/2/loop_wrap = true
+tracks/2/keys = {
+"times": PackedFloat32Array(0, 0.25, 0.5, 0.75, 1),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector2(0, -225), Vector2(0, -234), Vector2(0, -225), Vector2(0, -234), Vector2(0, -225)]
+}
+tracks/3/type = "value"
+tracks/3/imported = false
+tracks/3/enabled = true
+tracks/3/path = NodePath("Visuals/Skeleton2D/Bone_Hips/Bone_Torso:rotation")
+tracks/3/interp = 2
+tracks/3/loop_wrap = true
+tracks/3/keys = {
+"times": PackedFloat32Array(0, 0.25, 0.5, 0.75, 1),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1),
+"update": 0,
+"values": [0.04, 0.015, 0.04, 0.015, 0.04]
+}
+tracks/4/type = "value"
+tracks/4/imported = false
+tracks/4/enabled = true
+tracks/4/path = NodePath("Visuals/Skeleton2D/Bone_Hips/Bone_Torso:scale")
+tracks/4/interp = 2
+tracks/4/loop_wrap = true
+tracks/4/keys = {
+"times": PackedFloat32Array(0, 0.25, 0.5, 0.75, 1),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector2(1.01, 0.99), Vector2(0.995, 1.01), Vector2(1.01, 0.99), Vector2(0.995, 1.01), Vector2(1.01, 0.99)]
+}
+tracks/5/type = "value"
+tracks/5/imported = false
+tracks/5/enabled = true
+tracks/5/path = NodePath("Visuals/Skeleton2D/Bone_Hips/Bone_Torso/Bone_Head:rotation")
+tracks/5/interp = 2
+tracks/5/loop_wrap = true
+tracks/5/keys = {
+"times": PackedFloat32Array(0, 0.25, 0.5, 0.75, 1),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1),
+"update": 0,
+"values": [-0.03, 0.02, -0.03, 0.02, -0.03]
+}
+tracks/6/type = "value"
+tracks/6/imported = false
+tracks/6/enabled = true
+tracks/6/path = NodePath("Visuals/Skeleton2D/Bone_Hips/Bone_Torso/Bone_Head/Bone_Braid:rotation")
+tracks/6/interp = 2
+tracks/6/loop_wrap = true
+tracks/6/keys = {
+"times": PackedFloat32Array(0, 0.25, 0.5, 0.75, 1),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1),
+"update": 0,
+"values": [0.22, 0.08, 0.22, 0.08, 0.22]
+}
+tracks/7/type = "value"
+tracks/7/imported = false
+tracks/7/enabled = true
+tracks/7/path = NodePath("Visuals/Skeleton2D/Bone_Hips/Bone_Skirt:rotation")
+tracks/7/interp = 2
+tracks/7/loop_wrap = true
+tracks/7/keys = {
+"times": PackedFloat32Array(0, 0.5, 1),
+"transitions": PackedFloat32Array(1, 1, 1),
+"update": 0,
+"values": [-0.05, 0.05, -0.05]
+}
+tracks/8/type = "value"
+tracks/8/imported = false
+tracks/8/enabled = true
+tracks/8/path = NodePath("Visuals/Skeleton2D/Bone_Hips/Bone_Skirt:skew")
+tracks/8/interp = 2
+tracks/8/loop_wrap = true
+tracks/8/keys = {
+"times": PackedFloat32Array(0, 0.5, 1),
+"transitions": PackedFloat32Array(1, 1, 1),
+"update": 0,
+"values": [-0.04, 0.04, -0.04]
+}
+tracks/9/type = "value"
+tracks/9/imported = false
+tracks/9/enabled = true
+tracks/9/path = NodePath("Visuals/Skeleton2D/Bone_Hips/Bone_Torso/Bone_Arm_Back_Upper:rotation")
+tracks/9/interp = 2
+tracks/9/loop_wrap = true
+tracks/9/keys = {
+"times": PackedFloat32Array(0, 0.5, 1),
+"transitions": PackedFloat32Array(1, 1, 1),
+"update": 0,
+"values": [0.24, -0.30, 0.24]
+}
+tracks/10/type = "value"
+tracks/10/imported = false
+tracks/10/enabled = true
+tracks/10/path = NodePath("Visuals/Skeleton2D/Bone_Hips/Bone_Torso/Bone_Arm_Back_Upper/Bone_Arm_Back_Lower:rotation")
+tracks/10/interp = 2
+tracks/10/loop_wrap = true
+tracks/10/keys = {
+"times": PackedFloat32Array(0, 0.5, 1),
+"transitions": PackedFloat32Array(1, 1, 1),
+"update": 0,
+"values": [-0.10, -0.32, -0.10]
+}
+tracks/11/type = "value"
+tracks/11/imported = false
+tracks/11/enabled = true
+tracks/11/path = NodePath("Visuals/Skeleton2D/Bone_Hips/Bone_Torso/Bone_Arm_Front_Upper:rotation")
+tracks/11/interp = 2
+tracks/11/loop_wrap = true
+tracks/11/keys = {
+"times": PackedFloat32Array(0, 0.5, 1),
+"transitions": PackedFloat32Array(1, 1, 1),
+"update": 0,
+"values": [0.06, 0.20, 0.06]
+}
+tracks/12/type = "value"
+tracks/12/imported = false
+tracks/12/enabled = true
+tracks/12/path = NodePath("Visuals/Skeleton2D/Bone_Hips/Bone_Torso/Bone_Arm_Front_Upper/Bone_Arm_Front_Lower:rotation")
+tracks/12/interp = 2
+tracks/12/loop_wrap = true
+tracks/12/keys = {
+"times": PackedFloat32Array(0, 0.5, 1),
+"transitions": PackedFloat32Array(1, 1, 1),
+"update": 0,
+"values": [-0.50, -0.64, -0.50]
+}
+tracks/13/type = "value"
+tracks/13/imported = false
+tracks/13/enabled = true
+tracks/13/path = NodePath("Visuals/Skeleton2D/Bone_Hips/Bone_Leg_Back_Upper/Bone_Leg_Back_Lower/Bone_Foot_Back:rotation")
+tracks/13/interp = 2
+tracks/13/loop_wrap = true
+tracks/13/keys = {
+"times": PackedFloat32Array(0, 0.5, 0.75, 1),
+"transitions": PackedFloat32Array(1, 1, 1, 1),
+"update": 0,
+"values": [0.0, 0.16, 0.10, 0.0]
+}
+tracks/14/type = "value"
+tracks/14/imported = false
+tracks/14/enabled = true
+tracks/14/path = NodePath("Visuals/Skeleton2D/Bone_Hips/Bone_Leg_Front_Upper/Bone_Leg_Front_Lower/Bone_Foot_Front:rotation")
+tracks/14/interp = 2
+tracks/14/loop_wrap = true
+tracks/14/keys = {
+"times": PackedFloat32Array(0, 0.25, 0.5, 1),
+"transitions": PackedFloat32Array(1, 1, 1, 1),
+"update": 0,
+"values": [0.16, 0.10, 0.0, 0.16]
+}
+
+[sub_resource type="AnimationLibrary" id="AnimationLibrary_innkeeper"]
+_data = {
+&"RESET": SubResource("Animation_reset"),
+&"idle": SubResource("Animation_idle"),
+&"walk": SubResource("Animation_walk")
+}
+
+[node name="NpcInnkeeper" type="CharacterBody2D"]
+z_index = 2
+collision_layer = 0
+collision_mask = 1
+script = ExtResource("1_npc")
+npc_id = "npc_0005"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+position = Vector2(0, -81)
+shape = SubResource("RectangleShape2D_innkeeper")
+
+[node name="Visuals" type="Node2D" parent="."]
+scale = Vector2(0.34, 0.34)
+
+[node name="Skeleton2D" type="Skeleton2D" parent="Visuals"]
+modification_stack = SubResource("SkeletonModificationStack2D_innkeeper")
+
+[node name="Bone_Hips" type="Bone2D" parent="Visuals/Skeleton2D"]
+position = Vector2(0, -230)
+rest = Transform2D(1, 0, 0, 1, 0, -230)
+
+[node name="Bone_Torso" type="Bone2D" parent="Visuals/Skeleton2D/Bone_Hips"]
+position = Vector2(2, -16)
+rest = Transform2D(1, 0, 0, 1, 2, -16)
+
+[node name="Sprite_Torso" type="Sprite2D" parent="Visuals/Skeleton2D/Bone_Hips/Bone_Torso"]
+z_index = 1
+texture = ExtResource("2_torso")
+
+[node name="Bone_Head" type="Bone2D" parent="Visuals/Skeleton2D/Bone_Hips/Bone_Torso"]
+position = Vector2(6, -124)
+scale = Vector2(0.84, 0.84)
+rest = Transform2D(0.84, 0, 0, 0.84, 6, -124)
+
+[node name="Sprite_Head" type="Sprite2D" parent="Visuals/Skeleton2D/Bone_Hips/Bone_Torso/Bone_Head"]
+z_index = 2
+texture = ExtResource("4_head")
+
+[node name="Sprite_Headscarf" type="Sprite2D" parent="Visuals/Skeleton2D/Bone_Hips/Bone_Torso/Bone_Head"]
+z_index = 2
+texture = ExtResource("5_scarf")
+
+[node name="Bone_Braid" type="Bone2D" parent="Visuals/Skeleton2D/Bone_Hips/Bone_Torso/Bone_Head"]
+position = Vector2(-34, -12)
+rotation = 0.06
+rest = Transform2D(1, 0, 0, 1, -34, -12)
+
+[node name="Sprite_Braid" type="Sprite2D" parent="Visuals/Skeleton2D/Bone_Hips/Bone_Torso/Bone_Head/Bone_Braid"]
+z_index = -2
+texture = ExtResource("6_braid")
+
+[node name="Bone_Arm_Back_Upper" type="Bone2D" parent="Visuals/Skeleton2D/Bone_Hips/Bone_Torso"]
+position = Vector2(34, -104)
+rotation = -0.08
+rest = Transform2D(1, 0, 0, 1, 34, -104)
+
+[node name="Sprite_Arm_Back_Upper" type="Sprite2D" parent="Visuals/Skeleton2D/Bone_Hips/Bone_Torso/Bone_Arm_Back_Upper"]
+z_index = -4
+texture = ExtResource("7_arm_u")
+
+[node name="Bone_Arm_Back_Lower" type="Bone2D" parent="Visuals/Skeleton2D/Bone_Hips/Bone_Torso/Bone_Arm_Back_Upper"]
+position = Vector2(4, 72)
+rotation = -0.14
+rest = Transform2D(1, 0, 0, 1, 4, 72)
+
+[node name="Sprite_Arm_Back_Lower" type="Sprite2D" parent="Visuals/Skeleton2D/Bone_Hips/Bone_Torso/Bone_Arm_Back_Upper/Bone_Arm_Back_Lower"]
+z_index = -4
+texture = ExtResource("8_arm_l")
+
+[node name="Bone_Hand_Back" type="Bone2D" parent="Visuals/Skeleton2D/Bone_Hips/Bone_Torso/Bone_Arm_Back_Upper/Bone_Arm_Back_Lower"]
+position = Vector2(4, 68)
+rest = Transform2D(1, 0, 0, 1, 4, 68)
+
+[node name="Sprite_Hand_Back" type="Sprite2D" parent="Visuals/Skeleton2D/Bone_Hips/Bone_Torso/Bone_Arm_Back_Upper/Bone_Arm_Back_Lower/Bone_Hand_Back"]
+z_index = -4
+texture = ExtResource("9_hand")
+
+[node name="Bone_Arm_Front_Upper" type="Bone2D" parent="Visuals/Skeleton2D/Bone_Hips/Bone_Torso"]
+position = Vector2(-34, -102)
+rotation = 0.12
+rest = Transform2D(1, 0, 0, 1, -34, -102)
+
+[node name="Sprite_Arm_Front_Upper" type="Sprite2D" parent="Visuals/Skeleton2D/Bone_Hips/Bone_Torso/Bone_Arm_Front_Upper"]
+z_index = 3
+texture = ExtResource("7_arm_u")
+
+[node name="Bone_Arm_Front_Lower" type="Bone2D" parent="Visuals/Skeleton2D/Bone_Hips/Bone_Torso/Bone_Arm_Front_Upper"]
+position = Vector2(-4, 74)
+rotation = -0.56
+rest = Transform2D(1, 0, 0, 1, -4, 74)
+
+[node name="Sprite_Arm_Front_Lower" type="Sprite2D" parent="Visuals/Skeleton2D/Bone_Hips/Bone_Torso/Bone_Arm_Front_Upper/Bone_Arm_Front_Lower"]
+z_index = 3
+texture = ExtResource("8_arm_l")
+
+[node name="Bone_Hand_Front" type="Bone2D" parent="Visuals/Skeleton2D/Bone_Hips/Bone_Torso/Bone_Arm_Front_Upper/Bone_Arm_Front_Lower"]
+position = Vector2(4, 68)
+rest = Transform2D(1, 0, 0, 1, 4, 68)
+
+[node name="Sprite_Hand_Front" type="Sprite2D" parent="Visuals/Skeleton2D/Bone_Hips/Bone_Torso/Bone_Arm_Front_Upper/Bone_Arm_Front_Lower/Bone_Hand_Front"]
+z_index = 3
+texture = ExtResource("9_hand")
+
+[node name="Sprite_Jug" type="Sprite2D" parent="Visuals/Skeleton2D/Bone_Hips/Bone_Torso/Bone_Arm_Front_Upper/Bone_Arm_Front_Lower/Bone_Hand_Front"]
+z_index = 4
+position = Vector2(10, 16)
+rotation = 0.44
+texture = ExtResource("13_jug")
+
+[node name="Bone_Skirt" type="Bone2D" parent="Visuals/Skeleton2D/Bone_Hips"]
+rest = Transform2D(1, 0, 0, 1, 0, 0)
+
+[node name="Sprite_Skirt" type="Sprite2D" parent="Visuals/Skeleton2D/Bone_Hips/Bone_Skirt"]
+texture = ExtResource("3_skirt")
+
+[node name="Bone_Leg_Back_Upper" type="Bone2D" parent="Visuals/Skeleton2D/Bone_Hips"]
+position = Vector2(18, 8)
+rest = Transform2D(1, 0, 0, 1, 18, 8)
+metadata/_local_pose_override_enabled_ = true
+
+[node name="Sprite_Leg_Back_Upper" type="Sprite2D" parent="Visuals/Skeleton2D/Bone_Hips/Bone_Leg_Back_Upper"]
+z_index = -3
+texture = ExtResource("10_leg_u")
+
+[node name="Bone_Leg_Back_Lower" type="Bone2D" parent="Visuals/Skeleton2D/Bone_Hips/Bone_Leg_Back_Upper"]
+position = Vector2(2, 96)
+rest = Transform2D(1, 0, 0, 1, 2, 96)
+metadata/_local_pose_override_enabled_ = true
+
+[node name="Sprite_Leg_Back_Lower" type="Sprite2D" parent="Visuals/Skeleton2D/Bone_Hips/Bone_Leg_Back_Upper/Bone_Leg_Back_Lower"]
+z_index = -3
+texture = ExtResource("11_leg_l")
+
+[node name="Bone_Foot_Back" type="Bone2D" parent="Visuals/Skeleton2D/Bone_Hips/Bone_Leg_Back_Upper/Bone_Leg_Back_Lower"]
+position = Vector2(-2, 96)
+rest = Transform2D(1, 0, 0, 1, -2, 96)
+
+[node name="Sprite_Boot_Back" type="Sprite2D" parent="Visuals/Skeleton2D/Bone_Hips/Bone_Leg_Back_Upper/Bone_Leg_Back_Lower/Bone_Foot_Back"]
+z_index = -3
+texture = ExtResource("12_boot")
+
+[node name="Bone_Leg_Front_Upper" type="Bone2D" parent="Visuals/Skeleton2D/Bone_Hips"]
+position = Vector2(-16, 8)
+rest = Transform2D(1, 0, 0, 1, -16, 8)
+metadata/_local_pose_override_enabled_ = true
+
+[node name="Sprite_Leg_Front_Upper" type="Sprite2D" parent="Visuals/Skeleton2D/Bone_Hips/Bone_Leg_Front_Upper"]
+z_index = -1
+texture = ExtResource("10_leg_u")
+
+[node name="Bone_Leg_Front_Lower" type="Bone2D" parent="Visuals/Skeleton2D/Bone_Hips/Bone_Leg_Front_Upper"]
+position = Vector2(2, 96)
+rest = Transform2D(1, 0, 0, 1, 2, 96)
+metadata/_local_pose_override_enabled_ = true
+
+[node name="Sprite_Leg_Front_Lower" type="Sprite2D" parent="Visuals/Skeleton2D/Bone_Hips/Bone_Leg_Front_Upper/Bone_Leg_Front_Lower"]
+z_index = -1
+texture = ExtResource("11_leg_l")
+
+[node name="Bone_Foot_Front" type="Bone2D" parent="Visuals/Skeleton2D/Bone_Hips/Bone_Leg_Front_Upper/Bone_Leg_Front_Lower"]
+position = Vector2(-2, 96)
+rest = Transform2D(1, 0, 0, 1, -2, 96)
+
+[node name="Sprite_Boot_Front" type="Sprite2D" parent="Visuals/Skeleton2D/Bone_Hips/Bone_Leg_Front_Upper/Bone_Leg_Front_Lower/Bone_Foot_Front"]
+z_index = -1
+texture = ExtResource("12_boot")
+
+[node name="Target_Leg_Back" type="Marker2D" parent="Visuals"]
+position = Vector2(18, -34)
+
+[node name="Target_Leg_Front" type="Marker2D" parent="Visuals"]
+position = Vector2(-16, -34)
+
+[node name="InteractionArea" type="Area2D" parent="."]
+collision_layer = 0
+collision_mask = 2
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="InteractionArea"]
+position = Vector2(0, -81)
+shape = SubResource("CircleShape2D_interact")
+
+[node name="NameLabel" type="Label" parent="."]
+offset_left = -110.0
+offset_top = -222.0
+offset_right = 110.0
+offset_bottom = -178.0
+text = "Шинкарка"
+horizontal_alignment = 1
+
+[node name="PromptLabel" type="Label" parent="."]
+visible = false
+offset_left = -110.0
+offset_top = -252.0
+offset_right = 110.0
+offset_bottom = -224.0
+text = "[E] Поговорити"
+horizontal_alignment = 1
+
+[node name="AnimationPlayer" type="AnimationPlayer" parent="."]
+libraries/ = SubResource("AnimationLibrary_innkeeper")

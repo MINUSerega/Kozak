@@ -23,6 +23,9 @@ extends CanvasLayer
 @onready var btn_inventory_open: BaseButton = get_node_or_null("GameplayHUD/HUDIconBar/BtnInventoryOpen") as BaseButton
 @onready var btn_codex_open: BaseButton = get_node_or_null("GameplayHUD/HUDIconBar/BtnCodexOpen") as BaseButton
 @onready var btn_menu_open: BaseButton = get_node_or_null("GameplayHUD/HUDIconBar/BtnMenuOpen") as BaseButton
+@onready var _btn_daily_open: Button = get_node_or_null("GameplayHUD/HUDIconBar/BtnDailyOpen") as Button
+@onready var _btn_skills_open: Button = get_node_or_null("GameplayHUD/HUDIconBar/BtnSkillsOpen") as Button
+@onready var _btn_quests_open: Button = get_node_or_null("GameplayHUD/HUDIconBar/BtnQuestsOpen") as Button
 
 # --- МЕНЮ ПАУЗИ ---
 @onready var pause_menu: Control = $SystemMenu/PauseMenu as Control
@@ -35,6 +38,19 @@ extends CanvasLayer
 ## Використовувати виїзне бокове меню праворуч (без паузи). Вимкни, щоб повернути старе центральне меню паузи.
 @export var use_side_menu: bool = true
 
+@export_group("Розташування вікон інвентарю")
+## Відступ вікна Інвентарю від правого краю екрана (у пікселях базового полотна 1920x1080)
+@export var inventory_right_margin: float = 6.0:
+	set(value):
+		inventory_right_margin = value
+		_apply_inventory_dock_layout()
+## Відступ між сусідніми вікнами (Порівняння ↔ Картка предмета ↔ Гравець ↔ Інвентар).
+## Невелике від'ємне значення (-6) компенсує прозорий рваний край текстури panel_ink.png.
+@export var inventory_window_gap: int = -6:
+	set(value):
+		inventory_window_gap = value
+		_apply_inventory_dock_layout()
+
 var player_node: Player = null
 var game_paused: bool = false
 var selected_slot_index: int = -1
@@ -45,28 +61,7 @@ var _adaptive_hud_tween: Tween = null
 const ADAPTIVE_HUD_IDLE_DELAY: float = 5.0
 const ADAPTIVE_HUD_DIM_ALPHA: float = 0.24
 
-# Нові різьблені золоті іконки HUD на компактних тушевих медальйонах
-const ICON_HUD_MENU: String = "res://ui/sprites/icons/icon_menu_gold.png"
-const ICON_HUD_INVENTORY: String = "res://ui/sprites/icons/icon_inventory_gold.png"
-const ICON_HUD_CODEX: String = "res://ui/sprites/icons/icon_codex_gold.png"
-const ICON_HUD_QUESTS: String = "res://ui/sprites/icons/icon_quest_gold.png"
-const ICON_HUD_SKILLS: String = "res://ui/sprites/icons/icon_skills_gold.png"
-const ICON_HUD_DAILY: String = "res://ui/sprites/icons/icon_daily_gold.png"
-const TEX_HUD_ICON_BG_NORMAL: String = "res://ui/sprites/hud_icon_bg_normal.png"
-const TEX_HUD_ICON_BG_HOVER: String = "res://ui/sprites/hud_icon_bg_hover.png"
-const TEX_HUD_ICON_BG_PRESSED: String = "res://ui/sprites/hud_icon_bg_pressed.png"
-const HUD_ICON_WIDTH: float = 46.0
-const HUD_ICON_HEIGHT: float = 46.0
-const HUD_ICON_PAD_X: float = 10.0
-const HUD_ICON_PAD_Y: float = 10.0
-
 # Програмні модулі інтерфейсу
-var _btn_daily_open: Button = null
-var _btn_skills_open: Button = null
-var _btn_quests_open: Button = null
-var _hud_icon_style_normal: StyleBoxTexture = null
-var _hud_icon_style_hover: StyleBoxTexture = null
-var _hud_icon_style_pressed: StyleBoxTexture = null
 var _feature_toast_label: Label = null
 var _feature_toast_tween: Tween = null
 var _world_drop_zone: WorldDropZone = null
@@ -116,7 +111,7 @@ func _ready() -> void:
 		system_menu.hide()
 
 	# 2. Гарантуємо перехоплення кліків миші елементами UI (щоб не було випадкових атак)
-	for hud_btn: BaseButton in [btn_inventory_open, btn_codex_open, btn_menu_open]:
+	for hud_btn: BaseButton in [btn_inventory_open, btn_codex_open, btn_menu_open, _btn_daily_open, _btn_skills_open, _btn_quests_open]:
 		if hud_btn != null:
 			hud_btn.mouse_filter = Control.MOUSE_FILTER_STOP
 			hud_btn.focus_mode = Control.FOCUS_NONE
@@ -140,10 +135,14 @@ func _ready() -> void:
 		btn_codex_open.pressed.connect(toggle_codex)
 	if btn_menu_open != null:
 		btn_menu_open.pressed.connect(_on_menu_button_pressed)
+	if _btn_daily_open != null:
+		_btn_daily_open.pressed.connect(func() -> void: _show_coming_soon_toast("SM_DAILY_TITLE"))
+	if _btn_skills_open != null:
+		_btn_skills_open.pressed.connect(func() -> void: _show_coming_soon_toast("SM_SKILLS_TITLE"))
+	if _btn_quests_open != null:
+		_btn_quests_open.pressed.connect(func() -> void: _show_coming_soon_toast("SM_QUESTS_TITLE"))
 
 	# 4. Створюємо адаптивні вікна персонажа, інвентарю, сенсорних кнопок та налаштувань
-	_center_hud_bar_labels()
-	_setup_frameless_hud_icon_bar()
 	_setup_dynamic_ui_panels()
 
 	# 5. Підписуємося на глобальні налаштування, ігровий час та збереження
@@ -261,131 +260,6 @@ func _set_adaptive_hud_dimmed(dim: bool) -> void:
 	_adaptive_hud_tween.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
 	_adaptive_hud_tween.tween_property(gameplay_hud, "modulate:a", target_a, dur)
 
-## Точне вертикальне й горизонтальне центрування цифр на смужках HP і MP у верхньому лівому HUD
-func _center_hud_bar_labels() -> void:
-	for bar_lbl: Label in [hp_label, mp_label]:
-		if bar_lbl == null:
-			continue
-		bar_lbl.set_anchors_preset(Control.PRESET_FULL_RECT)
-		bar_lbl.anchor_left = 0.0
-		bar_lbl.anchor_top = 0.0
-		bar_lbl.anchor_right = 1.0
-		bar_lbl.anchor_bottom = 1.0
-		bar_lbl.offset_left = 0.0
-		bar_lbl.offset_right = 0.0
-		bar_lbl.offset_top = 0.0
-		bar_lbl.offset_bottom = 0.0
-		bar_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		bar_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-
-	# Синхронізуємо нижню 3px шкалу XP із зафіксованим GOLD_ANTIQUE (#C9AC77)
-	if xp_bar_bottom != null:
-		var xp_fill: StyleBoxFlat = StyleBoxFlat.new()
-		xp_fill.bg_color = UIPalette.XP_GOLD
-		xp_bar_bottom.add_theme_stylebox_override("fill", xp_fill)
-
-## Переводить нижню праву панель іконок HUD у компактні золоті іконки на круглих тушевих медальйонах
-func _setup_frameless_hud_icon_bar() -> void:
-	if hud_icon_bar == null:
-		return
-
-	_hud_icon_style_normal = _make_hud_medallion_style(TEX_HUD_ICON_BG_NORMAL)
-	_hud_icon_style_hover = _make_hud_medallion_style(TEX_HUD_ICON_BG_HOVER)
-	_hud_icon_style_pressed = _make_hud_medallion_style(TEX_HUD_ICON_BG_PRESSED)
-
-	hud_icon_bar.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
-	hud_icon_bar.anchor_left = 1.0
-	hud_icon_bar.anchor_right = 1.0
-	hud_icon_bar.anchor_top = 1.0
-	hud_icon_bar.anchor_bottom = 1.0
-	hud_icon_bar.offset_left = -350.0
-	hud_icon_bar.offset_right = -16.0
-	hud_icon_bar.offset_top = -54.0
-	hud_icon_bar.offset_bottom = -10.0
-	hud_icon_bar.clip_contents = false
-	hud_icon_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
-
-	if hud_icon_bar is HBoxContainer:
-		var hbox: HBoxContainer = hud_icon_bar as HBoxContainer
-		hbox.alignment = BoxContainer.ALIGNMENT_END
-		hbox.add_theme_constant_override("separation", 8)
-
-	# Створюємо 3 нові кнопки-заглушки: Щоденні нагороди, Навички, Квести
-	_btn_daily_open = _create_frameless_hud_button("BtnDailyOpen", ICON_HUD_DAILY, func() -> void: _show_coming_soon_toast("SM_DAILY_TITLE"))
-	_btn_skills_open = _create_frameless_hud_button("BtnSkillsOpen", ICON_HUD_SKILLS, func() -> void: _show_coming_soon_toast("SM_SKILLS_TITLE"))
-	_btn_quests_open = _create_frameless_hud_button("BtnQuestsOpen", ICON_HUD_QUESTS, func() -> void: _show_coming_soon_toast("SM_QUESTS_TITLE"))
-
-	hud_icon_bar.add_child(_btn_daily_open)
-	hud_icon_bar.add_child(_btn_skills_open)
-	hud_icon_bar.add_child(_btn_quests_open)
-
-	# Переводимо існуючі кнопки Інвентарю, Кодексу та Меню на нові золоті іконки без рамок і фону
-	_style_frameless_hud_icon_btn(btn_codex_open, ICON_HUD_CODEX)
-	_style_frameless_hud_icon_btn(btn_inventory_open, ICON_HUD_INVENTORY)
-	_style_frameless_hud_icon_btn(btn_menu_open, ICON_HUD_MENU)
-
-	# Чіткий порядок зліва направо (Меню завжди в крайньому правому куті)
-	var ordered_btns: Array[BaseButton] = [
-		_btn_daily_open,
-		_btn_skills_open,
-		_btn_quests_open,
-		btn_codex_open,
-		btn_inventory_open,
-		btn_menu_open
-	]
-	var child_idx: int = 0
-	for b: BaseButton in ordered_btns:
-		if b != null and b.get_parent() == hud_icon_bar:
-			hud_icon_bar.move_child(b, child_idx)
-			child_idx += 1
-
-func _create_frameless_hud_button(node_name: String, icon_path: String, on_pressed: Callable) -> Button:
-	var btn: Button = Button.new()
-	btn.name = node_name
-	btn.pressed.connect(on_pressed)
-	_style_frameless_hud_icon_btn(btn, icon_path)
-	return btn
-
-func _make_hud_medallion_style(tex_path: String) -> StyleBoxTexture:
-	var st: StyleBoxTexture = StyleBoxTexture.new()
-	if ResourceLoader.exists(tex_path):
-		st.texture = load(tex_path) as Texture2D
-	st.content_margin_left = HUD_ICON_PAD_X
-	st.content_margin_right = HUD_ICON_PAD_X
-	st.content_margin_top = HUD_ICON_PAD_Y
-	st.content_margin_bottom = HUD_ICON_PAD_Y
-	return st
-
-func _style_frameless_hud_icon_btn(btn: BaseButton, icon_path: String) -> void:
-	if btn == null:
-		return
-
-	btn.mouse_filter = Control.MOUSE_FILTER_STOP
-	btn.focus_mode = Control.FOCUS_NONE
-	btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	btn.custom_minimum_size = Vector2(HUD_ICON_WIDTH, HUD_ICON_HEIGHT)
-	btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	btn.pivot_offset = Vector2(HUD_ICON_WIDTH * 0.5, HUD_ICON_HEIGHT * 0.5)
-
-	btn.add_theme_stylebox_override("normal", _hud_icon_style_normal)
-	btn.add_theme_stylebox_override("hover", _hud_icon_style_hover)
-	btn.add_theme_stylebox_override("pressed", _hud_icon_style_pressed)
-	btn.add_theme_stylebox_override("focus", _hud_icon_style_hover)
-	btn.add_theme_stylebox_override("disabled", _hud_icon_style_normal)
-
-	btn.add_theme_color_override("icon_normal_color", Color(1.0, 1.0, 1.0, 0.96))
-	btn.add_theme_color_override("icon_hover_color", Color(1.22, 1.15, 1.02, 1.0))
-	btn.add_theme_color_override("icon_pressed_color", Color(0.82, 0.76, 0.66, 1.0))
-
-	if btn is Button:
-		var regular_btn: Button = btn as Button
-		regular_btn.text = ""
-		regular_btn.flat = false
-		regular_btn.expand_icon = true
-		regular_btn.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		if ResourceLoader.exists(icon_path):
-			regular_btn.icon = load(icon_path) as Texture2D
-
 ## Коротке повідомлення для розділів-заглушок (Квести, Навички, Щоденні нагороди)
 func _show_coming_soon_toast(feature_title_key: String) -> void:
 	if _feature_toast_label == null:
@@ -405,41 +279,54 @@ func _show_coming_soon_toast(feature_title_key: String) -> void:
 	_feature_toast_tween.tween_property(_feature_toast_label, "modulate:a", 0.0, 0.45)
 	_feature_toast_tween.tween_callback(_feature_toast_label.hide)
 
-## Створення об'єднаного вікна Гравця + Інвентарю з Drag & Drop, картки предмета, сенсорних кнопок та налаштувань
+## Прив'язка всіх вікон зі сцени game_ui.tscn (із резервним створенням через .tscn, якщо вузол відсутній)
 func _setup_dynamic_ui_panels() -> void:
 	if windows != null:
-		# Перший шар: перехоплювач скидання предмета поза вікнами (не блокує кліки атаки поза перетягуванням)
-		_world_drop_zone = WorldDropZone.new()
-		_world_drop_zone.item_dropped_outside.connect(_on_drop_requested)
-		windows.add_child(_world_drop_zone)
+		_world_drop_zone = windows.get_node_or_null("WorldDropZone") as WorldDropZone
+		if _world_drop_zone == null:
+			_world_drop_zone = WorldDropZone.new()
+			windows.add_child(_world_drop_zone)
+		if not _world_drop_zone.item_dropped_outside.is_connected(_on_drop_requested):
+			_world_drop_zone.item_dropped_outside.connect(_on_drop_requested)
 
-		# Об'єднаний правий контейнер: CharacterWindow стикується впритул ліворуч від InventoryWindow
-		_inventory_dock = HBoxContainer.new()
-		_inventory_dock.name = "InventoryDock"
-		_inventory_dock.set_anchors_preset(Control.PRESET_CENTER_RIGHT)
-		_inventory_dock.anchor_left = 1.0
-		_inventory_dock.anchor_right = 1.0
-		_inventory_dock.anchor_top = 0.5
-		_inventory_dock.anchor_bottom = 0.5
-		_inventory_dock.offset_left = -1012.0
-		_inventory_dock.offset_right = -28.0
-		_inventory_dock.offset_top = -360.0
-		_inventory_dock.offset_bottom = 340.0
-		_inventory_dock.grow_horizontal = Control.GROW_DIRECTION_BEGIN
-		_inventory_dock.alignment = BoxContainer.ALIGNMENT_END
-		_inventory_dock.add_theme_constant_override("separation", 0)
-		_inventory_dock.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		windows.add_child(_inventory_dock)
+		_inventory_dock = windows.get_node_or_null("InventoryDock") as HBoxContainer
+		if _inventory_dock == null:
+			_inventory_dock = HBoxContainer.new()
+			_inventory_dock.name = "InventoryDock"
+			_inventory_dock.set_anchors_preset(Control.PRESET_CENTER_RIGHT)
+			_inventory_dock.anchor_left = 1.0
+			_inventory_dock.anchor_right = 1.0
+			_inventory_dock.anchor_top = 0.5
+			_inventory_dock.anchor_bottom = 0.5
+			_inventory_dock.offset_top = -360.0
+			_inventory_dock.offset_bottom = 340.0
+			_inventory_dock.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+			_inventory_dock.alignment = BoxContainer.ALIGNMENT_END
+			_inventory_dock.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			windows.add_child(_inventory_dock)
 
-		_character_window = CharacterWindow.new()
-		_character_window.mouse_filter = Control.MOUSE_FILTER_STOP
+		_item_action_card = _inventory_dock.get_node_or_null("ItemActionCard") as ItemActionCard
+		if _item_action_card == null:
+			_item_action_card = ItemActionCard.instantiate_scene()
+			_inventory_dock.add_child(_item_action_card)
+		_item_action_card.equip_requested.connect(_on_equip_requested)
+		_item_action_card.use_requested.connect(_on_use_requested)
+		_item_action_card.drop_requested.connect(_on_drop_requested)
+		_item_action_card.card_closed.connect(_on_item_card_closed)
+
+		_character_window = _inventory_dock.get_node_or_null("CharacterWindow") as CharacterWindow
+		if _character_window == null:
+			_character_window = CharacterWindow.instantiate_scene()
+			_inventory_dock.add_child(_character_window)
 		_character_window.unequip_requested.connect(_on_unequip_requested)
 		_character_window.equip_drop_requested.connect(_on_equip_drop_requested)
 		_character_window.allocate_stat_requested.connect(_on_allocate_stat_requested)
-		_inventory_dock.add_child(_character_window)
+		_character_window.deallocate_stat_requested.connect(_on_deallocate_stat_requested)
 
-		_inventory_window = InventoryWindow.new()
-		_inventory_window.mouse_filter = Control.MOUSE_FILTER_STOP
+		_inventory_window = _inventory_dock.get_node_or_null("InventoryWindow") as InventoryWindow
+		if _inventory_window == null:
+			_inventory_window = InventoryWindow.instantiate_scene()
+			_inventory_dock.add_child(_inventory_window)
 		_inventory_window.slot_selected.connect(_select_inventory_slot)
 		_inventory_window.slot_quick_action_requested.connect(_on_slot_quick_action_requested)
 		_inventory_window.item_swap_requested.connect(_on_item_swap_requested)
@@ -448,15 +335,8 @@ func _setup_dynamic_ui_panels() -> void:
 		_inventory_window.toggle_character_panel_requested.connect(_on_toggle_character_panel_requested)
 		_inventory_window.delete_items_requested.connect(_on_delete_items_requested)
 		_inventory_window.close_requested.connect(toggle_inventory)
-		_inventory_dock.add_child(_inventory_window)
 
-		_item_action_card = ItemActionCard.new()
-		_item_action_card.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		_item_action_card.equip_requested.connect(_on_equip_requested)
-		_item_action_card.use_requested.connect(_on_use_requested)
-		_item_action_card.drop_requested.connect(_on_drop_requested)
-		_item_action_card.card_closed.connect(_on_item_card_closed)
-		windows.add_child(_item_action_card)
+		_apply_inventory_dock_layout()
 
 		# Відновлюємо збережений стан лівої панелі Гравця (відкрита / згорнута)
 		var init_settings: GameSettings = GameSettings.get_instance()
@@ -464,118 +344,117 @@ func _setup_dynamic_ui_panels() -> void:
 		_apply_character_panel_state(char_open)
 
 	if gameplay_hud != null:
-		_fps_label = Label.new()
-		_fps_label.name = "HUDFpsLabel"
-		_fps_label.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-		_fps_label.anchor_left = 1.0
-		_fps_label.anchor_right = 1.0
-		_fps_label.offset_left = -130.0
-		_fps_label.offset_right = -20.0
-		_fps_label.offset_top = 16.0
-		_fps_label.offset_bottom = 44.0
-		_fps_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-		_fps_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		_fps_label.add_theme_font_size_override("font_size", 16)
-		_fps_label.add_theme_color_override("font_color", UIPalette.GOLD_ANTIQUE)
-		_fps_label.add_theme_color_override("font_outline_color", UIPalette.TEXT_OUTLINE)
-		_fps_label.add_theme_constant_override("outline_size", 3)
-		_fps_label.text = "FPS: 60"
-		_fps_label.visible = false
-		gameplay_hud.add_child(_fps_label)
+		_fps_label = gameplay_hud.get_node_or_null("HUDFpsLabel") as Label
+		if _fps_label == null:
+			_fps_label = Label.new()
+			_fps_label.name = "HUDFpsLabel"
+			_fps_label.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+			_fps_label.offset_left = -130.0
+			_fps_label.offset_right = -20.0
+			_fps_label.offset_top = 16.0
+			_fps_label.offset_bottom = 44.0
+			_fps_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+			_fps_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			_fps_label.add_theme_font_size_override("font_size", 16)
+			_fps_label.add_theme_color_override("font_color", UIPalette.GOLD_ANTIQUE)
+			_fps_label.add_theme_color_override("font_outline_color", UIPalette.TEXT_OUTLINE)
+			_fps_label.add_theme_constant_override("outline_size", 3)
+			_fps_label.text = "FPS: 60"
+			_fps_label.visible = false
+			gameplay_hud.add_child(_fps_label)
 
 		_touch_controls = TouchControls.new()
 		_touch_controls.move_axis_changed.connect(_on_touch_move_axis)
 		_touch_controls.attack_pressed.connect(_on_touch_attack_pressed)
 		gameplay_hud.add_child(_touch_controls)
 
-		# Показник відсотка досвіду в лівому нижньому кутку прямо над 3px шкалою XP (EXP 64.28%)
-		_hud_xp_percent_label = Label.new()
-		_hud_xp_percent_label.name = "HUDExpPercentLabel"
-		_hud_xp_percent_label.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
-		_hud_xp_percent_label.anchor_left = 0.0
-		_hud_xp_percent_label.anchor_right = 0.0
-		_hud_xp_percent_label.anchor_top = 1.0
-		_hud_xp_percent_label.anchor_bottom = 1.0
-		_hud_xp_percent_label.offset_left = 14.0
-		_hud_xp_percent_label.offset_right = 240.0
-		_hud_xp_percent_label.offset_top = -31.0
-		_hud_xp_percent_label.offset_bottom = -6.0
-		_hud_xp_percent_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-		_hud_xp_percent_label.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
-		_hud_xp_percent_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		_hud_xp_percent_label.add_theme_font_size_override("font_size", 16)
-		_hud_xp_percent_label.add_theme_color_override("font_color", UIPalette.GOLD_BRIGHT)
-		_hud_xp_percent_label.add_theme_color_override("font_outline_color", UIPalette.TEXT_OUTLINE)
-		_hud_xp_percent_label.add_theme_constant_override("outline_size", 4)
-		_hud_xp_percent_label.add_theme_color_override("font_shadow_color", Color(0.0, 0.0, 0.0, 0.78))
-		_hud_xp_percent_label.add_theme_constant_override("shadow_offset_x", 0)
-		_hud_xp_percent_label.add_theme_constant_override("shadow_offset_y", 1)
-		_hud_xp_percent_label.text = "EXP 0.00%"
-		gameplay_hud.add_child(_hud_xp_percent_label)
+		_hud_xp_percent_label = gameplay_hud.get_node_or_null("HUDExpPercentLabel") as Label
+		if _hud_xp_percent_label == null:
+			_hud_xp_percent_label = Label.new()
+			_hud_xp_percent_label.name = "HUDExpPercentLabel"
+			_hud_xp_percent_label.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
+			_hud_xp_percent_label.offset_left = 14.0
+			_hud_xp_percent_label.offset_right = 240.0
+			_hud_xp_percent_label.offset_top = -31.0
+			_hud_xp_percent_label.offset_bottom = -6.0
+			_hud_xp_percent_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+			_hud_xp_percent_label.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
+			_hud_xp_percent_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			_hud_xp_percent_label.add_theme_font_size_override("font_size", 16)
+			_hud_xp_percent_label.add_theme_color_override("font_color", UIPalette.GOLD_BRIGHT)
+			_hud_xp_percent_label.add_theme_color_override("font_outline_color", UIPalette.TEXT_OUTLINE)
+			_hud_xp_percent_label.add_theme_constant_override("outline_size", 4)
+			_hud_xp_percent_label.text = "EXP 0.00%"
+			gameplay_hud.add_child(_hud_xp_percent_label)
 
-		# Ненав'язливий індикатор автозбереження у верхньому лівому/нижньому куті HUD
-		_autosave_label = Label.new()
-		_autosave_label.name = "HUDAutosaveLabel"
-		_autosave_label.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-		_autosave_label.anchor_left = 1.0
-		_autosave_label.anchor_right = 1.0
-		_autosave_label.anchor_top = 0.0
-		_autosave_label.anchor_bottom = 0.0
-		_autosave_label.offset_left = -240.0
-		_autosave_label.offset_right = -20.0
-		_autosave_label.offset_top = 46.0
-		_autosave_label.offset_bottom = 74.0
-		_autosave_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-		_autosave_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		_autosave_label.add_theme_font_size_override("font_size", 14)
-		_autosave_label.add_theme_color_override("font_color", UIPalette.GOLD_ANTIQUE)
-		_autosave_label.add_theme_color_override("font_outline_color", UIPalette.TEXT_OUTLINE)
-		_autosave_label.add_theme_constant_override("outline_size", 3)
-		_autosave_label.text = "Автозбереження ✓"
-		_autosave_label.hide()
-		gameplay_hud.add_child(_autosave_label)
+		_autosave_label = gameplay_hud.get_node_or_null("HUDAutosaveLabel") as Label
+		if _autosave_label == null:
+			_autosave_label = Label.new()
+			_autosave_label.name = "HUDAutosaveLabel"
+			_autosave_label.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+			_autosave_label.offset_left = -240.0
+			_autosave_label.offset_right = -20.0
+			_autosave_label.offset_top = 46.0
+			_autosave_label.offset_bottom = 74.0
+			_autosave_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+			_autosave_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			_autosave_label.add_theme_font_size_override("font_size", 14)
+			_autosave_label.add_theme_color_override("font_color", UIPalette.GOLD_ANTIQUE)
+			_autosave_label.add_theme_color_override("font_outline_color", UIPalette.TEXT_OUTLINE)
+			_autosave_label.add_theme_constant_override("outline_size", 3)
+			_autosave_label.text = "Автозбереження ✓"
+			_autosave_label.hide()
+			gameplay_hud.add_child(_autosave_label)
 
-		# Ненав'язливе повідомлення про розділи в розробці (Квести / Навички / Щоденні нагороди)
-		_feature_toast_label = Label.new()
-		_feature_toast_label.name = "HUDFeatureToast"
-		_feature_toast_label.set_anchors_preset(Control.PRESET_CENTER_TOP)
-		_feature_toast_label.anchor_left = 0.5
-		_feature_toast_label.anchor_right = 0.5
-		_feature_toast_label.anchor_top = 0.0
-		_feature_toast_label.anchor_bottom = 0.0
-		_feature_toast_label.offset_left = -260.0
-		_feature_toast_label.offset_right = 260.0
-		_feature_toast_label.offset_top = 18.0
-		_feature_toast_label.offset_bottom = 50.0
-		_feature_toast_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		_feature_toast_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		_feature_toast_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		_feature_toast_label.add_theme_font_size_override("font_size", 16)
-		_feature_toast_label.add_theme_color_override("font_color", UIPalette.GOLD_BRIGHT)
-		_feature_toast_label.add_theme_color_override("font_outline_color", UIPalette.TEXT_OUTLINE)
-		_feature_toast_label.add_theme_constant_override("outline_size", 4)
-		_feature_toast_label.hide()
-		gameplay_hud.add_child(_feature_toast_label)
+		_feature_toast_label = gameplay_hud.get_node_or_null("HUDFeatureToast") as Label
+		if _feature_toast_label == null:
+			_feature_toast_label = Label.new()
+			_feature_toast_label.name = "HUDFeatureToast"
+			_feature_toast_label.set_anchors_preset(Control.PRESET_CENTER_TOP)
+			_feature_toast_label.offset_left = -260.0
+			_feature_toast_label.offset_right = 260.0
+			_feature_toast_label.offset_top = 18.0
+			_feature_toast_label.offset_bottom = 50.0
+			_feature_toast_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			_feature_toast_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+			_feature_toast_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			_feature_toast_label.add_theme_font_size_override("font_size", 16)
+			_feature_toast_label.add_theme_color_override("font_color", UIPalette.GOLD_BRIGHT)
+			_feature_toast_label.add_theme_color_override("font_outline_color", UIPalette.TEXT_OUTLINE)
+			_feature_toast_label.add_theme_constant_override("outline_size", 4)
+			_feature_toast_label.hide()
+			gameplay_hud.add_child(_feature_toast_label)
 
-	_dialogue_window = NpcDialogueWindow.new()
+	_dialogue_window = get_node_or_null("NpcDialogueWindow") as NpcDialogueWindow
+	if _dialogue_window == null:
+		_dialogue_window = NpcDialogueWindow.instantiate_scene()
+		add_child(_dialogue_window)
 	_dialogue_window.trade_requested.connect(_on_npc_trade_requested)
 	_dialogue_window.workshop_requested.connect(_on_npc_workshop_requested)
 	_dialogue_window.closed.connect(_on_npc_dialogue_closed)
-	add_child(_dialogue_window)
 
-	_shop_window = ShopWindow.new()
+	_shop_window = get_node_or_null("ShopWindow") as ShopWindow
+	if _shop_window == null:
+		_shop_window = ShopWindow.instantiate_scene()
+		add_child(_shop_window)
 	_shop_window.closed.connect(_on_npc_shop_closed)
-	add_child(_shop_window)
 
-	_blacksmith_window = BlacksmithWindow.new()
+	_blacksmith_window = get_node_or_null("BlacksmithWindow") as BlacksmithWindow
+	if _blacksmith_window == null:
+		_blacksmith_window = BlacksmithWindow.instantiate_scene()
+		add_child(_blacksmith_window)
 	_blacksmith_window.closed.connect(_on_npc_shop_closed)
-	add_child(_blacksmith_window)
 
-	_codex_window = CodexWindow.new()
+	_codex_window = get_node_or_null("CodexWindow") as CodexWindow
+	if _codex_window == null:
+		_codex_window = CodexWindow.instantiate_scene()
+		add_child(_codex_window)
 	_codex_window.closed.connect(_on_codex_closed)
-	add_child(_codex_window)
 
-	_side_menu_drawer = SideMenuDrawer.new()
+	_side_menu_drawer = get_node_or_null("SideMenuDrawer") as SideMenuDrawer
+	if _side_menu_drawer == null:
+		_side_menu_drawer = SideMenuDrawer.instantiate_scene()
+		add_child(_side_menu_drawer)
 	_side_menu_drawer.inventory_requested.connect(_on_side_menu_inventory_requested)
 	_side_menu_drawer.character_requested.connect(_on_side_menu_character_requested)
 	_side_menu_drawer.codex_requested.connect(_on_side_menu_codex_requested)
@@ -585,13 +464,16 @@ func _setup_dynamic_ui_panels() -> void:
 	_side_menu_drawer.main_menu_requested.connect(_on_quit_pressed)
 	_side_menu_drawer.exit_game_requested.connect(_on_exit_game_pressed)
 	_side_menu_drawer.closed.connect(_sync_touch_controls_state)
-	add_child(_side_menu_drawer)
 
-	_settings_window = SettingsWindow.new()
-	add_child(_settings_window)
+	_settings_window = get_node_or_null("SettingsWindow") as SettingsWindow
+	if _settings_window == null:
+		_settings_window = SettingsWindow.instantiate_scene()
+		add_child(_settings_window)
 
-	_confirm_dialog = ConfirmDialog.new()
-	add_child(_confirm_dialog)
+	_confirm_dialog = get_node_or_null("ConfirmDialog") as ConfirmDialog
+	if _confirm_dialog == null:
+		_confirm_dialog = ConfirmDialog.instantiate_scene()
+		add_child(_confirm_dialog)
 
 	_build_delete_confirm_modal()
 
@@ -627,8 +509,7 @@ func _build_delete_confirm_modal() -> void:
 	_delete_confirm_title = Label.new()
 	_delete_confirm_title.text = LocalizationManager.t("INV_DEL_TITLE")
 	_delete_confirm_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_delete_confirm_title.add_theme_font_size_override("font_size", 21)
-	_delete_confirm_title.add_theme_color_override("font_color", Color(0.96, 0.56, 0.46))
+	UIPalette.style_window_title(_delete_confirm_title, UIPalette.STAT_NEGATIVE)
 	vbox.add_child(_delete_confirm_title)
 
 	vbox.add_child(HSeparator.new())
@@ -725,7 +606,7 @@ func _make_compact_modal_btn(label_text: String, min_width: float) -> Button:
 	btn.text = label_text
 	btn.custom_minimum_size = Vector2(min_width, 32.0)
 	btn.focus_mode = Control.FOCUS_NONE
-	btn.add_theme_font_size_override("font_size", 13)
+	btn.add_theme_font_size_override("font_size", 15)
 	var st_norm: StyleBoxTexture = StyleBoxTexture.new()
 	if ResourceLoader.exists("res://ui/sprites/btn_ink_sq_normal.png"):
 		st_norm.texture = load("res://ui/sprites/btn_ink_sq_normal.png") as Texture2D
@@ -789,6 +670,15 @@ func _apply_ui_settings() -> void:
 		_fps_label.visible = settings.show_fps_counter
 	if _touch_controls != null:
 		_touch_controls.set_force_enabled(settings.force_touch_controls)
+
+	# Фіксовані компактні цифри всередині 16 px смужок HP/MP і ромба рівня лишаємо в точних межах фрейму
+	if hp_label != null:
+		hp_label.set_meta("ignore_text_scale", true)
+	if mp_label != null:
+		mp_label.set_meta("ignore_text_scale", true)
+	if level_badge_label != null:
+		level_badge_label.set_meta("ignore_text_scale", true)
+	UIPalette.apply_current_text_scale(self)
 
 	_sync_touch_controls_state()
 
@@ -1084,22 +974,15 @@ func _apply_character_panel_state(is_open: bool) -> void:
 		_character_window.visible = is_open
 	if _inventory_window != null:
 		_inventory_window.set_character_panel_open(is_open)
-	_position_item_action_card(is_open)
 
-## Розташовує картку обраного предмета (та парне порівняння) ліворуч від об'єднаного вікна
-func _position_item_action_card(char_panel_open: bool) -> void:
-	if _item_action_card == null:
-		return
-	_item_action_card.set_anchors_preset(Control.PRESET_CENTER_RIGHT)
-	_item_action_card.anchor_left = 1.0
-	_item_action_card.anchor_right = 1.0
-	_item_action_card.anchor_top = 0.5
-	_item_action_card.anchor_bottom = 0.5
-	var right_edge: float = -1024.0 if char_panel_open else -560.0
-	_item_action_card.offset_left = right_edge - 620.0
-	_item_action_card.offset_right = right_edge
-	_item_action_card.offset_top = -270.0
-	_item_action_card.offset_bottom = 270.0
+## Застосовує правий відступ і єдину відстань між усіма вікнами інвентарної групи
+func _apply_inventory_dock_layout() -> void:
+	if _inventory_dock != null:
+		_inventory_dock.offset_right = -inventory_right_margin
+		_inventory_dock.offset_left = -inventory_right_margin - 1760.0
+		_inventory_dock.add_theme_constant_override("separation", inventory_window_gap)
+	if _item_action_card != null:
+		_item_action_card.set_card_gap(inventory_window_gap)
 
 func _refresh_all_ui() -> void:
 	update_inventory_visuals()
@@ -1266,6 +1149,11 @@ func _on_unequip_requested(slot_type: int) -> void:
 func _on_allocate_stat_requested(stat_name: String) -> void:
 	if player_node != null and is_instance_valid(player_node) and player_node.experience != null:
 		player_node.experience.allocate_stat_point(stat_name, 1)
+		_refresh_all_ui()
+
+func _on_deallocate_stat_requested(stat_name: String) -> void:
+	if player_node != null and is_instance_valid(player_node) and player_node.experience != null:
+		player_node.experience.deallocate_stat_point(stat_name, 1)
 		_refresh_all_ui()
 
 # --- ОБРОБКА ВВОДУ ---

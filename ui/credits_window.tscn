@@ -1,0 +1,233 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/credits_window.gd" id="1_script"]
+[ext_resource type="FontFile" path="res://ui/fonts/main_bold.ttf" id="2_font_bold"]
+[ext_resource type="Texture2D" path="res://ui/sprites/icons/icon_close_ink.png" id="3_icon_close"]
+[ext_resource type="Texture2D" path="res://ui/sprites/subpanel_ink.png" id="4_subpanel"]
+
+[sub_resource type="FontVariation" id="FontVariation_title"]
+base_font = ExtResource("2_font_bold")
+opentype_features = {
+1819178349: 1,
+1869509997: 0
+}
+
+[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_credit_row"]
+content_margin_left = 14.0
+content_margin_top = 8.0
+content_margin_right = 14.0
+content_margin_bottom = 8.0
+texture = ExtResource("4_subpanel")
+texture_margin_left = 14.0
+texture_margin_top = 10.0
+texture_margin_right = 14.0
+texture_margin_bottom = 10.0
+modulate_color = Color(0.92, 0.9, 0.86, 0.56)
+
+[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_close"]
+
+[node name="CreditsWindow" type="Control"]
+process_mode = 3
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_script")
+
+[node name="Backdrop" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.071, 0.067, 0.063, 0.82)
+
+[node name="Center" type="CenterContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="MainPanel" type="PanelContainer" parent="Center"]
+custom_minimum_size = Vector2(600, 440)
+layout_mode = 2
+
+[node name="MainVBox" type="VBoxContainer" parent="Center/MainPanel"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="TitleLabel" type="Label" parent="Center/MainPanel/MainVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.788, 0.675, 0.467, 1)
+theme_override_fonts/font = SubResource("FontVariation_title")
+theme_override_font_sizes/font_size = 16
+text = "АВТОРИ"
+horizontal_alignment = 1
+
+[node name="Separator" type="HSeparator" parent="Center/MainPanel/MainVBox"]
+layout_mode = 2
+
+[node name="RowCreator" type="PanelContainer" parent="Center/MainPanel/MainVBox"]
+layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBoxTexture_credit_row")
+
+[node name="VBox" type="VBoxContainer" parent="Center/MainPanel/MainVBox/RowCreator"]
+layout_mode = 2
+theme_override_constants/separation = 2
+
+[node name="RoleCreator" type="Label" parent="Center/MainPanel/MainVBox/RowCreator/VBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.788, 0.675, 0.467, 1)
+theme_override_font_sizes/font_size = 14
+text = "Ідея, геймдизайн, арт та збірка"
+horizontal_alignment = 1
+
+[node name="NameCreator" type="Label" parent="Center/MainPanel/MainVBox/RowCreator/VBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.918, 0.878, 0.804, 1)
+theme_override_font_sizes/font_size = 16
+text = "Автор проєкту"
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="RowTech" type="PanelContainer" parent="Center/MainPanel/MainVBox"]
+layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBoxTexture_credit_row")
+
+[node name="VBox" type="VBoxContainer" parent="Center/MainPanel/MainVBox/RowTech"]
+layout_mode = 2
+theme_override_constants/separation = 2
+
+[node name="RoleTech" type="Label" parent="Center/MainPanel/MainVBox/RowTech/VBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.788, 0.675, 0.467, 1)
+theme_override_font_sizes/font_size = 14
+text = "Технічна архітектура та програмування"
+horizontal_alignment = 1
+
+[node name="NameTech" type="Label" parent="Center/MainPanel/MainVBox/RowTech/VBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.918, 0.878, 0.804, 1)
+theme_override_font_sizes/font_size = 16
+text = "GDScript 2.0"
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="RowEngine" type="PanelContainer" parent="Center/MainPanel/MainVBox"]
+layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBoxTexture_credit_row")
+
+[node name="VBox" type="VBoxContainer" parent="Center/MainPanel/MainVBox/RowEngine"]
+layout_mode = 2
+theme_override_constants/separation = 2
+
+[node name="RoleEngine" type="Label" parent="Center/MainPanel/MainVBox/RowEngine/VBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.788, 0.675, 0.467, 1)
+theme_override_font_sizes/font_size = 14
+text = "Ігровий рушій"
+horizontal_alignment = 1
+
+[node name="NameEngine" type="Label" parent="Center/MainPanel/MainVBox/RowEngine/VBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.918, 0.878, 0.804, 1)
+theme_override_font_sizes/font_size = 16
+text = "Godot Engine 4"
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="RowFont" type="PanelContainer" parent="Center/MainPanel/MainVBox"]
+layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBoxTexture_credit_row")
+
+[node name="VBox" type="VBoxContainer" parent="Center/MainPanel/MainVBox/RowFont"]
+layout_mode = 2
+theme_override_constants/separation = 2
+
+[node name="RoleFont" type="Label" parent="Center/MainPanel/MainVBox/RowFont/VBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.788, 0.675, 0.467, 1)
+theme_override_font_sizes/font_size = 14
+text = "Шрифт"
+horizontal_alignment = 1
+
+[node name="NameFont" type="Label" parent="Center/MainPanel/MainVBox/RowFont/VBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.918, 0.878, 0.804, 1)
+theme_override_font_sizes/font_size = 16
+text = "Alegreya (OFL)"
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="FooterLabel" type="Label" parent="Center/MainPanel/MainVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.71, 0.671, 0.604, 1)
+theme_override_font_sizes/font_size = 14
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="VersionLabel" type="Label" parent="Center/MainPanel/MainVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.49, 0.459, 0.408, 1)
+theme_override_font_sizes/font_size = 14
+text = "версія: 0.1.0"
+horizontal_alignment = 1
+
+[node name="ButtonsRow" type="HBoxContainer" parent="Center/MainPanel/MainVBox"]
+layout_mode = 2
+alignment = 1
+
+[node name="BtnClose" type="Button" parent="Center/MainPanel/MainVBox/ButtonsRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(180, 44)
+layout_mode = 2
+focus_mode = 0
+text = "Назад"
+
+[node name="CornerCloseLayer" type="Control" parent="Center/MainPanel"]
+layout_mode = 2
+mouse_filter = 2
+
+[node name="BtnCornerClose" type="Button" parent="Center/MainPanel/CornerCloseLayer"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(24, 24)
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -10.0
+offset_top = -12.0
+offset_right = 14.0
+offset_bottom = 12.0
+grow_horizontal = 0
+tooltip_text = "Закрити [Esc]"
+focus_mode = 0
+mouse_default_cursor_shape = 2
+theme_override_colors/icon_normal_color = Color(0.94, 0.91, 0.86, 0.94)
+theme_override_colors/icon_pressed_color = Color(0.82, 0.76, 0.64, 0.96)
+theme_override_colors/icon_hover_color = Color(1.25, 1.18, 1.04, 1)
+theme_override_styles/normal = SubResource("StyleBoxEmpty_close")
+theme_override_styles/pressed = SubResource("StyleBoxEmpty_close")
+theme_override_styles/hover = SubResource("StyleBoxEmpty_close")
+theme_override_styles/disabled = SubResource("StyleBoxEmpty_close")
+theme_override_styles/focus = SubResource("StyleBoxEmpty_close")
+icon = ExtResource("3_icon_close")
+icon_alignment = 1
+expand_icon = true
