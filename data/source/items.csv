@@ -1,21 +1,21 @@
 id,name,type,rarity,description,icon_path,price,is_stackable,max_stack_size,slot_type,damage,defense,attack_range,attack_speed,bonus_str,bonus_dex,bonus_int,bonus_con,bonus_spd,equipment_texture_path
-res_0001,Вовча Шкура,RESOURCE,COMMON,Шматок старої шкіри. Можна продати або вичинити у коваля.,res://assets/icons/res_0001.png,15,true,999,NONE,0,0,0,0,0,0,0,0,0,
-res_0002,Ікло Орка,RESOURCE,UNCOMMON,Міцне ікло лісового орка. Цінний матеріал для коваля.,res://assets/icons/res_0002.png,45,true,999,NONE,0,0,0,0,0,0,0,0,0,
-res_0003,Деревина,RESOURCE,COMMON,Свіжозрубана деревина для крафту держаків та вугілля.,res://assets/icons/res_0003.png,10,true,999,NONE,0,0,0,0,0,0,0,0,0,
-res_0004,Залізна Руда,RESOURCE,COMMON,Важка руда з жил. Переплавляється у сталеві злитки.,res://assets/icons/res_0004.png,18,true,999,NONE,0,0,0,0,0,0,0,0,0,
-res_0005,Лікувальна Трава,RESOURCE,COMMON,Запашне степове зілля. Основа для цілющих настоїв.,res://assets/icons/res_0005.png,12,true,999,NONE,0,0,0,0,0,0,0,0,0,
-res_0006,Магічний Кристал,RESOURCE,RARE,Уламок чарівної енергії з утилізації. Потрібен для сувоїв заточки.,res://assets/icons/res_0006.png,80,true,999,NONE,0,0,0,0,0,0,0,0,0,
-res_0007,Сталевий Злиток,RESOURCE,UNCOMMON,Загартований злиток металу. Ключовий компонент ковальства.,res://assets/icons/res_0007.png,55,true,999,NONE,0,0,0,0,0,0,0,0,0,
-res_0008,Вичинена Шкіра,RESOURCE,UNCOMMON,Якісно оброблена шкіра для міцних жупанів і ременів.,res://assets/icons/res_0008.png,48,true,999,NONE,0,0,0,0,0,0,0,0,0,
-res_0009,Лляна Нитка,RESOURCE,COMMON,Міцна сукана лляна нитка для пошиття одягу та спорядження.,res://assets/icons/res_0009.png,14,true,999,NONE,0,0,0,0,0,0,0,0,0,
-res_0010,Домоткана Тканина,RESOURCE,UNCOMMON,Щільне полотно ручної роботи. Основа для сорочок і жупанів.,res://assets/icons/res_0010.png,42,true,999,NONE,0,0,0,0,0,0,0,0,0,
-wpn_0001,Іржавий Меч,WEAPON,COMMON,Старий пошарпаний клинок. Краще ніж голі руки.,res://assets/icons/wpn_0001.png,100,false,1,WEAPON,12,0,45,1.0,1,0,0,0,0,res://environment/shabla.svg
-wpn_0002,Козацька Шабля,WEAPON,RARE,Добре загартована шабля козацького гарту.,res://assets/icons/wpn_0002.png,350,false,1,WEAPON,28,0,55,1.15,5,2,0,0,0,res://environment/shabla.svg
-wpn_0003,Дамаська Шабля,WEAPON,EPIC,Легендарний багатошаровий клинок майстра-коваля.,res://assets/icons/wpn_0003.png,850,false,1,WEAPON,46,0,60,1.25,9,5,0,2,10,res://environment/shabla.svg
-arm_0001,Шкіряний Жупан,ARMOR,UNCOMMON,Міцний жупан із дубленої шкіри. Захищає від ударів.,res://assets/icons/arm_0001.png,180,false,1,CHEST,0,12,0,0,0,1,0,3,0,
-arm_0002,Залізний Шолом,ARMOR,UNCOMMON,Кований залізний шолом із нанісником для надійного захисту голови.,res://assets/icons/arm_0002.png,210,false,1,HEAD,0,9,0,0,0,0,0,2,0,
-acc_0001,Срібний Перстень,ARMOR,RARE,Старовинний козацький перстень на удачу та швидкість.,res://assets/icons/acc_0001.png,260,false,1,ACCESSORY,0,3,0,0,2,3,0,2,25,
-acc_0002,Золота Каблучка,ARMOR,UNCOMMON,Витончена золота каблучка з рубіном. Посилює спритність і силу духу.,res://assets/icons/acc_0002.png,240,false,1,RING_2,0,2,0,0,0,2,2,1,10,
-con_0001,Зілля Здоров'я,CONSUMABLE,COMMON,Відновлює частину здоров'я у бою.,res://assets/icons/con_0001.png,50,true,99,NONE,0,0,0,0,0,0,0,0,0,
-con_0002,Сувій Заточки Зброї,RESOURCE,RARE,Підвищує рівень заточки зброї у коваля. До +3 безпечно.,res://assets/icons/con_0002.png,150,true,99,NONE,0,0,0,0,0,0,0,0,0,
-con_0003,Сувій Заточки Броні,RESOURCE,RARE,Підвищує рівень заточки броні та біжутерії у коваля. До +3 безпечно.,res://assets/icons/con_0003.png,130,true,99,NONE,0,0,0,0,0,0,0,0,0,
+res_0001,Вовча Шкура,RESOURCE,COMMON,Шматок старої шкіри. Можна продати або вичинити у коваля.,res://assets/items/icons/res_0001.png,15,true,999,NONE,0,0,0,0,0,0,0,0,0,
+res_0002,Ікло Орка,RESOURCE,UNCOMMON,Міцне ікло лісового орка. Цінний матеріал для коваля.,res://assets/items/icons/res_0002.png,45,true,999,NONE,0,0,0,0,0,0,0,0,0,
+res_0003,Деревина,RESOURCE,COMMON,Свіжозрубана деревина для крафту держаків та вугілля.,res://assets/items/icons/res_0003.png,10,true,999,NONE,0,0,0,0,0,0,0,0,0,
+res_0004,Залізна Руда,RESOURCE,COMMON,Важка руда з жил. Переплавляється у сталеві злитки.,res://assets/items/icons/res_0004.png,18,true,999,NONE,0,0,0,0,0,0,0,0,0,
+res_0005,Лікувальна Трава,RESOURCE,COMMON,Запашне степове зілля. Основа для цілющих настоїв.,res://assets/items/icons/res_0005.png,12,true,999,NONE,0,0,0,0,0,0,0,0,0,
+res_0006,Магічний Кристал,RESOURCE,RARE,Уламок чарівної енергії з утилізації. Потрібен для сувоїв заточки.,res://assets/items/icons/res_0006.png,80,true,999,NONE,0,0,0,0,0,0,0,0,0,
+res_0007,Сталевий Злиток,RESOURCE,UNCOMMON,Загартований злиток металу. Ключовий компонент ковальства.,res://assets/items/icons/res_0007.png,55,true,999,NONE,0,0,0,0,0,0,0,0,0,
+res_0008,Вичинена Шкіра,RESOURCE,UNCOMMON,Якісно оброблена шкіра для міцних жупанів і ременів.,res://assets/items/icons/res_0008.png,48,true,999,NONE,0,0,0,0,0,0,0,0,0,
+res_0009,Лляна Нитка,RESOURCE,COMMON,Міцна сукана лляна нитка для пошиття одягу та спорядження.,res://assets/items/icons/res_0009.png,14,true,999,NONE,0,0,0,0,0,0,0,0,0,
+res_0010,Домоткана Тканина,RESOURCE,UNCOMMON,Щільне полотно ручної роботи. Основа для сорочок і жупанів.,res://assets/items/icons/res_0010.png,42,true,999,NONE,0,0,0,0,0,0,0,0,0,
+wpn_0001,Іржавий Меч,WEAPON,COMMON,Старий пошарпаний клинок. Краще ніж голі руки.,res://assets/items/icons/wpn_0001.png,100,false,1,WEAPON,12,0,45,1.0,1,0,0,0,0,res://assets/items/sprites/weapon_saber.svg
+wpn_0002,Козацька Шабля,WEAPON,RARE,Добре загартована шабля козацького гарту.,res://assets/items/icons/wpn_0002.png,350,false,1,WEAPON,28,0,55,1.15,5,2,0,0,0,res://assets/items/sprites/weapon_saber.svg
+wpn_0003,Дамаська Шабля,WEAPON,EPIC,Легендарний багатошаровий клинок майстра-коваля.,res://assets/items/icons/wpn_0003.png,850,false,1,WEAPON,46,0,60,1.25,9,5,0,2,10,res://assets/items/sprites/weapon_saber.svg
+arm_0001,Шкіряний Жупан,ARMOR,UNCOMMON,Міцний жупан із дубленої шкіри. Захищає від ударів.,res://assets/items/icons/arm_0001.png,180,false,1,CHEST,0,12,0,0,0,1,0,3,0,
+arm_0002,Залізний Шолом,ARMOR,UNCOMMON,Кований залізний шолом із нанісником для надійного захисту голови.,res://assets/items/icons/arm_0002.png,210,false,1,HEAD,0,9,0,0,0,0,0,2,0,
+acc_0001,Срібний Перстень,ARMOR,RARE,Старовинний козацький перстень на удачу та швидкість.,res://assets/items/icons/acc_0001.png,260,false,1,ACCESSORY,0,3,0,0,2,3,0,2,25,
+acc_0002,Золота Каблучка,ARMOR,UNCOMMON,Витончена золота каблучка з рубіном. Посилює спритність і силу духу.,res://assets/items/icons/acc_0002.png,240,false,1,RING_2,0,2,0,0,0,2,2,1,10,
+con_0001,Зілля Здоров'я,CONSUMABLE,COMMON,Відновлює частину здоров'я у бою.,res://assets/items/icons/con_0001.png,50,true,99,NONE,0,0,0,0,0,0,0,0,0,
+con_0002,Сувій Заточки Зброї,RESOURCE,RARE,Підвищує рівень заточки зброї у коваля. До +3 безпечно.,res://assets/items/icons/con_0002.png,150,true,99,NONE,0,0,0,0,0,0,0,0,0,
+con_0003,Сувій Заточки Броні,RESOURCE,RARE,Підвищує рівень заточки броні та біжутерії у коваля. До +3 безпечно.,res://assets/items/icons/con_0003.png,130,true,99,NONE,0,0,0,0,0,0,0,0,0,

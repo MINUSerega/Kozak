@@ -1,19 +1,7 @@
 [remap]
 
-importer="csv_translation"
-type="Translation"
-uid="uid://cxwv7eiwg7sj3"
+importer="keep"
 
 [deps]
 
-files=["res://data/source/recipes.category.translation", "res://data/source/recipes.result.translation", "res://data/source/recipes.result.translation", "res://data/source/recipes.gold.translation", "res://data/source/recipes.xp.translation", "res://data/source/recipes.ingredients.translation"]
-
 source_file="res://data/source/recipes.csv"
-dest_files=["res://data/source/recipes.category.translation", "res://data/source/recipes.result.translation", "res://data/source/recipes.result.translation", "res://data/source/recipes.gold.translation", "res://data/source/recipes.xp.translation", "res://data/source/recipes.ingredients.translation"]
-
-[params]
-
-compress=1
-delimiter=0
-unescape_keys=false
-unescape_translations=true

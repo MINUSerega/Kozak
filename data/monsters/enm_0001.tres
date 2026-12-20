@@ -1,6 +1,6 @@
 [gd_resource type="Resource" script_class="MonsterData" format=3 uid="uid://5yo42n1h8j1a"]
 
-[ext_resource type="Script" uid="uid://chpy0bhlqyler" path="res://AttributeData.gd" id="1_yc6wq"]
+[ext_resource type="Script" uid="uid://chpy0bhlqyler" path="res://scripts/data/attribute_data.gd" id="1_yc6wq"]
 [ext_resource type="Script" uid="uid://ddwff8yt8al53" path="res://scripts/data/monster_data.gd" id="2_vnroh"]
 
 [sub_resource type="Resource" id="Resource_yc6wq"]

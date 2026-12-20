@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="ItemData" format=3 uid="uid://bt3y32x6pisij"]
+
+[ext_resource type="Script" uid="uid://r3tgk4c2w7ah" path="res://scripts/data/item_data.gd" id="1_ag72d"]
+[ext_resource type="Texture2D" uid="uid://bfw1lk1biagtb" path="res://assets/items/sprites/weapon_sword.png" id="1_iw62b"]
+
+[resource]
+script = ExtResource("1_ag72d")
+id = "wpn_0001"
+name = "Іржавий Меч"
+type = 0
+description = "Іржавий Меч"
+icon = ExtResource("1_iw62b")
+price = 100
+metadata/_custom_type_script = "uid://r3tgk4c2w7ah"

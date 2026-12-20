@@ -1,3 +1,23 @@
-# Godot 4+ specific ignores
+# Godot 4+ cache & local build artifacts
 .godot/
 /android/
+builds/
+*.exe
+*.pck
+*.console.exe
+*.apk
+*.aab
+*.ipa
+*.dmg
+*.zip
+*.log
+
+# Personal rough sketches archive (ignored by Godot via .gdignore too)
+_archive_drafts/
+
+# OS & editor junk
+.DS_Store
+Thumbs.db
+desktop.ini
+*.tmp
+*.bak

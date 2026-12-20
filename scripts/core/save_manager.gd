@@ -108,7 +108,7 @@ func start_new_game(slot: int = 1) -> void:
 	if promo_mgr != null:
 		promo_mgr.reset_for_new_game()
 	get_tree().paused = false
-	get_tree().change_scene_to_file("res://world.tscn")
+	get_tree().change_scene_to_file("res://scenes/world/world.tscn")
 
 ## Продовження збереженої гри з головного меню
 func continue_saved_game(slot: int = 1) -> bool:
@@ -118,7 +118,7 @@ func continue_saved_game(slot: int = 1) -> bool:
 	pending_load_slot = active_slot
 	_autosave_dirty = false
 	get_tree().paused = false
-	get_tree().change_scene_to_file("res://world.tscn")
+	get_tree().change_scene_to_file("res://scenes/world/world.tscn")
 	return true
 
 ## Викликається сценою світу після завантаження, щоб застосувати очікуване збереження

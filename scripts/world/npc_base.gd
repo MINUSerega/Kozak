@@ -238,7 +238,7 @@ func _ensure_structure() -> void:
 			_night_torch_light.range_z_min = -35
 			_night_torch_light.range_z_max = 15
 			_night_torch_light.texture_scale = 2.25
-			const SOFT_TORCH_PATH: String = "res://scenes/world/textures/light_torch_soft.svg"
+			const SOFT_TORCH_PATH: String = "res://assets/lighting/light_torch_soft.svg"
 			if ResourceLoader.exists(SOFT_TORCH_PATH):
 				_night_torch_light.texture = load(SOFT_TORCH_PATH) as Texture2D
 			else:

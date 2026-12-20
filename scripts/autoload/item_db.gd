@@ -3,7 +3,7 @@ extends Node
 ## Шлях до вихідної CSV-таблиці предметів (масштабується на 1000+ сутностей)
 const CSV_PATH: String = "res://data/source/items.csv"
 ## Резервна папка з окремими .tres ресурсами предметів
-const LEGACY_ITEMS_DIR: String = "res://items/loot/"
+const LEGACY_ITEMS_DIR: String = "res://data/items/"
 
 # Кеш шаблонів предметів у пам'яті: { item_id (String): ItemData }
 var _templates: Dictionary = {}
@@ -138,7 +138,7 @@ func _load_from_csv() -> void:
 
 	file.close()
 
-## Підхоплює кастомні .tres предмети з res://items/loot/, якщо їх ще немає у CSV
+## Підхоплює кастомні .tres предмети з res://data/items/, якщо їх ще немає у CSV
 func _load_legacy_tres_fallbacks() -> void:
 	if not DirAccess.dir_exists_absolute(LEGACY_ITEMS_DIR):
 		return

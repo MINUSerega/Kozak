@@ -1,0 +1,623 @@
+[gd_scene format=3 uid="uid://ctdkt57poavlo"]
+
+[ext_resource type="Script" uid="uid://hjayf6cjrnd5" path="res://scripts/ui/game_ui.gd" id="1_oaw30"]
+[ext_resource type="Texture2D" uid="uid://dre2j28d4f18s" path="res://ui/sprites/hud_bar_track_ink.png" id="2_bar_under"]
+[ext_resource type="Texture2D" uid="uid://11igv6mjn1ya" path="res://ui/sprites/hud_unit_banner.png" id="3_unit_banner"]
+[ext_resource type="Texture2D" uid="uid://dlr5d01fewenm" path="res://ui/sprites/icons/icon_inventory_gold.png" id="4_icon_bag"]
+[ext_resource type="Texture2D" uid="uid://ddaweapo2ifg8" path="res://ui/sprites/icons/icon_codex_gold.png" id="5_icon_codex"]
+[ext_resource type="Texture2D" uid="uid://bsmjedaifx2qo" path="res://ui/sprites/icons/icon_menu_gold.png" id="6_icon_menu"]
+[ext_resource type="Texture2D" uid="uid://ccr0j3tb4af7n" path="res://ui/sprites/hud_hp_bar_ink.png" id="7_hp_fill"]
+[ext_resource type="Texture2D" uid="uid://12iduw7kj6ry" path="res://ui/sprites/hud_mp_bar_ink.png" id="8_mp_fill"]
+[ext_resource type="Texture2D" uid="uid://bdxnwt3jdffun" path="res://ui/sprites/hud_level_diamond.png" id="9_lvl_diamond"]
+[ext_resource type="Texture2D" uid="uid://ckfvuw3gsqbiy" path="res://ui/sprites/hud_icon_bg_normal.png" id="10_hud_bg_norm"]
+[ext_resource type="Texture2D" uid="uid://cjtaam0l1k1mf" path="res://ui/sprites/hud_icon_bg_hover.png" id="11_hud_bg_hov"]
+[ext_resource type="Texture2D" uid="uid://c1nobuhheyl0h" path="res://ui/sprites/hud_icon_bg_pressed.png" id="12_hud_bg_press"]
+[ext_resource type="Texture2D" uid="uid://cbh45di4ey05f" path="res://ui/sprites/icons/icon_daily_gold.png" id="13_icon_daily"]
+[ext_resource type="Texture2D" uid="uid://dlk3od17wgkkx" path="res://ui/sprites/icons/icon_skills_gold.png" id="14_icon_skills"]
+[ext_resource type="Texture2D" uid="uid://d1378ciedx86h" path="res://ui/sprites/icons/icon_quest_gold.png" id="15_icon_quest"]
+[ext_resource type="Script" path="res://scripts/ui/world_drop_zone.gd" id="16_drop_zone"]
+[ext_resource type="PackedScene" path="res://ui/item_action_card.tscn" id="17_item_card"]
+[ext_resource type="PackedScene" path="res://ui/character_window.tscn" id="18_char_win"]
+[ext_resource type="PackedScene" path="res://ui/inventory_window.tscn" id="19_inv_win"]
+[ext_resource type="PackedScene" path="res://ui/npc_dialogue_window.tscn" id="20_npc_dlg"]
+[ext_resource type="PackedScene" path="res://ui/shop_window.tscn" id="21_shop_win"]
+[ext_resource type="PackedScene" path="res://ui/blacksmith_window.tscn" id="22_bs_win"]
+[ext_resource type="PackedScene" path="res://ui/codex_window.tscn" id="23_codex_win"]
+[ext_resource type="PackedScene" path="res://ui/side_menu_drawer.tscn" id="24_side_menu"]
+[ext_resource type="PackedScene" path="res://ui/settings_window.tscn" id="25_settings_win"]
+[ext_resource type="PackedScene" path="res://ui/confirm_dialog.tscn" id="26_confirm_dlg"]
+
+[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_hud_icon_normal"]
+content_margin_left = 10.0
+content_margin_top = 10.0
+content_margin_right = 10.0
+content_margin_bottom = 10.0
+texture = ExtResource("10_hud_bg_norm")
+
+[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_hud_icon_pressed"]
+content_margin_left = 10.0
+content_margin_top = 10.0
+content_margin_right = 10.0
+content_margin_bottom = 10.0
+texture = ExtResource("12_hud_bg_press")
+
+[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_hud_icon_hover"]
+content_margin_left = 10.0
+content_margin_top = 10.0
+content_margin_right = 10.0
+content_margin_bottom = 10.0
+texture = ExtResource("11_hud_bg_hov")
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_xp_bg"]
+bg_color = Color(0.071, 0.067, 0.063, 0.92)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_xp_fill"]
+bg_color = Color(0.788, 0.675, 0.467, 1)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_death_bg"]
+bg_color = Color(0.11, 0.055, 0.055, 0.9)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_pause_bg"]
+bg_color = Color(0.071, 0.067, 0.063, 0.91)
+
+[node name="GameUI" type="CanvasLayer" unique_id=748996299]
+process_mode = 3
+script = ExtResource("1_oaw30")
+
+[node name="GameplayHUD" type="Control" parent="." unique_id=1276269915]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="PlayerUnitFrame" type="Control" parent="GameplayHUD" unique_id=1337094970]
+anchors_preset = 0
+offset_top = 6.0
+offset_right = 388.0
+offset_bottom = 114.0
+mouse_filter = 2
+
+[node name="UnitBannerBg" type="TextureRect" parent="GameplayHUD/PlayerUnitFrame" unique_id=1337094969]
+layout_mode = 0
+offset_top = -3.0
+offset_right = 380.0
+offset_bottom = 105.0
+mouse_filter = 2
+texture = ExtResource("3_unit_banner")
+expand_mode = 1
+
+[node name="HUDHealthBar" type="TextureProgressBar" parent="GameplayHUD/PlayerUnitFrame" unique_id=1337094977]
+layout_mode = 0
+offset_left = 20.0
+offset_top = 48.0
+offset_right = 292.0
+offset_bottom = 66.0
+mouse_filter = 2
+value = 100.0
+texture_under = ExtResource("2_bar_under")
+texture_progress = ExtResource("7_hp_fill")
+
+[node name="HPLabel" type="Label" parent="GameplayHUD/PlayerUnitFrame/HUDHealthBar" unique_id=1982041122]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_top = -4.0
+offset_bottom = 2.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_colors/font_color = Color(0.957, 0.933, 0.886, 1)
+theme_override_colors/font_outline_color = Color(0.031, 0.027, 0.024, 0.96)
+theme_override_constants/outline_size = 2
+theme_override_font_sizes/font_size = 13
+text = "100 / 100"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="HUDManaBar" type="TextureProgressBar" parent="GameplayHUD/PlayerUnitFrame" unique_id=1337094978]
+layout_mode = 0
+offset_left = 20.0
+offset_top = 73.0
+offset_right = 292.0
+offset_bottom = 91.0
+mouse_filter = 2
+value = 100.0
+texture_under = ExtResource("2_bar_under")
+texture_progress = ExtResource("8_mp_fill")
+
+[node name="MPLabel" type="Label" parent="GameplayHUD/PlayerUnitFrame/HUDManaBar" unique_id=1982041123]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_top = -5.0
+offset_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_colors/font_color = Color(0.929, 0.953, 0.988, 1)
+theme_override_colors/font_outline_color = Color(0.031, 0.027, 0.024, 0.96)
+theme_override_constants/outline_size = 2
+theme_override_font_sizes/font_size = 13
+text = "100 / 100"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="LevelBadge" type="TextureRect" parent="GameplayHUD/PlayerUnitFrame" unique_id=1337094971]
+layout_mode = 0
+offset_left = 10.0
+offset_right = 64.0
+offset_bottom = 54.0
+mouse_filter = 2
+texture = ExtResource("9_lvl_diamond")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="LevelLabel" type="Label" parent="GameplayHUD/PlayerUnitFrame/LevelBadge" unique_id=1337094972]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_top = -3.0
+offset_bottom = -1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_colors/font_color = Color(0.953, 0.894, 0.765, 1)
+theme_override_colors/font_outline_color = Color(0.031, 0.027, 0.024, 0.96)
+theme_override_constants/outline_size = 2
+theme_override_font_sizes/font_size = 20
+text = "1"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="HeroNameRow" type="HBoxContainer" parent="GameplayHUD/PlayerUnitFrame" unique_id=1337094973]
+layout_mode = 0
+offset_left = 72.0
+offset_top = 12.0
+offset_right = 315.0
+offset_bottom = 38.0
+mouse_filter = 2
+theme_override_constants/separation = 8
+
+[node name="HeroNameLabel" type="Label" parent="GameplayHUD/PlayerUnitFrame/HeroNameRow" unique_id=1337094974]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.918, 0.878, 0.804, 1)
+theme_override_colors/font_outline_color = Color(0.031, 0.027, 0.024, 0.96)
+theme_override_constants/outline_size = 2
+theme_override_font_sizes/font_size = 19
+text = "Герой"
+vertical_alignment = 1
+
+[node name="StatPointsBadge" type="Label" parent="GameplayHUD/PlayerUnitFrame/HeroNameRow" unique_id=1337094975]
+visible = false
+layout_mode = 2
+theme_override_colors/font_color = Color(0.373, 0.831, 0.471, 1)
+theme_override_colors/font_outline_color = Color(0.031, 0.027, 0.024, 0.96)
+theme_override_constants/outline_size = 2
+theme_override_font_sizes/font_size = 12
+text = "(+3)"
+vertical_alignment = 1
+
+[node name="HUDBuffBar" type="HBoxContainer" parent="GameplayHUD/PlayerUnitFrame/HeroNameRow" unique_id=1337094976]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 4
+
+[node name="HUDIconBar" type="HBoxContainer" parent="GameplayHUD" unique_id=1525759260]
+layout_mode = 1
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -350.0
+offset_top = -54.0
+offset_right = -16.0
+offset_bottom = -10.0
+grow_horizontal = 0
+grow_vertical = 0
+mouse_filter = 2
+theme_override_constants/separation = 8
+alignment = 2
+
+[node name="BtnDailyOpen" type="Button" parent="GameplayHUD/HUDIconBar" unique_id=1525759264]
+custom_minimum_size = Vector2(46, 46)
+layout_mode = 2
+size_flags_vertical = 4
+tooltip_text = "Щоденні нагороди"
+focus_mode = 0
+mouse_default_cursor_shape = 2
+theme_override_colors/icon_normal_color = Color(1, 1, 1, 0.96)
+theme_override_colors/icon_pressed_color = Color(0.82, 0.76, 0.66, 1)
+theme_override_colors/icon_hover_color = Color(1.22, 1.15, 1.02, 1)
+theme_override_styles/normal = SubResource("StyleBoxTexture_hud_icon_normal")
+theme_override_styles/pressed = SubResource("StyleBoxTexture_hud_icon_pressed")
+theme_override_styles/hover = SubResource("StyleBoxTexture_hud_icon_hover")
+theme_override_styles/disabled = SubResource("StyleBoxTexture_hud_icon_normal")
+theme_override_styles/focus = SubResource("StyleBoxTexture_hud_icon_hover")
+icon = ExtResource("13_icon_daily")
+icon_alignment = 1
+expand_icon = true
+
+[node name="BtnSkillsOpen" type="Button" parent="GameplayHUD/HUDIconBar" unique_id=1525759265]
+custom_minimum_size = Vector2(46, 46)
+layout_mode = 2
+size_flags_vertical = 4
+tooltip_text = "Навички"
+focus_mode = 0
+mouse_default_cursor_shape = 2
+theme_override_colors/icon_normal_color = Color(1, 1, 1, 0.96)
+theme_override_colors/icon_pressed_color = Color(0.82, 0.76, 0.66, 1)
+theme_override_colors/icon_hover_color = Color(1.22, 1.15, 1.02, 1)
+theme_override_styles/normal = SubResource("StyleBoxTexture_hud_icon_normal")
+theme_override_styles/pressed = SubResource("StyleBoxTexture_hud_icon_pressed")
+theme_override_styles/hover = SubResource("StyleBoxTexture_hud_icon_hover")
+theme_override_styles/disabled = SubResource("StyleBoxTexture_hud_icon_normal")
+theme_override_styles/focus = SubResource("StyleBoxTexture_hud_icon_hover")
+icon = ExtResource("14_icon_skills")
+icon_alignment = 1
+expand_icon = true
+
+[node name="BtnQuestsOpen" type="Button" parent="GameplayHUD/HUDIconBar" unique_id=1525759266]
+custom_minimum_size = Vector2(46, 46)
+layout_mode = 2
+size_flags_vertical = 4
+tooltip_text = "Квести"
+focus_mode = 0
+mouse_default_cursor_shape = 2
+theme_override_colors/icon_normal_color = Color(1, 1, 1, 0.96)
+theme_override_colors/icon_pressed_color = Color(0.82, 0.76, 0.66, 1)
+theme_override_colors/icon_hover_color = Color(1.22, 1.15, 1.02, 1)
+theme_override_styles/normal = SubResource("StyleBoxTexture_hud_icon_normal")
+theme_override_styles/pressed = SubResource("StyleBoxTexture_hud_icon_pressed")
+theme_override_styles/hover = SubResource("StyleBoxTexture_hud_icon_hover")
+theme_override_styles/disabled = SubResource("StyleBoxTexture_hud_icon_normal")
+theme_override_styles/focus = SubResource("StyleBoxTexture_hud_icon_hover")
+icon = ExtResource("15_icon_quest")
+icon_alignment = 1
+expand_icon = true
+
+[node name="BtnCodexOpen" type="Button" parent="GameplayHUD/HUDIconBar" unique_id=1525759262]
+custom_minimum_size = Vector2(46, 46)
+layout_mode = 2
+size_flags_vertical = 4
+tooltip_text = "Кодекс / Колекція [K]"
+focus_mode = 0
+mouse_default_cursor_shape = 2
+theme_override_colors/icon_normal_color = Color(1, 1, 1, 0.96)
+theme_override_colors/icon_pressed_color = Color(0.82, 0.76, 0.66, 1)
+theme_override_colors/icon_hover_color = Color(1.22, 1.15, 1.02, 1)
+theme_override_styles/normal = SubResource("StyleBoxTexture_hud_icon_normal")
+theme_override_styles/pressed = SubResource("StyleBoxTexture_hud_icon_pressed")
+theme_override_styles/hover = SubResource("StyleBoxTexture_hud_icon_hover")
+theme_override_styles/disabled = SubResource("StyleBoxTexture_hud_icon_normal")
+theme_override_styles/focus = SubResource("StyleBoxTexture_hud_icon_hover")
+icon = ExtResource("5_icon_codex")
+icon_alignment = 1
+expand_icon = true
+
+[node name="BtnInventoryOpen" type="Button" parent="GameplayHUD/HUDIconBar" unique_id=1525759261]
+custom_minimum_size = Vector2(46, 46)
+layout_mode = 2
+size_flags_vertical = 4
+tooltip_text = "Інвентар [I]"
+focus_mode = 0
+mouse_default_cursor_shape = 2
+theme_override_colors/icon_normal_color = Color(1, 1, 1, 0.96)
+theme_override_colors/icon_pressed_color = Color(0.82, 0.76, 0.66, 1)
+theme_override_colors/icon_hover_color = Color(1.22, 1.15, 1.02, 1)
+theme_override_styles/normal = SubResource("StyleBoxTexture_hud_icon_normal")
+theme_override_styles/pressed = SubResource("StyleBoxTexture_hud_icon_pressed")
+theme_override_styles/hover = SubResource("StyleBoxTexture_hud_icon_hover")
+theme_override_styles/disabled = SubResource("StyleBoxTexture_hud_icon_normal")
+theme_override_styles/focus = SubResource("StyleBoxTexture_hud_icon_hover")
+icon = ExtResource("4_icon_bag")
+icon_alignment = 1
+expand_icon = true
+
+[node name="BtnMenuOpen" type="Button" parent="GameplayHUD/HUDIconBar" unique_id=1525759263]
+custom_minimum_size = Vector2(46, 46)
+layout_mode = 2
+size_flags_vertical = 4
+tooltip_text = "Меню [Esc]"
+focus_mode = 0
+mouse_default_cursor_shape = 2
+theme_override_colors/icon_normal_color = Color(1, 1, 1, 0.96)
+theme_override_colors/icon_pressed_color = Color(0.82, 0.76, 0.66, 1)
+theme_override_colors/icon_hover_color = Color(1.22, 1.15, 1.02, 1)
+theme_override_styles/normal = SubResource("StyleBoxTexture_hud_icon_normal")
+theme_override_styles/pressed = SubResource("StyleBoxTexture_hud_icon_pressed")
+theme_override_styles/hover = SubResource("StyleBoxTexture_hud_icon_hover")
+theme_override_styles/disabled = SubResource("StyleBoxTexture_hud_icon_normal")
+theme_override_styles/focus = SubResource("StyleBoxTexture_hud_icon_hover")
+icon = ExtResource("6_icon_menu")
+icon_alignment = 1
+expand_icon = true
+
+[node name="HUDExperienceBar" type="ProgressBar" parent="GameplayHUD" unique_id=1982041199]
+layout_mode = 1
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_top = -3.0
+grow_horizontal = 2
+grow_vertical = 0
+mouse_filter = 2
+theme_override_styles/background = SubResource("StyleBoxFlat_xp_bg")
+theme_override_styles/fill = SubResource("StyleBoxFlat_xp_fill")
+show_percentage = false
+
+[node name="HUDExpPercentLabel" type="Label" parent="GameplayHUD" unique_id=1982041200]
+layout_mode = 1
+anchors_preset = 2
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 14.0
+offset_top = -31.0
+offset_right = 240.0
+offset_bottom = -6.0
+grow_vertical = 0
+theme_override_colors/font_color = Color(0.91, 0.827, 0.635, 1)
+theme_override_colors/font_shadow_color = Color(0, 0, 0, 0.78)
+theme_override_colors/font_outline_color = Color(0.031, 0.027, 0.024, 1)
+theme_override_constants/shadow_offset_x = 0
+theme_override_constants/shadow_offset_y = 1
+theme_override_constants/outline_size = 4
+theme_override_font_sizes/font_size = 16
+text = "EXP 0.00%"
+vertical_alignment = 2
+
+[node name="HUDFpsLabel" type="Label" parent="GameplayHUD" unique_id=1982041201]
+visible = false
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -130.0
+offset_top = 16.0
+offset_right = -20.0
+offset_bottom = 44.0
+grow_horizontal = 0
+theme_override_colors/font_color = Color(0.788, 0.675, 0.467, 1)
+theme_override_colors/font_outline_color = Color(0.031, 0.027, 0.024, 1)
+theme_override_constants/outline_size = 3
+theme_override_font_sizes/font_size = 16
+text = "FPS: 60"
+horizontal_alignment = 2
+
+[node name="HUDAutosaveLabel" type="Label" parent="GameplayHUD" unique_id=1982041202]
+visible = false
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -240.0
+offset_top = 46.0
+offset_right = -20.0
+offset_bottom = 74.0
+grow_horizontal = 0
+theme_override_colors/font_color = Color(0.788, 0.675, 0.467, 1)
+theme_override_colors/font_outline_color = Color(0.031, 0.027, 0.024, 1)
+theme_override_constants/outline_size = 3
+theme_override_font_sizes/font_size = 14
+text = "Автозбереження ✓"
+horizontal_alignment = 2
+
+[node name="HUDFeatureToast" type="Label" parent="GameplayHUD" unique_id=1982041203]
+visible = false
+layout_mode = 1
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -260.0
+offset_top = 18.0
+offset_right = 260.0
+offset_bottom = 50.0
+grow_horizontal = 2
+theme_override_colors/font_color = Color(0.91, 0.827, 0.635, 1)
+theme_override_colors/font_outline_color = Color(0.031, 0.027, 0.024, 1)
+theme_override_constants/outline_size = 4
+theme_override_font_sizes/font_size = 16
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Windows" type="Control" parent="." unique_id=1960126895]
+visible = false
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="WorldDropZone" type="Control" parent="Windows" unique_id=1960126896]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("16_drop_zone")
+
+[node name="InventoryDock" type="HBoxContainer" parent="Windows" unique_id=1960126897]
+layout_mode = 1
+anchors_preset = 6
+anchor_left = 1.0
+anchor_top = 0.5
+anchor_right = 1.0
+anchor_bottom = 0.5
+offset_left = -1766.0
+offset_top = -360.0
+offset_right = -6.0
+offset_bottom = 340.0
+grow_horizontal = 0
+grow_vertical = 2
+mouse_filter = 2
+theme_override_constants/separation = -6
+alignment = 2
+
+[node name="ItemActionCard" parent="Windows/InventoryDock" unique_id=1960126898 instance=ExtResource("17_item_card")]
+visible = false
+layout_mode = 2
+
+[node name="CharacterWindow" parent="Windows/InventoryDock" unique_id=1960126899 instance=ExtResource("18_char_win")]
+layout_mode = 2
+
+[node name="InventoryWindow" parent="Windows/InventoryDock" unique_id=1960126900 instance=ExtResource("19_inv_win")]
+layout_mode = 2
+
+[node name="DeathScreen" type="Control" parent="." unique_id=936126744]
+visible = false
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="DeathBackdrop" type="Panel" parent="DeathScreen" unique_id=1741098211]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_death_bg")
+
+[node name="VBoxContainer" type="VBoxContainer" parent="DeathScreen" unique_id=1741098212]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -190.0
+offset_top = -90.0
+offset_right = 190.0
+offset_bottom = 90.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/separation = 18
+alignment = 1
+
+[node name="DeathTitle" type="Label" parent="DeathScreen/VBoxContainer" unique_id=1741098213]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.894, 0.839, 0.733, 1)
+theme_override_font_sizes/font_size = 32
+text = "ВИ ПОЛЯГЛИ У БОЮ"
+horizontal_alignment = 1
+
+[node name="HSeparator" type="HSeparator" parent="DeathScreen/VBoxContainer" unique_id=1741098214]
+layout_mode = 2
+
+[node name="RespawnButton" type="Button" parent="DeathScreen/VBoxContainer" unique_id=1358310652]
+custom_minimum_size = Vector2(340, 56)
+layout_mode = 2
+size_flags_horizontal = 4
+focus_mode = 0
+text = "Повернутись у хутір"
+
+[node name="SystemMenu" type="Control" parent="." unique_id=522638095]
+visible = false
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="PauseMenu" type="Control" parent="SystemMenu" unique_id=20035933]
+process_mode = 3
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+size_flags_horizontal = 4
+size_flags_vertical = 4
+
+[node name="Panel" type="Panel" parent="SystemMenu/PauseMenu" unique_id=1230984958]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_pause_bg")
+
+[node name="VBoxContainer" type="VBoxContainer" parent="SystemMenu/PauseMenu" unique_id=1855073874]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -175.0
+offset_top = -185.0
+offset_right = 175.0
+offset_bottom = 185.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/separation = 14
+alignment = 1
+
+[node name="PauseTitle" type="Label" parent="SystemMenu/PauseMenu/VBoxContainer" unique_id=1855073875]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.918, 0.878, 0.804, 1)
+theme_override_font_sizes/font_size = 32
+text = "МЕНЮ"
+horizontal_alignment = 1
+
+[node name="HSeparator" type="HSeparator" parent="SystemMenu/PauseMenu/VBoxContainer" unique_id=1855073876]
+layout_mode = 2
+
+[node name="BtnResume" type="Button" parent="SystemMenu/PauseMenu/VBoxContainer" unique_id=1775992740]
+custom_minimum_size = Vector2(340, 54)
+layout_mode = 2
+focus_mode = 0
+text = "ПРОДОВЖИТИ"
+
+[node name="BtnSettings" type="Button" parent="SystemMenu/PauseMenu/VBoxContainer" unique_id=509751208]
+custom_minimum_size = Vector2(340, 54)
+layout_mode = 2
+focus_mode = 0
+text = "НАЛАШТУВАННЯ"
+
+[node name="BtnQuit" type="Button" parent="SystemMenu/PauseMenu/VBoxContainer" unique_id=217877692]
+custom_minimum_size = Vector2(340, 54)
+layout_mode = 2
+focus_mode = 0
+text = "ГОЛОВНЕ МЕНЮ"
+
+[node name="BtnExitGame" type="Button" parent="SystemMenu/PauseMenu/VBoxContainer" unique_id=217877693]
+custom_minimum_size = Vector2(340, 54)
+layout_mode = 2
+focus_mode = 0
+text = "ВИХІД З ГРИ"
+
+[node name="NpcDialogueWindow" parent="." unique_id=217877701 instance=ExtResource("20_npc_dlg")]
+visible = false
+
+[node name="ShopWindow" parent="." unique_id=217877702 instance=ExtResource("21_shop_win")]
+visible = false
+
+[node name="BlacksmithWindow" parent="." unique_id=217877703 instance=ExtResource("22_bs_win")]
+visible = false
+
+[node name="CodexWindow" parent="." unique_id=217877704 instance=ExtResource("23_codex_win")]
+visible = false
+
+[node name="SideMenuDrawer" parent="." unique_id=217877705 instance=ExtResource("24_side_menu")]
+visible = false
+
+[node name="SettingsWindow" parent="." unique_id=217877706 instance=ExtResource("25_settings_win")]
+visible = false
+
+[node name="ConfirmDialog" parent="." unique_id=217877707 instance=ExtResource("26_confirm_dlg")]
+visible = false

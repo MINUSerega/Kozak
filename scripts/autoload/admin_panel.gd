@@ -1,7 +1,7 @@
 extends CanvasLayer
 
 ## Шлях до сцени ворога для спавну через Адмін-панель
-const DEFAULT_ENEMY_SCENE_PATH: String = "res://enemy.tscn"
+const DEFAULT_ENEMY_SCENE_PATH: String = "res://scenes/entities/enemy.tscn"
 ## Інтервал оновлення рядка статусу гравця (у секундах)
 const STATUS_REFRESH_INTERVAL: float = 0.25
 
