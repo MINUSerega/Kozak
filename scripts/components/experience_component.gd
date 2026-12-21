@@ -28,13 +28,14 @@ var current_level: int = 1
 var current_xp: int = 0
 var unspent_stat_points: int = 0
 
-# Розподілені гравцем очки первинних атрибутів: { stat_name (String): int }
+# Розподілені гравцем очки 6 первинних атрибутів (фізичні: СИЛ/СПР/ВИТ, магічні: ІНТ/МУД/ДУХ)
 var allocated_stats: Dictionary = {
 	"strength": 0,
 	"dexterity": 0,
-	"intelligence": 0,
 	"constitution": 0,
-	"luck": 0
+	"intelligence": 0,
+	"wit": 0,
+	"mentality": 0
 }
 
 func _ready() -> void:
@@ -192,9 +193,20 @@ func from_dict(data: Dictionary) -> void:
 	var saved_alloc: Variant = data.get("allocated_stats", {})
 	if saved_alloc is Dictionary:
 		var saved_dict: Dictionary = saved_alloc as Dictionary
+		var refunded_legacy_points: int = 0
+		for raw_key: Variant in saved_dict.keys():
+			var stat_name: String = str(raw_key)
+			var pts: int = maxi(0, int(saved_dict[raw_key]))
+			if allocated_stats.has(stat_name):
+				allocated_stats[stat_name] = pts
+			else:
+				# Повертаємо гравцю очки зі старих видалених атрибутів (наприклад, legacy "luck")
+				refunded_legacy_points += pts
 		for key: Variant in allocated_stats.keys():
-			var stat_name: String = str(key)
-			allocated_stats[stat_name] = maxi(0, int(saved_dict.get(stat_name, 0)))
+			var stat_key: String = str(key)
+			if not saved_dict.has(stat_key):
+				allocated_stats[stat_key] = 0
+		unspent_stat_points += refunded_legacy_points
 
 	_apply_allocated_stats_to_component()
 	experience_changed.emit(current_xp, get_xp_for_next_level())

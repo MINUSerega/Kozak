@@ -16,30 +16,35 @@ const TEX_EQUIP_ORNAMENT: String = "res://ui/sprites/equip_ornament_ring.png"
 const EQUIP_ORNAMENT_ALPHA: float = 0.14
 const TEX_SUBPANEL: String = "res://ui/sprites/subpanel_ink.png"
 
-# Первинні атрибути у компактних вертикальних плитках внизу панелі
+# 6 базових атрибутів у сітці 3×2 (Ряд 1: Фізичні СИЛ/СПР/ВИТ, Ряд 2: Магічні ІНТ/МУД/ДУХ)
 const PRIMARY_ATTRIBUTES: Array[Dictionary] = [
-	{"key": "strength",     "short_key": "ATTR_STR_SHORT", "full_key": "ATTR_STR_FULL"},
-	{"key": "dexterity",    "short_key": "ATTR_DEX_SHORT", "full_key": "ATTR_DEX_FULL"},
-	{"key": "intelligence", "short_key": "ATTR_INT_SHORT", "full_key": "ATTR_INT_FULL"},
-	{"key": "constitution", "short_key": "ATTR_CON_SHORT", "full_key": "ATTR_CON_FULL"},
-	{"key": "luck",         "short_key": "ATTR_LCK_SHORT", "full_key": "ATTR_LCK_FULL"}
+	{"key": "strength",     "short_key": "ATTR_STR_SHORT", "full_key": "ATTR_STR_FULL", "tip_key": "ATTR_STR_TIP"},
+	{"key": "dexterity",    "short_key": "ATTR_DEX_SHORT", "full_key": "ATTR_DEX_FULL", "tip_key": "ATTR_DEX_TIP"},
+	{"key": "constitution", "short_key": "ATTR_CON_SHORT", "full_key": "ATTR_CON_FULL", "tip_key": "ATTR_CON_TIP"},
+	{"key": "intelligence", "short_key": "ATTR_INT_SHORT", "full_key": "ATTR_INT_FULL", "tip_key": "ATTR_INT_TIP"},
+	{"key": "wit",          "short_key": "ATTR_WIT_SHORT", "full_key": "ATTR_WIT_FULL", "tip_key": "ATTR_WIT_TIP"},
+	{"key": "mentality",    "short_key": "ATTR_MEN_SHORT", "full_key": "ATTR_MEN_FULL", "tip_key": "ATTR_MEN_TIP"}
 ]
 
 # Парна 2-колонкова таблиця PvE-характеристик (групи розділяються тонкою лінією)
 const STAT_GROUPS: Array[Array] = [
 	[
-		{"key": "physical_damage", "label_key": "STAT_PHYS_ATK"},
-		{"key": "magic_damage",    "label_key": "STAT_MAG_ATK"},
-		{"key": "armor",           "label_key": "STAT_ARMOR"},
-		{"key": "attack_speed",    "label_key": "STAT_ATK_SPD"}
+		{"key": "physical_damage",    "label_key": "STAT_PHYS_ATK"},
+		{"key": "magic_damage",       "label_key": "STAT_MAG_ATK"},
+		{"key": "armor",              "label_key": "STAT_ARMOR"},
+		{"key": "magic_resistance",   "label_key": "STAT_MAG_DEF"},
+		{"key": "attack_speed",       "label_key": "STAT_ATK_SPD"},
+		{"key": "cooldown_reduction", "label_key": "STAT_CDR"}
 	],
 	[
 		{"key": "health",              "label_key": "STAT_HEALTH"},
+		{"key": "mana",                "label_key": "STAT_MANA"},
 		{"key": "critical_chance",     "label_key": "STAT_CRIT_CHANCE"},
 		{"key": "critical_multiplier", "label_key": "STAT_CRIT_MULT"},
 		{"key": "evasion",             "label_key": "STAT_EVASION"},
 		{"key": "movement_speed",      "label_key": "STAT_MOVE_SPD"},
-		{"key": "life_steal",          "label_key": "STAT_LIFESTEAL"}
+		{"key": "life_steal",          "label_key": "STAT_LIFESTEAL"},
+		{"key": "health_regeneration", "label_key": "STAT_HP_REGEN"}
 	]
 ]
 
@@ -212,18 +217,19 @@ func apply_localization() -> void:
 		var row_data: Dictionary = _attr_rows.get(stat_key, {}) as Dictionary
 		var short_txt: String = LocalizationManager.t(str(attr_def["short_key"]))
 		var full_txt: String = LocalizationManager.t(str(attr_def["full_key"]))
+		var bonus_tip: String = LocalizationManager.t(str(attr_def["tip_key"]))
 		var tile: PanelContainer = row_data.get("tile") as PanelContainer
 		var name_lbl: Label = row_data.get("name") as Label
 		var minus_btn: Button = row_data.get("btn_minus") as Button
 		var plus_btn: Button = row_data.get("btn_plus") as Button
 		if tile != null:
-			tile.tooltip_text = full_txt
+			tile.tooltip_text = "%s\n%s" % [full_txt, bonus_tip]
 		if name_lbl != null:
 			name_lbl.text = short_txt
 		if minus_btn != null:
-			minus_btn.tooltip_text = LocalizationManager.tf("CHAR_DEALLOC_TIP", [full_txt])
+			minus_btn.tooltip_text = "%s\n%s" % [LocalizationManager.tf("CHAR_DEALLOC_TIP", [full_txt]), bonus_tip]
 		if plus_btn != null:
-			plus_btn.tooltip_text = LocalizationManager.tf("CHAR_ALLOC_TIP", [full_txt])
+			plus_btn.tooltip_text = "%s\n%s" % [LocalizationManager.tf("CHAR_ALLOC_TIP", [full_txt]), bonus_tip]
 
 func _build_layout() -> void:
 	# Ширина під двокільцеве екіпірування та комфортні шрифти, стикується впритул до Інвентарю
@@ -416,9 +422,11 @@ func _build_layout() -> void:
 	_free_points_value_label.add_theme_color_override("font_color", UIPalette.TEXT_MUTED)
 	free_pts_row.add_child(_free_points_value_label)
 
-	var attr_bar: HBoxContainer = HBoxContainer.new()
+	var attr_bar: GridContainer = GridContainer.new()
+	attr_bar.columns = 3
 	attr_bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	attr_bar.add_theme_constant_override("separation", 6)
+	attr_bar.add_theme_constant_override("h_separation", 6)
+	attr_bar.add_theme_constant_override("v_separation", 6)
 	stats_vbox.add_child(attr_bar)
 
 	var tile_style: StyleBoxTexture = _make_ink_tex_style(TEX_SUBPANEL, 12.0, 10.0, 4.0, 7.0)
@@ -590,7 +598,8 @@ func refresh_from_player(player: Player) -> void:
 			var total_val: int = int(roundf(player.stats.get_stat(stat_key)))
 			if tile != null:
 				var full_txt: String = LocalizationManager.t(str(attr_def["full_key"]))
-				tile.tooltip_text = "%s (%d)" % [full_txt, total_val]
+				var bonus_tip: String = LocalizationManager.t(str(attr_def["tip_key"]))
+				tile.tooltip_text = "%s (%d)\n%s" % [full_txt, total_val, bonus_tip]
 			if val_lbl != null:
 				val_lbl.text = str(invested)
 				val_lbl.add_theme_color_override("font_color", UIPalette.GOLD_BRIGHT if invested > 0 else UIPalette.TEXT_SECONDARY)
@@ -604,16 +613,25 @@ func refresh_from_player(player: Player) -> void:
 		# Оновлення 2-колонкової таблиці бойових PvE-характеристик
 		var max_hp: int = int(roundf(player.stats.get_stat("max_health")))
 		var cur_hp: int = int(roundf(player.health.current_health)) if player.health != null else max_hp
+		var max_mp: int = int(roundf(player.stats.get_stat("max_mana")))
+		var cur_mp: int = int(roundf(player.current_mana))
+		var armor_val: float = player.stats.get_stat("armor")
+		var armor_txt: String = str(int(roundf(armor_val))) if is_equal_approx(armor_val, roundf(armor_val)) else ("%.1f" % armor_val)
+
 		_set_combat_val("health", "%d / %d" % [cur_hp, max_hp])
+		_set_combat_val("mana", "%d / %d" % [cur_mp, max_mp])
 		_set_combat_val("physical_damage", str(int(roundf(player.stats.get_stat("physical_damage")))))
 		_set_combat_val("magic_damage", str(int(roundf(player.stats.get_stat("magic_damage")))))
+		_set_combat_val("armor", armor_txt)
+		_set_combat_val("magic_resistance", "%.1f%%" % (player.stats.get_stat("magic_resistance") * 100.0))
 		_set_combat_val("attack_speed", "%.2f" % player.stats.get_stat("attack_speed"))
-		_set_combat_val("armor", str(int(roundf(player.stats.get_stat("armor")))))
+		_set_combat_val("cooldown_reduction", "%d%%" % int(roundf(player.stats.get_stat("cooldown_reduction") * 100.0)))
 		_set_combat_val("critical_chance", "%.1f%%" % (player.stats.get_stat("critical_chance") * 100.0))
 		_set_combat_val("critical_multiplier", "%d%%" % int(roundf(player.stats.get_stat("critical_multiplier") * 100.0)))
 		_set_combat_val("evasion", "%.1f%%" % (player.stats.get_stat("evasion") * 100.0))
 		_set_combat_val("movement_speed", str(int(roundf(player.stats.get_stat("movement_speed")))))
 		_set_combat_val("life_steal", "%.1f%%" % (player.stats.get_stat("life_steal") * 100.0))
+		_set_combat_val("health_regeneration", "%.2f" % player.stats.get_stat("health_regeneration"))
 
 	_refresh_bonuses_block(player)
 

@@ -175,24 +175,36 @@ CHAR_BONUS_SLOTS_FMT,+%d слотів інвентарю від спорядже
 CHAR_BONUS_EMPTY,"Відкрийте колекції в Кодексі [K], щоб отримати постійні PvE-бонуси.","Complete Codex [K] collections to unlock permanent PvE bonuses.","Ukończ kolekcje w Kodeksie [K], aby zdobyć stałe bonusy PvE.","Completează colecțiile din Codex [K] pentru bonusuri PvE permanente.","Vervollständige Kodex-Sammlungen [K] für dauerhafte PvE-Boni.","Complétez le Codex [K] pour débloquer des bonus PvE permanents."
 ATTR_STR_SHORT,СИЛ,STR,SIŁ,FOR,STÄ,FOR
 ATTR_DEX_SHORT,СПР,DEX,ZWR,DEX,GES,DEX
-ATTR_INT_SHORT,ІНТ,INT,INT,INT,INT,INT
 ATTR_CON_SHORT,ВИТ,CON,WYT,CON,KON,CON
-ATTR_LCK_SHORT,УДЧ,LCK,SZC,NOR,GLÜ,CHA
-ATTR_STR_FULL,Сила — підвищує фізичну шкоду,Strength — increases physical damage,Siła — zwiększa obrażenia fizyczne,Forță — crește daunele fizice,Stärke — erhöht physischen Schaden,Force — augmente les dégâts physiques
-ATTR_DEX_FULL,"Спритність — шанс криту, ухилення та швидкість","Dexterity — crit chance, evasion, and speed","Zręczność — szansa kryta, unik i szybkość","Dexteritate — șansă critică, eschivă și viteză","Geschicklichkeit — Krit-Chance, Ausweichen & Tempo","Dextérité — critique, esquive et vitesse"
-ATTR_INT_FULL,Інтелект — підсилює магічну шкоду,Intelligence — increases magic damage,Inteligencja — zwiększa obrażenia magiczne,Inteligență — crește daunele magice,Intelligenz — erhöht magischen Schaden,Intelligence — augmente les dégâts magiques
-ATTR_CON_FULL,Витривалість — збільшує максимальне здоров'я,Constitution — increases maximum health,Wytrzymałość — zwiększa maksymalne zdrowie,Constituție — crește sănătatea maximă,Konstitution — erhöht maximale Lebenspunkte,Constitution — augmente la santé maximale
-ATTR_LCK_FULL,Удача — шанс рідкісного дропу та криту,Luck — rare drop rate and crit chance,Szczęście — szansa na rzadki łup i kryta,Noroc — șansă la pradă rară și critică,Glück — seltene Beute & Krit-Chance,Chance — butin rare et coup critique
+ATTR_INT_SHORT,ІНТ,INT,INT,INT,INT,INT
+ATTR_WIT_SHORT,МУД,WIT,MĄD,ÎNȚ,WEI,SAG
+ATTR_MEN_SHORT,ДУХ,MEN,DUH,DUH,GEI,ESP
+ATTR_STR_FULL,Сила,Strength,Siła,Forță,Stärke,Force
+ATTR_DEX_FULL,Спритність,Dexterity,Zręczność,Dexteritate,Geschicklichkeit,Dextérité
+ATTR_CON_FULL,Витривалість,Constitution,Wytrzymałość,Constituție,Konstitution,Constitution
+ATTR_INT_FULL,Інтелект,Intelligence,Inteligencja,Inteligență,Intelligenz,Intelligence
+ATTR_WIT_FULL,Мудрість,Wit,Mądrość,Înțelepciune,Weisheit,Sagesse
+ATTR_MEN_FULL,Дух,Mentality,Duch,Spirit,Geist,Esprit
+ATTR_STR_TIP,"+2 Фіз. атака · +1% Сила криту","+2 Phys. Atk · +1% Crit Damage","+2 Atak fiz. · +1% Siła kryta","+2 Atac fizic · +1% Daune crit.","+2 Phys. Angr. · +1% Krit-Schaden","+2 Att. phys. · +1% Dégâts crit."
+ATTR_DEX_TIP,"+0.01 Швидк. атаки · +0.5% Крит · +0.5% Ухилення · +1 Рух","+0.01 Atk Spd · +0.5% Crit · +0.5% Evasion · +1 Speed","+0.01 Szybk. ataku · +0.5% Kryt · +0.5% Unik · +1 Ruch","+0.01 Vit. atac · +0.5% Crit · +0.5% Eschivă · +1 Viteză","+0.01 Tempo · +0.5% Krit · +0.5% Ausw. · +1 Lauf","+0.01 Vit. att. · +0.5% Crit · +0.5% Esq. · +1 Vit."
+ATTR_CON_TIP,"+12 Макс. HP · +0.25/с Реген. HP · +0.5 Фіз. захист","+12 Max HP · +0.25/s HP Regen · +0.5 Phys. Def","+12 Maks. HP · +0.25/s Regen. HP · +0.5 Obrona fiz.","+12 HP Max · +0.25/s Regen. HP · +0.5 Apărare fiz.","+12 Max. LP · +0.25/s LP-Reg. · +0.5 Phys. Abw.","+12 PV Max · +0.25/s Rég. PV · +0.5 Déf. phys."
+ATTR_INT_TIP,"+2 Маг. атака","+2 Magic Attack","+2 Atak mag.","+2 Atac magic","+2 Mag. Angriff","+2 Attaque mag."
+ATTR_WIT_TIP,"+1% Відкат скілів · +0.3% Шанс криту","+1% Cooldown Reduction · +0.3% Crit Chance","+1% Skrócenie odnow. · +0.3% Szansa kryta","+1% Reducere timp · +0.3% Șansă critică","+1% Abklingzeit · +0.3% Krit-Chance","+1% Réduc. rech. · +0.3% Chance crit."
+ATTR_MEN_TIP,"+8 Макс. MP · +0.3/с Реген. MP · +0.5% Маг. захист","+8 Max MP · +0.3/s MP Regen · +0.5% Magic Def","+8 Maks. MP · +0.3/s Regen. MP · +0.5% Obrona mag.","+8 MP Max · +0.3/s Regen. MP · +0.5% Apărare mag.","+8 Max. MP · +0.3/s MP-Reg. · +0.5% Mag. Abw.","+8 PM Max · +0.3/s Rég. PM · +0.5% Déf. mag."
 STAT_PHYS_ATK,Фіз. атака,Phys. Attack,Atak fiz.,Atac fizic,Phys. Angriff,Attaque phys.
 STAT_MAG_ATK,Маг. атака,Magic Attack,Atak mag.,Atac magic,Mag. Angriff,Attaque mag.
 STAT_ARMOR,Фіз. захист,Phys. Defense,Obrona fiz.,Apărare fiz.,Phys. Abwehr,Défense phys.
+STAT_MAG_DEF,Маг. захист,Magic Defense,Obrona mag.,Apărare mag.,Mag. Abwehr,Défense mag.
 STAT_ATK_SPD,Швидк. атаки,Attack Speed,Szybk. ataku,Viteză atac,Angriffstempo,Vitesse d'att.
+STAT_CDR,Відкат скілів,Cooldown Red.,Skróc. odnow.,Timp reînc.,Abklingzeit,Réduc. rech.
 STAT_HEALTH,Здоров'я,Health,Zdrowie,Sănătate,Gesundheit,Santé
+STAT_MANA,Мана,Mana,Mana,Mană,Mana,Mana
 STAT_CRIT_CHANCE,Шанс криту,Crit Chance,Szansa kryta,Șansă critică,Krit-Chance,Chance crit.
 STAT_CRIT_MULT,Сила криту,Crit Damage,Siła kryta,Daune critice,Krit-Schaden,Dégâts crit.
 STAT_EVASION,Ухилення,Evasion,Unik,Eschivă,Ausweichen,Esquive
 STAT_MOVE_SPD,Швидк. руху,Move Speed,Szybk. ruchu,Viteză mișcare,Lauftempo,Vitesse
 STAT_LIFESTEAL,Вампіризм,Life Steal,Kradzież życia,Furt de viață,Lebensraub,Vol de vie
+STAT_HP_REGEN,Реген. HP,HP Regen,Regen. HP,Regen. HP,LP-Regen.,Régén. PV
 STAT_PHYS_DMG_LONG,Фізична шкода,Physical Damage,Obrażenia fizyczne,Daune fizice,Physischer Schaden,Dégâts physiques
 STAT_PHYS_DEF_LONG,Фізичний захист,Physical Defense,Obrona fizyczna,Apărare fizică,Physische Abwehr,Défense physique
 STAT_STR_LONG,Сила,Strength,Siła,Forță,Stärke,Force

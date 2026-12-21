@@ -12,12 +12,14 @@ enum DamageType {
 	COSMIC
 }
 
-## Перелік основних характеристик персонажа та монстрів
+## Перелік основних характеристик персонажа та монстрів (6 базових L2-атрибутів + бойові)
 enum Stat {
 	STRENGTH,
 	DEXTERITY,
+	CONSTITUTION,
 	INTELLIGENCE,
-	VITALITY,
+	WIT,
+	MENTALITY,
 	ARMOR,
 	EVASION,
 	MOVEMENT_SPEED

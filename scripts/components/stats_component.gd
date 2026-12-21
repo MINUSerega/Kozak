@@ -6,7 +6,7 @@ signal stats_recalculated
 
 ## Перелік валідних ключів характеристик (використовується валідатором CodexDB / модифікаторів)
 const VALID_STAT_NAMES: PackedStringArray = [
-	"strength", "dexterity", "intelligence", "constitution", "luck",
+	"strength", "dexterity", "constitution", "intelligence", "wit", "mentality",
 	"max_health", "base_max_health", "health_regeneration", "max_mana", "mana_regeneration",
 	"physical_damage", "magic_damage", "attack_speed", "attack_range",
 	"critical_chance", "critical_multiplier", "life_steal", "cooldown_reduction",
@@ -32,12 +32,13 @@ func _recalculate_stats() -> void:
 	if base_attributes == null:
 		return
 	
-	# 1. Первинні атрибути
+	# 1. Первинні 6 атрибутів (фізичні: СИЛ/СПР/ВИТ, магічні: ІНТ/МУД/ДУХ)
 	current_stats["strength"] = maxf(0.0, base_attributes.strength)
 	current_stats["dexterity"] = maxf(0.0, base_attributes.dexterity)
-	current_stats["intelligence"] = maxf(0.0, base_attributes.intelligence)
 	current_stats["constitution"] = maxf(0.0, base_attributes.constitution)
-	current_stats["luck"] = maxf(0.0, base_attributes.luck)
+	current_stats["intelligence"] = maxf(0.0, base_attributes.intelligence)
+	current_stats["wit"] = maxf(0.0, base_attributes.wit)
+	current_stats["mentality"] = maxf(0.0, base_attributes.mentality)
 	
 	# 2. Життєві показники
 	current_stats["base_max_health"] = maxf(1.0, base_attributes.max_health)
@@ -97,33 +98,70 @@ func remove_all_modifiers_from_source(source_id: String) -> void:
 			source_dict.erase(source_id)
 	stats_recalculated.emit()
 
-## Отримання фінального значення характеристики з урахуванням атрибутів та бонусів
+## Отримання фінального значення характеристики з урахуванням 6 первинних атрибутів та бонусів
 func get_stat(stat_name: String) -> float:
 	var val: float = float(current_stats.get(stat_name, 0.0))
 	
 	match stat_name:
 		"max_health":
 			var constitution: float = get_stat("constitution")
-			val = float(current_stats.get("base_max_health", 100.0)) + (constitution * 10.0)
+			val = float(current_stats.get("base_max_health", 100.0)) + (constitution * 12.0)
+		"health_regeneration":
+			var constitution: float = get_stat("constitution")
+			val += constitution * 0.25
+		"armor":
+			var constitution: float = get_stat("constitution")
+			val += constitution * 0.5
 		"physical_damage":
 			var strength: float = get_stat("strength")
 			val += strength * 2.0
-		"magic_damage":
-			var intelligence: float = get_stat("intelligence")
-			val += intelligence * 2.0
-		"max_mana":
-			var intelligence: float = get_stat("intelligence")
-			val += intelligence * 5.0
-		"critical_chance":
+		"critical_multiplier":
+			var strength: float = get_stat("strength")
+			val += strength * 0.01
+		"attack_speed":
 			var dexterity: float = get_stat("dexterity")
-			val += dexterity * 0.005
+			val += dexterity * 0.01
+		"movement_speed":
+			var dexterity: float = get_stat("dexterity")
+			val += dexterity * 1.0
 		"evasion":
 			var dexterity: float = get_stat("dexterity")
 			val += dexterity * 0.005
+		"critical_chance":
+			var dexterity: float = get_stat("dexterity")
+			var wit_val: float = get_stat("wit")
+			val += (dexterity * 0.005) + (wit_val * 0.003)
+		"magic_damage":
+			var intelligence: float = get_stat("intelligence")
+			val += intelligence * 2.0
+		"cooldown_reduction":
+			var wit_val: float = get_stat("wit")
+			val += wit_val * 0.01
+		"max_mana":
+			var mentality: float = get_stat("mentality")
+			val += mentality * 8.0
+		"mana_regeneration":
+			var mentality: float = get_stat("mentality")
+			val += mentality * 0.3
+		"magic_resistance":
+			var mentality: float = get_stat("mentality")
+			val += mentality * 0.005
 
 	if modifiers.has(stat_name):
 		var source_dict: Dictionary = modifiers[stat_name] as Dictionary
 		for source_key: Variant in source_dict.keys():
 			val += float(source_dict[source_key])
-			
-	return maxf(0.0, val)
+
+	match stat_name:
+		"critical_chance":
+			return clampf(val, 0.0, 1.0)
+		"evasion":
+			return clampf(val, 0.0, 0.90)
+		"cooldown_reduction":
+			return clampf(val, 0.0, 0.60)
+		"magic_resistance":
+			return clampf(val, 0.0, 0.75)
+		"attack_speed":
+			return maxf(0.1, val)
+		_:
+			return maxf(0.0, val)

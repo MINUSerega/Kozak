@@ -35,7 +35,8 @@ func create_attributes() -> AttributeData:
 	attrs.dexterity = dexterity
 	attrs.intelligence = intelligence
 	attrs.constitution = constitution
-	attrs.luck = 0.0
+	attrs.wit = 0.0
+	attrs.mentality = 0.0
 	attrs.max_health = maxf(1.0, max_health)
 	attrs.physical_damage = maxf(0.0, physical_damage)
 	attrs.armor = maxf(0.0, armor)

@@ -6,11 +6,12 @@ class_name AttributeData
 # Впливають на інші характеристики
 # ==========================================
 @export_group("Primary Attributes")
-@export var strength: float = 10.0      # Сила (Фіз. шкода + вантажопідйомність)
-@export var dexterity: float = 10.0     # Спритність (Швидкість, крит, ухилення)
-@export var intelligence: float = 10.0  # Інтелект (Мана, маг. шкода, реген мани)
-@export var constitution: float = 10.0  # Витривалість/Тілобудова (Макс. ХП + реген ХП)
-@export var luck: float = 5.0           # Удача (Дроп, рідкісні події)
+@export var strength: float = 10.0      # СИЛ (STR): Фіз. атака + Сила криту
+@export var dexterity: float = 10.0     # СПР (DEX): Швидк. атаки + Шанс криту + Ухилення + Швидк. руху
+@export var constitution: float = 10.0  # ВИТ (CON): Макс. HP + Реген HP + Фіз. захист
+@export var intelligence: float = 10.0  # ІНТ (INT): Магічна атака
+@export var wit: float = 10.0           # МУД (WIT): Зменшення відкату скілів + Шанс криту
+@export var mentality: float = 10.0     # ДУХ (MEN): Макс. MP + Реген MP + Магічний захист
 
 # ==========================================
 # ЖИТТЄВІ ПОКАЗНИКИ (Vitals)
