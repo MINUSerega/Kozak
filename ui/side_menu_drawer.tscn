@@ -8,8 +8,8 @@
 [ext_resource type="Texture2D" path="res://ui/sprites/icons/icon_gem_gold.png" id="6_gem"]
 [ext_resource type="Texture2D" path="res://ui/sprites/icons/icon_close_ink.png" id="7_close"]
 [ext_resource type="Texture2D" path="res://ui/sprites/icons/icon_settings_gold.png" id="8_settings"]
-[ext_resource type="Texture2D" path="res://ui/sprites/icons/icon_home.svg" id="10_home"]
-[ext_resource type="Texture2D" path="res://ui/sprites/icons/icon_exit.svg" id="11_exit"]
+[ext_resource type="Texture2D" path="res://ui/sprites/icons/icon_home_gold.png" id="10_home"]
+[ext_resource type="Texture2D" path="res://ui/sprites/icons/icon_exit_gold.png" id="11_exit"]
 
 [sub_resource type="Gradient" id="Gradient_drawer_fade"]
 interpolation_mode = 2

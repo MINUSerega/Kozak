@@ -17,7 +17,7 @@
 [ext_resource type="Texture2D" path="res://ui/sprites/icons/icon_sort_desc.svg" id="15_sort_desc"]
 [ext_resource type="Texture2D" path="res://ui/sprites/icons/icon_coin_gold.png" id="16_gold"]
 [ext_resource type="Texture2D" path="res://ui/sprites/icons/icon_gem_gold.png" id="17_gem"]
-[ext_resource type="Texture2D" path="res://ui/sprites/icons/icon_trash.svg" id="18_trash"]
+[ext_resource type="Texture2D" path="res://ui/sprites/icons/icon_trash_gold.png" id="18_trash"]
 [ext_resource type="Texture2D" path="res://ui/sprites/icons/icon_close_ink.png" id="19_close"]
 
 [sub_resource type="FontVariation" id="FontVariation_title"]

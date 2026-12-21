@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://car01or7nq45p"
-path="res://.godot/imported/icon_home.svg-d3b3f0e8291dfd50dc2dab89fb1c6455.ctex"
+uid="uid://1f2cxy7lkijo"
+path="res://.godot/imported/icon_pet_gold.png-d648e9a8e89b5246d023b0538a0f1ffb.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://ui/sprites/icons/icon_home.svg"
-dest_files=["res://.godot/imported/icon_home.svg-d3b3f0e8291dfd50dc2dab89fb1c6455.ctex"]
+source_file="res://ui/sprites/icons/icon_pet_gold.png"
+dest_files=["res://.godot/imported/icon_pet_gold.png-d648e9a8e89b5246d023b0538a0f1ffb.ctex"]
 
 [params]
 
@@ -41,6 +41,3 @@ process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
 detect_3d/compress_to=1
-svg/scale=1.0
-editor/scale_with_editor_scale=false
-editor/convert_colors_with_editor_theme=false
