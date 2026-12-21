@@ -8,7 +8,6 @@
 [ext_resource type="Texture2D" path="res://ui/sprites/icons/icon_gem_gold.png" id="6_gem"]
 [ext_resource type="Texture2D" path="res://ui/sprites/icons/icon_close_ink.png" id="7_close"]
 [ext_resource type="Texture2D" path="res://ui/sprites/icons/icon_settings_gold.png" id="8_settings"]
-[ext_resource type="Texture2D" path="res://ui/sprites/icons/icon_save.svg" id="9_save"]
 [ext_resource type="Texture2D" path="res://ui/sprites/icons/icon_home.svg" id="10_home"]
 [ext_resource type="Texture2D" path="res://ui/sprites/icons/icon_exit.svg" id="11_exit"]
 
@@ -347,24 +346,6 @@ theme_override_styles/pressed = SubResource("StyleBoxEmpty_rail")
 theme_override_styles/hover = SubResource("StyleBoxEmpty_rail")
 theme_override_styles/focus = SubResource("StyleBoxEmpty_rail")
 icon = ExtResource("8_settings")
-icon_alignment = 1
-expand_icon = true
-
-[node name="BtnRailSave" type="Button" parent="DrawerSlideRoot/DrawerContentLayout/RightUtilityRail/RailMargin/RailVBox"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(40, 40)
-layout_mode = 2
-size_flags_horizontal = 4
-focus_mode = 0
-mouse_default_cursor_shape = 2
-theme_override_colors/icon_normal_color = Color(0.84, 0.8, 0.73, 0.82)
-theme_override_colors/icon_pressed_color = Color(0.76, 0.7, 0.58, 0.95)
-theme_override_colors/icon_hover_color = Color(1.22, 1.14, 0.96, 1)
-theme_override_styles/normal = SubResource("StyleBoxEmpty_rail")
-theme_override_styles/pressed = SubResource("StyleBoxEmpty_rail")
-theme_override_styles/hover = SubResource("StyleBoxEmpty_rail")
-theme_override_styles/focus = SubResource("StyleBoxEmpty_rail")
-icon = ExtResource("9_save")
 icon_alignment = 1
 expand_icon = true
 

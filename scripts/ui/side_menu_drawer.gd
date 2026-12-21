@@ -7,7 +7,6 @@ signal character_requested
 signal codex_requested
 signal coming_soon_requested(feature_title_key: String)
 signal settings_requested
-signal save_game_requested
 signal main_menu_requested
 signal exit_game_requested
 signal closed
@@ -35,7 +34,6 @@ const ICON_QUEST: String = "res://ui/sprites/icons/icon_quest_gold.png"
 const ICON_SKILLS: String = "res://ui/sprites/icons/icon_skills_gold.png"
 const ICON_DAILY: String = "res://ui/sprites/icons/icon_daily_gold.png"
 const ICON_SETTINGS: String = "res://ui/sprites/icons/icon_settings_gold.png"
-const ICON_SAVE: String = "res://ui/sprites/icons/icon_save.svg"
 const ICON_HOME: String = "res://ui/sprites/icons/icon_home.svg"
 const ICON_EXIT: String = "res://ui/sprites/icons/icon_exit.svg"
 const ICON_GOLD: String = "res://ui/sprites/icons/icon_coin_gold.png"
@@ -55,8 +53,7 @@ var _time_label: Label = null
 var _gold_label: Label = null
 var _premium_label: Label = null
 
-# Локалізовані елементи та підпис збереження
-var _save_tile_sub_label: Label = null
+# Локалізовані елементи інтерфейсу
 var _localized_labels: Array[Dictionary] = []
 var _localized_tooltips: Array[Dictionary] = []
 
@@ -125,9 +122,6 @@ func _bind_scene_nodes() -> bool:
 
 	if sys_grid.get_child_count() == 0:
 		sys_grid.add_child(_create_compact_tile("SM_SETTINGS_TITLE", "SM_SETTINGS_SUB", "", ICON_SETTINGS, false, func() -> void: settings_requested.emit())["button"] as Button)
-		var save_tile: Dictionary = _create_compact_tile("SM_SAVE_TITLE", "SM_SAVE_SUB", "", ICON_SAVE, false, func() -> void: save_game_requested.emit())
-		sys_grid.add_child(save_tile["button"] as Button)
-		_save_tile_sub_label = save_tile["subtitle"] as Label
 		sys_grid.add_child(_create_compact_tile("SM_HOME_TITLE", "SM_HOME_SUB", "", ICON_HOME, false, func() -> void: main_menu_requested.emit())["button"] as Button)
 		if OS.get_name() != "iOS":
 			sys_grid.add_child(_create_compact_tile("SM_EXIT_TITLE", "SM_EXIT_SUB", "", ICON_EXIT, true, func() -> void: exit_game_requested.emit())["button"] as Button)
@@ -140,10 +134,6 @@ func _bind_scene_nodes() -> bool:
 	if btn_r_set != null:
 		btn_r_set.pressed.connect(func() -> void: settings_requested.emit())
 		_reg_tip(btn_r_set, "SM_SETTINGS_TITLE")
-	var btn_r_save: Button = get_node_or_null("%BtnRailSave") as Button
-	if btn_r_save != null:
-		btn_r_save.pressed.connect(func() -> void: save_game_requested.emit())
-		_reg_tip(btn_r_save, "SM_SAVE_TITLE")
 	var btn_r_home: Button = get_node_or_null("%BtnRailHome") as Button
 	if btn_r_home != null:
 		btn_r_home.pressed.connect(func() -> void: main_menu_requested.emit())
@@ -421,10 +411,6 @@ func _build_ui() -> void:
 	var settings_tile: Dictionary = _create_compact_tile("SM_SETTINGS_TITLE", "SM_SETTINGS_SUB", "", ICON_SETTINGS, false, func() -> void: settings_requested.emit())
 	sys_grid.add_child(settings_tile["button"] as Button)
 
-	var save_tile: Dictionary = _create_compact_tile("SM_SAVE_TITLE", "SM_SAVE_SUB", "", ICON_SAVE, false, func() -> void: save_game_requested.emit())
-	sys_grid.add_child(save_tile["button"] as Button)
-	_save_tile_sub_label = save_tile["subtitle"] as Label
-
 	var home_tile: Dictionary = _create_compact_tile("SM_HOME_TITLE", "SM_HOME_SUB", "", ICON_HOME, false, func() -> void: main_menu_requested.emit())
 	sys_grid.add_child(home_tile["button"] as Button)
 
@@ -478,7 +464,6 @@ func _build_ui() -> void:
 	rail_vbox.add_child(rail_spacer)
 
 	rail_vbox.add_child(_create_rail_icon_button(ICON_SETTINGS, "SM_SETTINGS_TITLE", false, func() -> void: settings_requested.emit()))
-	rail_vbox.add_child(_create_rail_icon_button(ICON_SAVE, "SM_SAVE_TITLE", false, func() -> void: save_game_requested.emit()))
 	rail_vbox.add_child(_create_rail_icon_button(ICON_HOME, "SM_HOME_TITLE", false, func() -> void: main_menu_requested.emit()))
 	if OS.get_name() != "iOS":
 		rail_vbox.add_child(_create_rail_icon_button(ICON_EXIT, "SM_EXIT_TITLE", true, func() -> void: exit_game_requested.emit()))
@@ -698,20 +683,6 @@ func close_menu(immediate: bool = false) -> void:
 		if not _is_open:
 			visible = false
 			closed.emit()
-	)
-
-func show_save_feedback() -> void:
-	if _save_tile_sub_label == null:
-		return
-	_save_tile_sub_label.text = LocalizationManager.t("SM_SAVED_OK")
-	_save_tile_sub_label.add_theme_color_override("font_color", UIPalette.STAT_POSITIVE)
-	var feedback_tween: Tween = create_tween()
-	feedback_tween.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
-	feedback_tween.tween_interval(1.6)
-	feedback_tween.tween_callback(func() -> void:
-		if is_instance_valid(_save_tile_sub_label):
-			_save_tile_sub_label.text = LocalizationManager.t("SM_SAVE_SUB")
-			_save_tile_sub_label.add_theme_color_override("font_color", UIPalette.TEXT_MUTED)
 	)
 
 func refresh_from_player(player: Player) -> void:

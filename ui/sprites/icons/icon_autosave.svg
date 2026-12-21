@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+  <!-- Легка охайна іконка автозбереження: коване золоте кільце-печатка з іскрою (читається на будь-якому небі) -->
+  <defs>
+    <linearGradient id="gold_ring" x1="12" y1="8" x2="52" y2="56" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#F6E8C9"/>
+      <stop offset="48%" stop-color="#D4BA87"/>
+      <stop offset="100%" stop-color="#9A7C52"/>
+    </linearGradient>
+  </defs>
+
+  <!-- М'яка темна підкладка-контур + верхня дуга зі стрілкою -->
+  <path d="M 14.5,27 A 18.5,18.5 0 0 1 46.8,19.2" fill="none" stroke="#121110" stroke-width="6.4" stroke-linecap="round"/>
+  <path d="M 14.5,27 A 18.5,18.5 0 0 1 46.8,19.2" fill="none" stroke="url(#gold_ring)" stroke-width="3.4" stroke-linecap="round"/>
+  <path d="M 48.8,13.6 L 50.2,23.2 L 40.6,21.4 Z" fill="url(#gold_ring)" stroke="#121110" stroke-width="1.6" stroke-linejoin="round"/>
+
+  <!-- Нижня дуга зі стрілкою -->
+  <path d="M 49.5,37 A 18.5,18.5 0 0 1 17.2,44.8" fill="none" stroke="#121110" stroke-width="6.4" stroke-linecap="round"/>
+  <path d="M 49.5,37 A 18.5,18.5 0 0 1 17.2,44.8" fill="none" stroke="url(#gold_ring)" stroke-width="3.4" stroke-linecap="round"/>
+  <path d="M 15.2,50.4 L 13.8,40.8 L 23.4,42.6 Z" fill="url(#gold_ring)" stroke="#121110" stroke-width="1.6" stroke-linejoin="round"/>
+
+  <!-- Центральна 4-променева ромбова зірочка (у стилі ромба рівня HUD) -->
+  <path d="M 32,21.5 L 35.4,28.6 L 42.5,32 L 35.4,35.4 L 32,42.5 L 28.6,35.4 L 21.5,32 L 28.6,28.6 Z"
+        fill="url(#gold_ring)" stroke="#121110" stroke-width="1.7" stroke-linejoin="round"/>
+</svg>

@@ -95,7 +95,8 @@ var _pending_delete_max_qty: int = 1
 var _active_npc: NpcBase = null
 var _hud_xp_percent_label: Label = null
 var _fps_label: Label = null
-var _autosave_label: Label = null
+var _autosave_icon: TextureRect = null
+var _autosave_tween: Tween = null
 
 func _ready() -> void:
 	add_to_group("GameUI")
@@ -387,24 +388,24 @@ func _setup_dynamic_ui_panels() -> void:
 			_hud_xp_percent_label.text = "EXP 0.00%"
 			gameplay_hud.add_child(_hud_xp_percent_label)
 
-		_autosave_label = gameplay_hud.get_node_or_null("HUDAutosaveLabel") as Label
-		if _autosave_label == null:
-			_autosave_label = Label.new()
-			_autosave_label.name = "HUDAutosaveLabel"
-			_autosave_label.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-			_autosave_label.offset_left = -240.0
-			_autosave_label.offset_right = -20.0
-			_autosave_label.offset_top = 46.0
-			_autosave_label.offset_bottom = 74.0
-			_autosave_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-			_autosave_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			_autosave_label.add_theme_font_size_override("font_size", 14)
-			_autosave_label.add_theme_color_override("font_color", UIPalette.GOLD_ANTIQUE)
-			_autosave_label.add_theme_color_override("font_outline_color", UIPalette.TEXT_OUTLINE)
-			_autosave_label.add_theme_constant_override("outline_size", 3)
-			_autosave_label.text = "Автозбереження ✓"
-			_autosave_label.hide()
-			gameplay_hud.add_child(_autosave_label)
+		_autosave_icon = gameplay_hud.get_node_or_null("HUDAutosaveIcon") as TextureRect
+		if _autosave_icon == null:
+			_autosave_icon = TextureRect.new()
+			_autosave_icon.name = "HUDAutosaveIcon"
+			_autosave_icon.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+			_autosave_icon.offset_left = -48.0
+			_autosave_icon.offset_right = -18.0
+			_autosave_icon.offset_top = 48.0
+			_autosave_icon.offset_bottom = 78.0
+			_autosave_icon.pivot_offset = Vector2(15.0, 15.0)
+			_autosave_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			_autosave_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			_autosave_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			const AUTOSAVE_ICON_PATH: String = "res://ui/sprites/icons/icon_autosave.svg"
+			if ResourceLoader.exists(AUTOSAVE_ICON_PATH):
+				_autosave_icon.texture = load(AUTOSAVE_ICON_PATH) as Texture2D
+			_autosave_icon.hide()
+			gameplay_hud.add_child(_autosave_icon)
 
 		_feature_toast_label = gameplay_hud.get_node_or_null("HUDFeatureToast") as Label
 		if _feature_toast_label == null:
@@ -460,7 +461,6 @@ func _setup_dynamic_ui_panels() -> void:
 	_side_menu_drawer.codex_requested.connect(_on_side_menu_codex_requested)
 	_side_menu_drawer.coming_soon_requested.connect(_on_side_menu_coming_soon_requested)
 	_side_menu_drawer.settings_requested.connect(_on_side_menu_settings_requested)
-	_side_menu_drawer.save_game_requested.connect(_on_side_menu_save_requested)
 	_side_menu_drawer.main_menu_requested.connect(_on_quit_pressed)
 	_side_menu_drawer.exit_game_requested.connect(_on_exit_game_pressed)
 	_side_menu_drawer.closed.connect(_sync_touch_controls_state)
@@ -690,17 +690,24 @@ func _on_time_updated(_hour: float, _day: int) -> void:
 		_side_menu_drawer.refresh_clock()
 
 func _on_game_saved(_slot: int, success: bool) -> void:
-	if not success or _autosave_label == null:
+	if not success or _autosave_icon == null:
 		return
 	var settings: GameSettings = GameSettings.get_instance()
 	if settings != null and settings.hud_hidden:
 		return
-	_autosave_label.modulate.a = 1.0
-	_autosave_label.show()
-	var tween: Tween = create_tween()
-	tween.tween_interval(1.2)
-	tween.tween_property(_autosave_label, "modulate:a", 0.0, 0.5)
-	tween.tween_callback(_autosave_label.hide)
+	if _autosave_tween != null and _autosave_tween.is_valid():
+		_autosave_tween.kill()
+	_autosave_icon.pivot_offset = _autosave_icon.size * 0.5
+	_autosave_icon.rotation = 0.0
+	_autosave_icon.modulate.a = 0.0
+	_autosave_icon.show()
+	_autosave_tween = create_tween()
+	_autosave_tween.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+	_autosave_tween.set_parallel(true)
+	_autosave_tween.tween_property(_autosave_icon, "modulate:a", 0.92, 0.22).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	_autosave_tween.tween_property(_autosave_icon, "rotation", TAU, 1.45).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
+	_autosave_tween.chain().tween_property(_autosave_icon, "modulate:a", 0.0, 0.42).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+	_autosave_tween.chain().tween_callback(_autosave_icon.hide)
 
 func _exit_tree() -> void:
 	var settings: GameSettings = GameSettings.get_instance()
@@ -736,8 +743,6 @@ func _apply_ui_localization() -> void:
 		btn_codex_open.tooltip_text = LocalizationManager.t("HUD_TIP_CODEX")
 	if btn_menu_open != null:
 		btn_menu_open.tooltip_text = LocalizationManager.t("HUD_TIP_MENU")
-	if _autosave_label != null:
-		_autosave_label.text = LocalizationManager.t("HUD_AUTOSAVE_OK")
 	if death_title_label != null:
 		death_title_label.text = LocalizationManager.t("HUD_DEATH_TITLE")
 	if btn_respawn != null:
@@ -1350,12 +1355,6 @@ func _on_side_menu_settings_requested() -> void:
 	if _side_menu_drawer != null:
 		_side_menu_drawer.close_menu(true)
 	_on_settings_pressed()
-
-func _on_side_menu_save_requested() -> void:
-	var save_mgr: SaveManager = SaveManager.get_instance()
-	if save_mgr != null:
-		if save_mgr.save_game(save_mgr.active_slot) and _side_menu_drawer != null:
-			_side_menu_drawer.show_save_feedback()
 
 # --- ОБРОБНИКИ КНОПОК ---
 func _on_menu_button_pressed() -> void:
