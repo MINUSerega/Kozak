@@ -431,3 +431,8 @@ PROMO_ERR_OUT_OF_SEASON,Цей святковий промокод діє лиш
 PROMO_SUCCESS_FMT,Промокод активовано! Отримано: %s,Promo code redeemed! Received: %s,Kod aktywowany! Otrzymano: %s,Cod activat! Ai primit: %s,Promo-Code eingelöst! Erhalten: %s,Code activé ! Reçu : %s
 PROMO_REWARD_GOLD_FMT,%d золота,%d gold,%d złota,%d aur,%d Gold,%d or
 PROMO_REWARD_PREM_FMT,%d преміум-монет,%d premium coins,%d monet premium,%d monede premium,%d Premium-Münzen,%d pièces premium
+
+# --- ТАРГЕТ-БАР ТА ДРОП-ЛИСТ ---
+HUD_TIP_DROP_LIST,Дроп-лист,Drop List,Lista łupów,Listă de pradă,Beuteliste,Liste de butin
+TARGET_DROP_TITLE,ДРОП-ЛИСТ,DROP LIST,LISTA ŁUPÓW,LISTĂ DE PRADĂ,BEUTELISTE,LISTE DE BUTIN
+TARGET_DROP_EMPTY,З цього ворога нічого не випадає.,This enemy drops no items.,Z tego wroga nic nie wypada.,Acest inamic nu lasă pradă.,Dieser Gegner lässt keine Beute fallen.,Cet ennemi ne laisse aucun butin.

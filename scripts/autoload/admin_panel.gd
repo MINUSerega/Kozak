@@ -104,8 +104,8 @@ func _build_ui() -> void:
 	_root_panel = PanelContainer.new()
 	_root_panel.name = "AdminPanelContainer"
 	_root_panel.position = Vector2(18.0, 120.0)
-	_root_panel.custom_minimum_size = Vector2(660.0, 578.0)
-	_root_panel.size = Vector2(660.0, 578.0)
+	_root_panel.custom_minimum_size = Vector2(660.0, 616.0)
+	_root_panel.size = Vector2(660.0, 616.0)
 	_root_panel.mouse_filter = Control.MOUSE_FILTER_STOP
 
 	var root_style: StyleBoxTexture = _make_tex_style(TEX_PANEL_INK, 36.0, 64.0, 36.0, 36.0, 22.0, 20.0)
@@ -254,6 +254,16 @@ func _build_ui() -> void:
 	btn_wipe.custom_minimum_size = Vector2(0.0, 32.0)
 	btn_wipe.pressed.connect(_on_wipe_button_pressed)
 	quick_grid.add_child(btn_wipe)
+
+	# 4Б. Швидкий тест квест-маркерів над головами NPC (! / срібний ? / золотий ? + сяйво)
+	var quest_row: HBoxContainer = HBoxContainer.new()
+	quest_row.add_theme_constant_override("separation", 6)
+	vbox.add_child(quest_row)
+	_add_quick_button(quest_row, "Квест: Демо (3)", "quest_markers demo")
+	_add_quick_button(quest_row, "Усі: ! Взяти", "quest_markers available")
+	_add_quick_button(quest_row, "Усі: ? Процес", "quest_markers progress")
+	_add_quick_button(quest_row, "Усі: ? Здати", "quest_markers turnin")
+	_add_quick_button(quest_row, "Сховати", "quest_markers off")
 
 	# 5. Журнал виводу у рваній заглибленій підкладці фіксованого розміру
 	var log_frame: PanelContainer = PanelContainer.new()
@@ -469,6 +479,8 @@ func execute_command(raw_command: String) -> void:
 			_cmd_autosave(args)
 		"wipe":
 			_cmd_wipe()
+		"quest_markers":
+			_cmd_quest_markers(args)
 		"clear":
 			if _log_output != null:
 				_log_output.clear()
@@ -500,6 +512,7 @@ func _cmd_help() -> void:
 	_append_log("  [b]autosave on|off[/b] — увімкнути/поставити на паузу автозбереження")
 	_append_log("  [b]wipe[/b] — видалити збереження і почати з чистого листа")
 	_append_log("  [b]touch on|off[/b] — увімкнути/вимкнути сенсорні кнопки (тест Android/iOS)")
+	_append_log("  [b]quest_markers <demo|available|progress|turnin|off>[/b] — тест квест-маркерів над NPC")
 	_append_log("  [b]clear[/b] — очистити журнал")
 
 func _cmd_give(args: PackedStringArray) -> void:
@@ -902,6 +915,44 @@ func _find_player() -> Player:
 	if found is Player and is_instance_valid(found):
 		return found as Player
 	return null
+
+func _cmd_quest_markers(args: PackedStringArray) -> void:
+	var mode: String = args[1].to_lower() if args.size() >= 2 else "demo"
+	var npc_nodes: Array[Node] = get_tree().get_nodes_in_group("NPC")
+	if npc_nodes.is_empty():
+		_append_log("[color=#ff6b6b]У поточній сцені немає NPC.[/color]")
+		return
+
+	var updated: int = 0
+	for node: Node in npc_nodes:
+		if not (node is NpcBase):
+			continue
+		var npc: NpcBase = node as NpcBase
+		match mode:
+			"demo":
+				match npc.npc_id:
+					"npc_0001":
+						npc.set_quest_marker_state(NpcBase.QuestMarkerState.AVAILABLE)
+					"npc_0004":
+						npc.set_quest_marker_state(NpcBase.QuestMarkerState.READY_TO_TURN_IN)
+					"npc_0005":
+						npc.set_quest_marker_state(NpcBase.QuestMarkerState.IN_PROGRESS)
+					_:
+						npc.set_quest_marker_state(NpcBase.QuestMarkerState.NONE)
+			"available", "!":
+				npc.set_quest_marker_state(NpcBase.QuestMarkerState.AVAILABLE)
+			"progress", "in_progress":
+				npc.set_quest_marker_state(NpcBase.QuestMarkerState.IN_PROGRESS)
+			"turnin", "ready", "?":
+				npc.set_quest_marker_state(NpcBase.QuestMarkerState.READY_TO_TURN_IN)
+			"off", "none", "clear":
+				npc.set_quest_marker_state(NpcBase.QuestMarkerState.NONE)
+			_:
+				_append_log("[color=#ff6b6b]Невідомий режим: '" + mode + "'. Доступні: demo, available, progress, turnin, off.[/color]")
+				return
+		updated += 1
+
+	_append_log("[color=#7CFC00]Квест-маркери NPC оновлено (%s) для %d NPC.[/color]" % [mode, updated])
 
 func _append_log(bbcode_line: String) -> void:
 	if _log_output != null:

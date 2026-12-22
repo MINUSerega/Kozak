@@ -42,6 +42,10 @@ var _main_enchant_label: Label = null
 var _title_label: Label = null
 var _slot_label: Label = null
 var _rarity_label: Label = null
+var _eq_stats_sep: HSeparator = null
+var _eq_desc_sep: HSeparator = null
+var _main_stats_sep: HSeparator = null
+var _main_desc_sep: HSeparator = null
 var _stats_vbox: VBoxContainer = null
 var _price_label: Label = null
 var _desc_label: Label = null
@@ -81,9 +85,11 @@ func _bind_scene_nodes() -> bool:
 	_eq_title_label = get_node_or_null("%EqTitleLabel") as Label
 	_eq_slot_label = get_node_or_null("%EqSlotLabel") as Label
 	_eq_rarity_label = get_node_or_null("%EqRarityLabel") as Label
+	_eq_stats_sep = get_node_or_null("%EqStatsSep") as HSeparator
 	_eq_stats_vbox = get_node_or_null("%EqStatsVBox") as VBoxContainer
-	_eq_price_label = get_node_or_null("%EqPriceLabel") as Label
+	_eq_desc_sep = get_node_or_null("%EqDescSep") as HSeparator
 	_eq_desc_label = get_node_or_null("%EqDescLabel") as Label
+	_eq_price_label = get_node_or_null("%EqPriceLabel") as Label
 
 	_main_panel = get_node_or_null("%MainPanel") as PanelContainer
 	_main_header_panel = get_node_or_null("%MainHeaderPanel") as PanelContainer
@@ -93,9 +99,11 @@ func _bind_scene_nodes() -> bool:
 	_title_label = get_node_or_null("%MainTitleLabel") as Label
 	_slot_label = get_node_or_null("%MainSlotLabel") as Label
 	_rarity_label = get_node_or_null("%MainRarityLabel") as Label
+	_main_stats_sep = get_node_or_null("%MainStatsSep") as HSeparator
 	_stats_vbox = get_node_or_null("%MainStatsVBox") as VBoxContainer
-	_price_label = get_node_or_null("%MainPriceLabel") as Label
+	_main_desc_sep = get_node_or_null("%MainDescSep") as HSeparator
 	_desc_label = get_node_or_null("%MainDescLabel") as Label
+	_price_label = get_node_or_null("%MainPriceLabel") as Label
 	_touch_actions_sep = get_node_or_null("%TouchActionsSep") as HSeparator
 	_touch_actions_box = get_node_or_null("%TouchActionsBox") as VBoxContainer
 	_btn_primary = get_node_or_null("%BtnPrimary") as Button
@@ -219,24 +227,26 @@ func _build_equipped_comparison_panel() -> void:
 	_eq_rarity_label.add_theme_font_size_override("font_size", 14)
 	sub_row.add_child(_eq_rarity_label)
 
-	vbox.add_child(HSeparator.new())
+	_eq_stats_sep = HSeparator.new()
+	vbox.add_child(_eq_stats_sep)
 
 	_eq_stats_vbox = VBoxContainer.new()
 	_eq_stats_vbox.add_theme_constant_override("separation", 4)
 	vbox.add_child(_eq_stats_vbox)
 
-	vbox.add_child(HSeparator.new())
-
-	_eq_price_label = Label.new()
-	_eq_price_label.add_theme_font_size_override("font_size", 15)
-	_eq_price_label.add_theme_color_override("font_color", UIPalette.GOLD_ANTIQUE)
-	vbox.add_child(_eq_price_label)
+	_eq_desc_sep = HSeparator.new()
+	vbox.add_child(_eq_desc_sep)
 
 	_eq_desc_label = Label.new()
 	_eq_desc_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_eq_desc_label.add_theme_font_size_override("font_size", 15)
 	_eq_desc_label.add_theme_color_override("font_color", UIPalette.TEXT_SECONDARY)
 	vbox.add_child(_eq_desc_label)
+
+	_eq_price_label = Label.new()
+	_eq_price_label.add_theme_font_size_override("font_size", 15)
+	_eq_price_label.add_theme_color_override("font_color", UIPalette.GOLD_ANTIQUE)
+	vbox.add_child(_eq_price_label)
 
 func _build_main_item_panel() -> void:
 	_main_panel = PanelContainer.new()
@@ -319,25 +329,27 @@ func _build_main_item_panel() -> void:
 	_rarity_label.add_theme_font_size_override("font_size", 14)
 	sub_row.add_child(_rarity_label)
 
-	vbox.add_child(HSeparator.new())
+	_main_stats_sep = HSeparator.new()
+	vbox.add_child(_main_stats_sep)
 
 	# Таблиця характеристик із кольоровим порівнянням
 	_stats_vbox = VBoxContainer.new()
 	_stats_vbox.add_theme_constant_override("separation", 4)
 	vbox.add_child(_stats_vbox)
 
-	vbox.add_child(HSeparator.new())
-
-	_price_label = Label.new()
-	_price_label.add_theme_font_size_override("font_size", 15)
-	_price_label.add_theme_color_override("font_color", UIPalette.GOLD_ANTIQUE)
-	vbox.add_child(_price_label)
+	_main_desc_sep = HSeparator.new()
+	vbox.add_child(_main_desc_sep)
 
 	_desc_label = Label.new()
 	_desc_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_desc_label.add_theme_font_size_override("font_size", 15)
 	_desc_label.add_theme_color_override("font_color", UIPalette.TEXT_SECONDARY)
 	vbox.add_child(_desc_label)
+
+	_price_label = Label.new()
+	_price_label.add_theme_font_size_override("font_size", 15)
+	_price_label.add_theme_color_override("font_color", UIPalette.GOLD_ANTIQUE)
+	vbox.add_child(_price_label)
 
 	# Кнопки дій показуються лише на сенсорних пристроях (Android / iOS), на ПК працюють ПКМ та Drag & Drop
 	_touch_actions_sep = HSeparator.new()
@@ -420,9 +432,16 @@ func show_item(slot_index: int, item: ItemData, compared_equipped: EquipmentData
 	if _btn_corner_close != null:
 		_btn_corner_close.tooltip_text = LocalizationManager.t("UI_CLOSE")
 
+	var loc_desc: String = item.get_localized_description().strip_edges()
+	var has_main_desc: bool = not loc_desc.is_empty()
+	_desc_label.text = loc_desc
+	_desc_label.visible = has_main_desc
+
+	var has_main_price: bool = item.price > 0
 	_price_label.text = LocalizationManager.tf("CARD_SELL_PRICE_ONE", [item.price])
-	var loc_desc: String = item.get_localized_description()
-	_desc_label.text = loc_desc if not loc_desc.is_empty() else LocalizationManager.t("CARD_NO_DESC")
+	_price_label.visible = has_main_price
+	if _main_desc_sep != null:
+		_main_desc_sep.visible = has_main_desc or has_main_price
 
 	var is_touch_ui: bool = OS.has_feature("mobile") or OS.has_feature("android") or OS.has_feature("ios")
 	var settings: GameSettings = GameSettings.get_instance()
@@ -443,10 +462,14 @@ func show_item(slot_index: int, item: ItemData, compared_equipped: EquipmentData
 	else:
 		_btn_primary.hide()
 
-	# 2. Заповнення статів + парне порівняння з одягненою річчю
+	# 2. Заповнення статів + парне порівняння з одягненою річчю (ховаємо зайві розділювачі автоматично)
 	if has_compare:
-		_populate_comparison_stats(_eq_stats_vbox, compared_equipped, eq_item, false)
-		_populate_comparison_stats(_stats_vbox, eq_item, compared_equipped, true)
+		var has_eq_stats: bool = _populate_comparison_stats(_eq_stats_vbox, compared_equipped, eq_item, false)
+		var has_main_stats: bool = _populate_comparison_stats(_stats_vbox, eq_item, compared_equipped, true)
+		if _eq_stats_sep != null:
+			_eq_stats_sep.visible = has_eq_stats
+		if _main_stats_sep != null:
+			_main_stats_sep.visible = has_main_stats
 
 		_apply_rarity_header(_eq_header_style, _eq_icon_style, compared_equipped.rarity)
 		_eq_icon_rect.texture = compared_equipped.get_icon()
@@ -462,13 +485,23 @@ func show_item(slot_index: int, item: ItemData, compared_equipped: EquipmentData
 		_eq_slot_label.text = _get_slot_label(compared_equipped.slot_type)
 		_eq_rarity_label.text = ItemData.get_rarity_label_uk(compared_equipped.rarity)
 		_eq_rarity_label.add_theme_color_override("font_color", ItemData.get_rarity_text_color(compared_equipped.rarity))
+
+		var eq_loc_desc: String = compared_equipped.get_localized_description().strip_edges()
+		var has_eq_desc: bool = not eq_loc_desc.is_empty()
+		_eq_desc_label.text = eq_loc_desc
+		_eq_desc_label.visible = has_eq_desc
+
+		var has_eq_price: bool = compared_equipped.price > 0
 		_eq_price_label.text = LocalizationManager.tf("CARD_SELL_PRICE_ONE", [compared_equipped.price])
-		var eq_loc_desc: String = compared_equipped.get_localized_description()
-		_eq_desc_label.text = eq_loc_desc if not eq_loc_desc.is_empty() else LocalizationManager.t("CARD_NO_DESC")
+		_eq_price_label.visible = has_eq_price
+		if _eq_desc_sep != null:
+			_eq_desc_sep.visible = has_eq_desc or has_eq_price
 		_equipped_panel.visible = true
 	else:
 		_equipped_panel.visible = false
-		_populate_single_item_stats(_stats_vbox, item)
+		var has_main_stats: bool = _populate_single_item_stats(_stats_vbox, item)
+		if _main_stats_sep != null:
+			_main_stats_sep.visible = has_main_stats
 
 	show()
 
@@ -480,8 +513,9 @@ func close_card() -> void:
 		_equipped_panel.visible = false
 	hide()
 
-func _populate_single_item_stats(container: VBoxContainer, item: ItemData) -> void:
+func _populate_single_item_stats(container: VBoxContainer, item: ItemData) -> bool:
 	_clear_children(container)
+	var added_count: int = 0
 	if item is EquipmentData:
 		var eq: EquipmentData = item as EquipmentData
 		var stats_list: Array[Dictionary] = _extract_equipment_metrics(eq)
@@ -489,14 +523,19 @@ func _populate_single_item_stats(container: VBoxContainer, item: ItemData) -> vo
 			var val: float = float(m["val"])
 			if not is_zero_approx(val):
 				_add_stat_row(container, str(m["label"]), "+%d" % int(roundf(val)), UIPalette.STAT_POSITIVE)
+				added_count += 1
 	elif item.type == ItemData.ItemType.CONSUMABLE:
 		_add_stat_row(container, LocalizationManager.t("CARD_EFFECT_LABEL"), LocalizationManager.t("CARD_EFFECT_HEAL"), UIPalette.STAT_POSITIVE)
+		added_count += 1
 
-	container.visible = container.get_child_count() > 0
+	var has_rows: bool = added_count > 0
+	container.visible = has_rows
+	return has_rows
 
 ## Побудова синхронізованих рядків порівняння з підсвіткою кращих (зелений) та гірших (червоний) параметрів
-func _populate_comparison_stats(container: VBoxContainer, target_eq: EquipmentData, other_eq: EquipmentData, show_delta: bool) -> void:
+func _populate_comparison_stats(container: VBoxContainer, target_eq: EquipmentData, other_eq: EquipmentData, show_delta: bool) -> bool:
 	_clear_children(container)
+	var added_count: int = 0
 	var m_self: Array[Dictionary] = _extract_equipment_metrics(target_eq)
 	var m_other: Array[Dictionary] = _extract_equipment_metrics(other_eq)
 	for i: int in range(m_self.size()):
@@ -510,8 +549,11 @@ func _populate_comparison_stats(container: VBoxContainer, target_eq: EquipmentDa
 		if show_delta and diff != 0:
 			val_str += " (%+d)" % diff
 		_add_stat_row(container, str(m_self[i]["label"]), val_str, val_col)
+		added_count += 1
 
-	container.visible = container.get_child_count() > 0
+	var has_rows: bool = added_count > 0
+	container.visible = has_rows
+	return has_rows
 
 func _extract_equipment_metrics(eq: EquipmentData) -> Array[Dictionary]:
 	return [
@@ -627,6 +669,7 @@ func _make_icon_frame_style(rarity: ItemData.Rarity) -> StyleBoxTexture:
 
 func _clear_children(node: Node) -> void:
 	for child: Node in node.get_children():
+		node.remove_child(child)
 		child.queue_free()
 
 func _on_primary_pressed() -> void:

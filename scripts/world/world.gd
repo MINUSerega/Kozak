@@ -72,10 +72,16 @@ func _ready() -> void:
 			
 	_apply_wind_to_clouds()
 	_index_all_layer_objects()
-	_update_streaming(true)
 	_spawn_default_safe_zone_npcs()
 	_spawn_default_resource_nodes()
+	# Завантажуємо збереження СИНХРОННО до першого кадру рендеру, щоб уникнути миготіння стартового села
 	_apply_pending_save_load()
+	_update_streaming(true)
+	if player is Player:
+		(player as Player).snap_camera_immediately()
+		var ui_node: Node = get_tree().get_first_node_in_group("GameUI")
+		if ui_node != null and ui_node.has_method("bind_player"):
+			ui_node.call("bind_player", player as Player)
 
 ## Створює базових NPC у безпечній зоні зліва, якщо розробник ще не додав власних NPC у world.tscn
 func _spawn_default_safe_zone_npcs() -> void:
@@ -121,15 +127,13 @@ func _spawn_default_resource_nodes() -> void:
 		res_node.z_index = 1
 		add_child(res_node)
 
-## Застосовує очікуване збереження та підключає MMO-автозбереження для активного світу
+## Застосовує очікуване збереження та підключає MMO-автозбереження для активного світу (синхронно до першого кадру)
 func _apply_pending_save_load() -> void:
-	await get_tree().process_frame
 	var save_mgr: SaveManager = SaveManager.get_instance()
 	if save_mgr == null:
 		return
 	if save_mgr.pending_load_slot > 0:
 		save_mgr.consume_pending_load()
-		_update_streaming(true)
 	if player is Player:
 		save_mgr.bind_active_world(player as Player, self)
 

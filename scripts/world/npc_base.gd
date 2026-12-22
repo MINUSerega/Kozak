@@ -19,9 +19,32 @@ enum NpcState {
 	PURSUING_ENEMY
 }
 
+enum QuestMarkerState {
+	NONE,
+	AVAILABLE,        # Золотий ! — новий квест (плавно гойдається)
+	IN_PROGRESS,      # Срібний ? — квест у процесі (нерухомий)
+	READY_TO_TURN_IN  # Золотий ? + м'яке золоте сяйво (плавно гойдається)
+}
+
+## Тимчасовий тестовий пресет маркерів над 3 NPC хутора (вимкнути, коли підключимо QuestManager)
+const ENABLE_QUEST_MARKER_TEST_PREVIEW: bool = true
+const TEX_QUEST_AVAILABLE_PATH: String = "res://ui/sprites/icons/icon_quest_available.png"
+const TEX_QUEST_PROGRESS_PATH: String = "res://ui/sprites/icons/icon_quest_progress.png"
+const TEX_QUEST_TURNIN_PATH: String = "res://ui/sprites/icons/icon_quest_turnin.png"
+
+static var _cached_quest_tex: Dictionary = {}
+static var _cached_quest_glow_tex: GradientTexture2D = null
+
 @export_category("Ідентифікація NPC")
 ## Унікальний строковий ID із res://data/source/npcs.csv (напр. npc_0001)
 @export var npc_id: String = "npc_0001"
+## Поточний стан квестового маркера над головою NPC (у майбутньому керується QuestManager)
+@export var quest_marker_state: QuestMarkerState = QuestMarkerState.NONE:
+	set(value):
+		quest_marker_state = value
+		_refresh_quest_marker_visual()
+## Базова висота квест-маркера над точкою ніг NPC (Y = 0)
+@export var quest_marker_y_offset: float = -238.0
 
 @export_category("Розклад та взаємодія")
 ## Зміщення дверей будинку по осі X відносно точки посту (куди NPC іде спати вночі)
@@ -68,6 +91,11 @@ var _anim_player: AnimationPlayer = null
 var _staff_light: PointLight2D = null
 var _name_label: Label = null
 var _prompt_label: Label = null
+var _quest_marker_root: Node2D = null
+var _quest_marker_glow: Sprite2D = null
+var _quest_marker_sprite: Sprite2D = null
+var _quest_bob_phase: float = 0.0
+var _quest_current_base_y: float = -238.0
 var _interaction_area: Area2D = null
 var _night_torch_light: PointLight2D = null
 var _guard_lantern_flame: Polygon2D = null
@@ -88,6 +116,7 @@ func _ready() -> void:
 
 	_load_from_db()
 	_ensure_structure()
+	_apply_test_quest_marker_preview()
 	_bind_managers()
 	_apply_schedule_for_current_time(true)
 
@@ -193,6 +222,9 @@ func _ensure_structure() -> void:
 	UIPalette.style_world_label(_prompt_label, Color(0.55, 0.96, 0.62), scale, 15)
 	_prompt_label.text = LocalizationManager.t("NPC_PROMPT_TALK")
 	_prompt_label.hide()
+
+	# Квестовий маркер над головою (! / ?) із м'яким золотим сяйвом позаду
+	_ensure_quest_marker_nodes()
 
 	# Зона виявлення гравця для взаємодії
 	_interaction_area = get_node_or_null("InteractionArea") as Area2D
@@ -409,6 +441,7 @@ func _physics_process(delta: float) -> void:
 			_face_toward(_player_in_range.global_position.x)
 		move_and_slide()
 		_update_skeleton_animation()
+		_update_quest_marker_animation(delta)
 		return
 
 	match current_state:
@@ -472,6 +505,7 @@ func _physics_process(delta: float) -> void:
 
 	move_and_slide()
 	_update_skeleton_animation()
+	_update_quest_marker_animation(delta)
 
 ## Керування скелетною анімацією (idle / walk), якщо в сцені NPC налаштований AnimationPlayer + Skeleton2D
 func _update_skeleton_animation() -> void:
@@ -674,6 +708,7 @@ func _apply_schedule_for_current_time(instant: bool) -> void:
 			else:
 				current_state = NpcState.RETURNING_TO_POST
 			_refresh_prompt_visibility()
+			_refresh_quest_marker_visual()
 
 func _enter_sleep_state() -> void:
 	current_state = NpcState.SLEEPING
@@ -685,6 +720,8 @@ func _enter_sleep_state() -> void:
 		is_in_dialogue = false
 	if _prompt_label != null:
 		_prompt_label.hide()
+	if _quest_marker_root != null:
+		_quest_marker_root.hide()
 
 func _pick_stroll_target() -> void:
 	var tm: TimeManager = TimeManager.get_instance()
@@ -710,6 +747,7 @@ func _apply_ui_visibility() -> void:
 	if _name_label != null:
 		_name_label.visible = not hide_all
 	_refresh_prompt_visibility()
+	_refresh_quest_marker_visual()
 
 func _refresh_prompt_visibility() -> void:
 	if _prompt_label == null:
@@ -725,3 +763,147 @@ func _refresh_prompt_visibility() -> void:
 		and not _player_in_range.is_dead
 	)
 	_prompt_label.visible = can_show
+
+# --- КВЕСТОВИЙ МАРКЕР НАД ГОЛОВОЮ (! / ?) ---
+func set_quest_marker_state(new_state: QuestMarkerState) -> void:
+	quest_marker_state = new_state
+	_refresh_quest_marker_visual()
+
+func _apply_test_quest_marker_preview() -> void:
+	if not ENABLE_QUEST_MARKER_TEST_PREVIEW or quest_marker_state != QuestMarkerState.NONE:
+		return
+	match npc_id:
+		"npc_0001":
+			quest_marker_state = QuestMarkerState.AVAILABLE
+		"npc_0004":
+			quest_marker_state = QuestMarkerState.READY_TO_TURN_IN
+		"npc_0005":
+			quest_marker_state = QuestMarkerState.IN_PROGRESS
+		_:
+			pass
+
+func _ensure_quest_marker_nodes() -> void:
+	_quest_bob_phase = randf() * TAU
+	_quest_current_base_y = quest_marker_y_offset
+
+	var sx: float = maxf(0.05, absf(scale.x))
+	var sy: float = maxf(0.05, absf(scale.y))
+
+	_quest_marker_root = get_node_or_null("QuestMarkerRoot") as Node2D
+	if _quest_marker_root == null:
+		_quest_marker_root = Node2D.new()
+		_quest_marker_root.name = "QuestMarkerRoot"
+		_quest_marker_root.z_index = 4
+		_quest_marker_root.position = Vector2(0.0, quest_marker_y_offset / sy)
+		add_child(_quest_marker_root)
+
+	_quest_marker_glow = _quest_marker_root.get_node_or_null("QuestGlow") as Sprite2D
+	if _quest_marker_glow == null:
+		_quest_marker_glow = Sprite2D.new()
+		_quest_marker_glow.name = "QuestGlow"
+		_quest_marker_glow.texture = _get_quest_glow_texture()
+		_quest_marker_glow.scale = Vector2(0.56 / sx, 0.56 / sy)
+		var glow_mat: CanvasItemMaterial = CanvasItemMaterial.new()
+		glow_mat.light_mode = CanvasItemMaterial.LIGHT_MODE_UNSHADED
+		glow_mat.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+		_quest_marker_glow.material = glow_mat
+		_quest_marker_glow.visible = false
+		_quest_marker_root.add_child(_quest_marker_glow)
+
+	_quest_marker_sprite = _quest_marker_root.get_node_or_null("QuestIcon") as Sprite2D
+	if _quest_marker_sprite == null:
+		_quest_marker_sprite = Sprite2D.new()
+		_quest_marker_sprite.name = "QuestIcon"
+		_quest_marker_sprite.scale = Vector2(0.32 / sx, 0.32 / sy)
+		var icon_mat: CanvasItemMaterial = CanvasItemMaterial.new()
+		icon_mat.light_mode = CanvasItemMaterial.LIGHT_MODE_UNSHADED
+		_quest_marker_sprite.material = icon_mat
+		_quest_marker_root.add_child(_quest_marker_sprite)
+
+	_refresh_quest_marker_visual()
+
+func _refresh_quest_marker_visual() -> void:
+	if _quest_marker_root == null or _quest_marker_sprite == null:
+		return
+
+	var settings: GameSettings = GameSettings.get_instance()
+	var hide_all: bool = settings != null and settings.hud_hidden
+	var should_show: bool = (
+		not hide_all
+		and current_state != NpcState.SLEEPING
+		and quest_marker_state != QuestMarkerState.NONE
+	)
+	_quest_marker_root.visible = should_show
+	if not should_show:
+		return
+
+	match quest_marker_state:
+		QuestMarkerState.AVAILABLE:
+			_quest_marker_sprite.texture = _get_quest_icon_texture(TEX_QUEST_AVAILABLE_PATH)
+			_quest_marker_sprite.modulate = Color(1.08, 1.04, 0.94, 1.0)
+			if _quest_marker_glow != null:
+				_quest_marker_glow.visible = false
+		QuestMarkerState.IN_PROGRESS:
+			_quest_marker_sprite.texture = _get_quest_icon_texture(TEX_QUEST_PROGRESS_PATH)
+			_quest_marker_sprite.modulate = Color(0.86, 0.88, 0.92, 0.84)
+			if _quest_marker_glow != null:
+				_quest_marker_glow.visible = false
+		QuestMarkerState.READY_TO_TURN_IN:
+			_quest_marker_sprite.texture = _get_quest_icon_texture(TEX_QUEST_TURNIN_PATH)
+			_quest_marker_sprite.modulate = Color(1.14, 1.06, 0.90, 1.0)
+			if _quest_marker_glow != null:
+				_quest_marker_glow.visible = true
+
+	var sy: float = maxf(0.05, absf(scale.y))
+	_quest_marker_root.position.y = _quest_current_base_y / sy
+
+func _update_quest_marker_animation(delta: float) -> void:
+	if _quest_marker_root == null or not _quest_marker_root.visible:
+		return
+
+	var sy: float = maxf(0.05, absf(scale.y))
+	var sx: float = maxf(0.05, absf(scale.x))
+	# Якщо поруч гравець і показується підказка «[E] Поговорити», м'яко підіймаємо маркер вище, щоб не перекривались
+	var prompt_shown: bool = _prompt_label != null and _prompt_label.visible
+	var target_base_y: float = (quest_marker_y_offset - 26.0) if prompt_shown else quest_marker_y_offset
+	_quest_current_base_y = lerpf(_quest_current_base_y, target_base_y, clampf(delta * 10.0, 0.0, 1.0))
+
+	if quest_marker_state == QuestMarkerState.AVAILABLE or quest_marker_state == QuestMarkerState.READY_TO_TURN_IN:
+		_quest_bob_phase += delta * 3.2
+		var bob_px: float = sin(_quest_bob_phase) * 3.2
+		_quest_marker_root.position.y = (_quest_current_base_y + bob_px) / sy
+
+		if quest_marker_state == QuestMarkerState.READY_TO_TURN_IN and _quest_marker_glow != null and _quest_marker_glow.visible:
+			var pulse: float = 0.5 + 0.5 * sin(_quest_bob_phase * 0.9)
+			var glow_scale: float = lerpf(0.50, 0.62, pulse)
+			_quest_marker_glow.scale = Vector2(glow_scale / sx, glow_scale / sy)
+			_quest_marker_glow.modulate = Color(1.0, 0.88, 0.48, lerpf(0.55, 0.88, pulse))
+	else:
+		# Стан IN_PROGRESS — спокійний, нерухомий маркер
+		_quest_marker_root.position.y = _quest_current_base_y / sy
+
+static func _get_quest_icon_texture(path: String) -> Texture2D:
+	if _cached_quest_tex.has(path):
+		return _cached_quest_tex[path] as Texture2D
+	if ResourceLoader.exists(path):
+		var tex: Texture2D = load(path) as Texture2D
+		_cached_quest_tex[path] = tex
+		return tex
+	return null
+
+static func _get_quest_glow_texture() -> GradientTexture2D:
+	if _cached_quest_glow_tex != null:
+		return _cached_quest_glow_tex
+	var grad: Gradient = Gradient.new()
+	grad.set_color(0, Color(1.0, 0.90, 0.52, 0.72))
+	grad.add_point(0.40, Color(0.95, 0.76, 0.34, 0.28))
+	grad.set_color(2, Color(0.90, 0.68, 0.25, 0.0))
+	var tex: GradientTexture2D = GradientTexture2D.new()
+	tex.gradient = grad
+	tex.fill = GradientTexture2D.FILL_RADIAL
+	tex.fill_from = Vector2(0.5, 0.5)
+	tex.fill_to = Vector2(0.5, 0.0)
+	tex.width = 128
+	tex.height = 128
+	_cached_quest_glow_tex = tex
+	return _cached_quest_glow_tex

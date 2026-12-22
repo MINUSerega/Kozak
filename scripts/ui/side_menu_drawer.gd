@@ -124,7 +124,7 @@ func _bind_scene_nodes() -> bool:
 		sys_grid.add_child(_create_compact_tile("SM_SETTINGS_TITLE", "SM_SETTINGS_SUB", "", ICON_SETTINGS, false, func() -> void: settings_requested.emit())["button"] as Button)
 		sys_grid.add_child(_create_compact_tile("SM_HOME_TITLE", "SM_HOME_SUB", "", ICON_HOME, false, func() -> void: main_menu_requested.emit())["button"] as Button)
 		if OS.get_name() != "iOS":
-			sys_grid.add_child(_create_compact_tile("SM_EXIT_TITLE", "SM_EXIT_SUB", "", ICON_EXIT, true, func() -> void: exit_game_requested.emit())["button"] as Button)
+			sys_grid.add_child(_create_compact_tile("SM_EXIT_TITLE", "SM_EXIT_SUB", "", ICON_EXIT, false, func() -> void: exit_game_requested.emit())["button"] as Button)
 
 	var btn_close: Button = get_node_or_null("%BtnCloseRail") as Button
 	if btn_close != null:
@@ -415,7 +415,7 @@ func _build_ui() -> void:
 	sys_grid.add_child(home_tile["button"] as Button)
 
 	if OS.get_name() != "iOS":
-		var exit_tile: Dictionary = _create_compact_tile("SM_EXIT_TITLE", "SM_EXIT_SUB", "", ICON_EXIT, true, func() -> void: exit_game_requested.emit())
+		var exit_tile: Dictionary = _create_compact_tile("SM_EXIT_TITLE", "SM_EXIT_SUB", "", ICON_EXIT, false, func() -> void: exit_game_requested.emit())
 		sys_grid.add_child(exit_tile["button"] as Button)
 
 	var bottom_spacer: Control = Control.new()
@@ -466,7 +466,7 @@ func _build_ui() -> void:
 	rail_vbox.add_child(_create_rail_icon_button(ICON_SETTINGS, "SM_SETTINGS_TITLE", false, func() -> void: settings_requested.emit()))
 	rail_vbox.add_child(_create_rail_icon_button(ICON_HOME, "SM_HOME_TITLE", false, func() -> void: main_menu_requested.emit()))
 	if OS.get_name() != "iOS":
-		rail_vbox.add_child(_create_rail_icon_button(ICON_EXIT, "SM_EXIT_TITLE", true, func() -> void: exit_game_requested.emit()))
+		rail_vbox.add_child(_create_rail_icon_button(ICON_EXIT, "SM_EXIT_TITLE", false, func() -> void: exit_game_requested.emit()))
 
 func _make_section_header(loc_key: String) -> Label:
 	var lbl: Label = Label.new()

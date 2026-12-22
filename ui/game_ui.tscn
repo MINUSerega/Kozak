@@ -15,7 +15,7 @@
 [ext_resource type="Texture2D" uid="uid://cbh45di4ey05f" path="res://ui/sprites/icons/icon_daily_gold.png" id="13_icon_daily"]
 [ext_resource type="Texture2D" uid="uid://dlk3od17wgkkx" path="res://ui/sprites/icons/icon_skills_gold.png" id="14_icon_skills"]
 [ext_resource type="Texture2D" uid="uid://d1378ciedx86h" path="res://ui/sprites/icons/icon_quest_gold.png" id="15_icon_quest"]
-[ext_resource type="Script" path="res://scripts/ui/world_drop_zone.gd" id="16_drop_zone"]
+[ext_resource type="Script" uid="uid://dcmyil1pvcyc3" path="res://scripts/ui/world_drop_zone.gd" id="16_drop_zone"]
 [ext_resource type="PackedScene" path="res://ui/item_action_card.tscn" id="17_item_card"]
 [ext_resource type="PackedScene" path="res://ui/character_window.tscn" id="18_char_win"]
 [ext_resource type="PackedScene" path="res://ui/inventory_window.tscn" id="19_inv_win"]
@@ -26,7 +26,13 @@
 [ext_resource type="PackedScene" path="res://ui/side_menu_drawer.tscn" id="24_side_menu"]
 [ext_resource type="PackedScene" path="res://ui/settings_window.tscn" id="25_settings_win"]
 [ext_resource type="PackedScene" path="res://ui/confirm_dialog.tscn" id="26_confirm_dlg"]
-[ext_resource type="Texture2D" path="res://ui/sprites/icons/icon_autosave.svg" id="27_icon_autosave"]
+[ext_resource type="Texture2D" uid="uid://8u8g1chbfi76" path="res://ui/sprites/icons/icon_autosave.svg" id="27_icon_autosave"]
+[ext_resource type="Texture2D" uid="uid://cww7y327yxm20" path="res://ui/sprites/hud_target_bar_frame.png" id="28_target_frame"]
+[ext_resource type="FontFile" uid="uid://bjndd6ttfb2lx" path="res://ui/fonts/main_bold.ttf" id="29_font_bold"]
+[ext_resource type="Texture2D" uid="uid://bw74pnm2bkbao" path="res://ui/sprites/hud_target_bar_trough.png" id="30_target_trough"]
+[ext_resource type="Texture2D" uid="uid://dop47w7mt44pv" path="res://ui/sprites/hud_target_hp_fill.png" id="31_target_hp_fill"]
+[ext_resource type="Texture2D" uid="uid://bwdrd6icw0mwu" path="res://ui/sprites/icons/icon_close_ink.png" id="32_icon_close"]
+[ext_resource type="Texture2D" uid="uid://bkec5w0p8gvi5" path="res://ui/sprites/icons/icon_drop_info_gold.png" id="33_icon_drop_info"]
 
 [sub_resource type="StyleBoxTexture" id="StyleBoxTexture_hud_icon_normal"]
 content_margin_left = 10.0
@@ -54,6 +60,15 @@ bg_color = Color(0.071, 0.067, 0.063, 0.92)
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_xp_fill"]
 bg_color = Color(0.788, 0.675, 0.467, 1)
+
+[sub_resource type="FontVariation" id="FontVariation_target_bold"]
+base_font = ExtResource("29_font_bold")
+opentype_features = {
+1819178349: 1,
+1869509997: 0
+}
+
+[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_target_close"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_death_bg"]
 bg_color = Color(0.11, 0.055, 0.055, 0.9)
@@ -406,6 +421,254 @@ texture = ExtResource("27_icon_autosave")
 expand_mode = 1
 stretch_mode = 5
 
+[node name="TargetUnitFrame" type="Control" parent="GameplayHUD" unique_id=1982041210]
+visible = false
+layout_mode = 1
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -270.0
+offset_top = 20.0
+offset_right = 270.0
+offset_bottom = 74.0
+grow_horizontal = 2
+pivot_offset = Vector2(270, 0)
+mouse_filter = 2
+
+[node name="TargetHeaderRow" type="HBoxContainer" parent="GameplayHUD/TargetUnitFrame" unique_id=1982041211]
+layout_mode = 1
+anchors_preset = 10
+anchor_right = 1.0
+offset_bottom = 26.0
+grow_horizontal = 2
+mouse_filter = 2
+theme_override_constants/separation = 8
+alignment = 1
+
+[node name="TargetLevelLabel" type="Label" parent="GameplayHUD/TargetUnitFrame/TargetHeaderRow" unique_id=1982041212]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.91, 0.827, 0.635, 1)
+theme_override_colors/font_shadow_color = Color(0, 0, 0, 0.82)
+theme_override_colors/font_outline_color = Color(0.031, 0.027, 0.024, 0.98)
+theme_override_constants/shadow_offset_x = 0
+theme_override_constants/shadow_offset_y = 1
+theme_override_constants/outline_size = 3
+theme_override_fonts/font = SubResource("FontVariation_target_bold")
+theme_override_font_sizes/font_size = 18
+text = "Lv.1"
+vertical_alignment = 1
+
+[node name="TargetNameLabel" type="Label" parent="GameplayHUD/TargetUnitFrame/TargetHeaderRow" unique_id=1982041213]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.918, 0.878, 0.804, 1)
+theme_override_colors/font_shadow_color = Color(0, 0, 0, 0.82)
+theme_override_colors/font_outline_color = Color(0.031, 0.027, 0.024, 0.98)
+theme_override_constants/shadow_offset_x = 0
+theme_override_constants/shadow_offset_y = 1
+theme_override_constants/outline_size = 3
+theme_override_fonts/font = SubResource("FontVariation_target_bold")
+theme_override_font_sizes/font_size = 18
+text = "Ворог"
+vertical_alignment = 1
+
+[node name="BtnTargetClose" type="Button" parent="GameplayHUD/TargetUnitFrame" unique_id=1982041219]
+custom_minimum_size = Vector2(22, 22)
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -22.0
+offset_top = 2.0
+offset_bottom = 24.0
+grow_horizontal = 0
+tooltip_text = "Закрити"
+focus_mode = 0
+mouse_default_cursor_shape = 2
+theme_override_colors/icon_normal_color = Color(0.94, 0.91, 0.86, 0.92)
+theme_override_colors/icon_pressed_color = Color(0.82, 0.76, 0.64, 0.96)
+theme_override_colors/icon_hover_color = Color(1.25, 1.18, 1.04, 1)
+theme_override_styles/normal = SubResource("StyleBoxEmpty_target_close")
+theme_override_styles/pressed = SubResource("StyleBoxEmpty_target_close")
+theme_override_styles/hover = SubResource("StyleBoxEmpty_target_close")
+theme_override_styles/disabled = SubResource("StyleBoxEmpty_target_close")
+theme_override_styles/focus = SubResource("StyleBoxEmpty_target_close")
+icon = ExtResource("32_icon_close")
+icon_alignment = 1
+expand_icon = true
+
+[node name="TargetBarContainer" type="Control" parent="GameplayHUD/TargetUnitFrame" unique_id=1982041214]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -20.0
+offset_top = 26.0
+offset_right = 20.0
+offset_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="TargetBarTrough" type="TextureRect" parent="GameplayHUD/TargetUnitFrame/TargetBarContainer" unique_id=1982041218]
+clip_children = 2
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = ExtResource("30_target_trough")
+expand_mode = 1
+
+[node name="TargetHealthBar" type="TextureProgressBar" parent="GameplayHUD/TargetUnitFrame/TargetBarContainer/TargetBarTrough" unique_id=1982041215]
+layout_mode = 1
+anchors_preset = -1
+anchor_left = 0.038
+anchor_top = 0.21
+anchor_right = 0.962
+anchor_bottom = 0.75
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+value = 100.0
+nine_patch_stretch = true
+texture_progress = ExtResource("31_target_hp_fill")
+
+[node name="TargetFrameOverlay" type="TextureRect" parent="GameplayHUD/TargetUnitFrame/TargetBarContainer" unique_id=1982041216]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = ExtResource("28_target_frame")
+expand_mode = 1
+
+[node name="TargetHPLabel" type="Label" parent="GameplayHUD/TargetUnitFrame/TargetBarContainer" unique_id=1982041217]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_top = -3.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_colors/font_color = Color(0.957, 0.933, 0.886, 1)
+theme_override_colors/font_outline_color = Color(0.031, 0.027, 0.024, 0.96)
+theme_override_constants/outline_size = 2
+theme_override_font_sizes/font_size = 12
+text = "100 / 100"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="BtnTargetDropInfo" type="Button" parent="GameplayHUD/TargetUnitFrame" unique_id=1982041220]
+custom_minimum_size = Vector2(17, 17)
+layout_mode = 1
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -25.0
+offset_top = 1.0
+offset_right = -8.0
+offset_bottom = 18.0
+grow_horizontal = 0
+grow_vertical = 0
+tooltip_text = "Дроп-лист"
+focus_mode = 0
+mouse_default_cursor_shape = 2
+theme_override_colors/icon_normal_color = Color(1, 1, 1, 0.94)
+theme_override_colors/icon_pressed_color = Color(0.84, 0.78, 0.66, 0.96)
+theme_override_colors/icon_hover_color = Color(1.22, 1.15, 1.02, 1)
+theme_override_styles/normal = SubResource("StyleBoxEmpty_target_close")
+theme_override_styles/pressed = SubResource("StyleBoxEmpty_target_close")
+theme_override_styles/hover = SubResource("StyleBoxEmpty_target_close")
+theme_override_styles/disabled = SubResource("StyleBoxEmpty_target_close")
+theme_override_styles/focus = SubResource("StyleBoxEmpty_target_close")
+icon = ExtResource("33_icon_drop_info")
+icon_alignment = 1
+expand_icon = true
+
+[node name="TargetDropPanel" type="PanelContainer" parent="GameplayHUD/TargetUnitFrame" unique_id=1982041221]
+visible = false
+custom_minimum_size = Vector2(390, 0)
+layout_mode = 1
+anchors_preset = -1
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -115.0
+offset_top = 22.0
+offset_right = 275.0
+offset_bottom = 130.0
+grow_horizontal = 2
+grow_vertical = 1
+
+[node name="DropVBox" type="VBoxContainer" parent="GameplayHUD/TargetUnitFrame/TargetDropPanel" unique_id=1982041222]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="DropHeaderRow" type="HBoxContainer" parent="GameplayHUD/TargetUnitFrame/TargetDropPanel/DropVBox" unique_id=1982041223]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="DropTitleLabel" type="Label" parent="GameplayHUD/TargetUnitFrame/TargetDropPanel/DropVBox/DropHeaderRow" unique_id=1982041224]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.788, 0.675, 0.467, 1)
+theme_override_fonts/font = SubResource("FontVariation_target_bold")
+theme_override_font_sizes/font_size = 16
+text = "ДРОП-ЛИСТ"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="DropSeparator" type="HSeparator" parent="GameplayHUD/TargetUnitFrame/TargetDropPanel/DropVBox" unique_id=1982041226]
+layout_mode = 2
+
+[node name="DropScroll" type="ScrollContainer" parent="GameplayHUD/TargetUnitFrame/TargetDropPanel/DropVBox" unique_id=1982041227]
+custom_minimum_size = Vector2(0, 44)
+layout_mode = 2
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+
+[node name="DropListVBox" type="VBoxContainer" parent="GameplayHUD/TargetUnitFrame/TargetDropPanel/DropVBox/DropScroll" unique_id=1982041228]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 4
+
+[node name="DropCornerCloseLayer" type="Control" parent="GameplayHUD/TargetUnitFrame/TargetDropPanel" unique_id=1982041229]
+layout_mode = 2
+mouse_filter = 2
+
+[node name="BtnDropClose" type="Button" parent="GameplayHUD/TargetUnitFrame/TargetDropPanel/DropCornerCloseLayer" unique_id=1982041225]
+custom_minimum_size = Vector2(24, 24)
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -10.0
+offset_top = -12.0
+offset_right = 14.0
+offset_bottom = 12.0
+grow_horizontal = 0
+tooltip_text = "Закрити"
+focus_mode = 0
+mouse_default_cursor_shape = 2
+theme_override_colors/icon_normal_color = Color(0.94, 0.91, 0.86, 0.94)
+theme_override_colors/icon_pressed_color = Color(0.82, 0.76, 0.64, 0.96)
+theme_override_colors/icon_hover_color = Color(1.25, 1.18, 1.04, 1)
+theme_override_styles/normal = SubResource("StyleBoxEmpty_target_close")
+theme_override_styles/pressed = SubResource("StyleBoxEmpty_target_close")
+theme_override_styles/hover = SubResource("StyleBoxEmpty_target_close")
+theme_override_styles/disabled = SubResource("StyleBoxEmpty_target_close")
+theme_override_styles/focus = SubResource("StyleBoxEmpty_target_close")
+icon = ExtResource("32_icon_close")
+icon_alignment = 1
+expand_icon = true
+
 [node name="HUDFeatureToast" type="Label" parent="GameplayHUD" unique_id=1982041203]
 visible = false
 layout_mode = 1
@@ -413,9 +676,9 @@ anchors_preset = 5
 anchor_left = 0.5
 anchor_right = 0.5
 offset_left = -260.0
-offset_top = 18.0
+offset_top = 74.0
 offset_right = 260.0
-offset_bottom = 50.0
+offset_bottom = 106.0
 grow_horizontal = 2
 theme_override_colors/font_color = Color(0.91, 0.827, 0.635, 1)
 theme_override_colors/font_outline_color = Color(0.031, 0.027, 0.024, 1)

@@ -18,6 +18,18 @@ extends CanvasLayer
 @onready var hud_buff_bar: HBoxContainer = get_node_or_null("GameplayHUD/PlayerUnitFrame/HeroNameRow/HUDBuffBar") as HBoxContainer
 @onready var xp_bar_bottom: ProgressBar = get_node_or_null("GameplayHUD/HUDExperienceBar") as ProgressBar
 @onready var hud_icon_bar: Control = get_node_or_null("GameplayHUD/HUDIconBar") as Control
+@onready var target_unit_frame: Control = get_node_or_null("GameplayHUD/TargetUnitFrame") as Control
+@onready var target_level_label: Label = get_node_or_null("GameplayHUD/TargetUnitFrame/TargetHeaderRow/TargetLevelLabel") as Label
+@onready var target_name_label: Label = get_node_or_null("GameplayHUD/TargetUnitFrame/TargetHeaderRow/TargetNameLabel") as Label
+@onready var target_health_bar: Range = get_node_or_null("GameplayHUD/TargetUnitFrame/TargetBarContainer/TargetBarTrough/TargetHealthBar") as Range
+@onready var target_hp_label: Label = get_node_or_null("GameplayHUD/TargetUnitFrame/TargetBarContainer/TargetHPLabel") as Label
+@onready var btn_target_close: BaseButton = get_node_or_null("GameplayHUD/TargetUnitFrame/BtnTargetClose") as BaseButton
+@onready var btn_target_drop_info: BaseButton = get_node_or_null("GameplayHUD/TargetUnitFrame/BtnTargetDropInfo") as BaseButton
+@onready var target_drop_panel: PanelContainer = get_node_or_null("GameplayHUD/TargetUnitFrame/TargetDropPanel") as PanelContainer
+@onready var target_drop_title: Label = get_node_or_null("GameplayHUD/TargetUnitFrame/TargetDropPanel/DropVBox/DropHeaderRow/DropTitleLabel") as Label
+@onready var btn_target_drop_close: BaseButton = get_node_or_null("GameplayHUD/TargetUnitFrame/TargetDropPanel/DropCornerCloseLayer/BtnDropClose") as BaseButton
+@onready var target_drop_scroll: ScrollContainer = get_node_or_null("GameplayHUD/TargetUnitFrame/TargetDropPanel/DropVBox/DropScroll") as ScrollContainer
+@onready var target_drop_list: VBoxContainer = get_node_or_null("GameplayHUD/TargetUnitFrame/TargetDropPanel/DropVBox/DropScroll/DropListVBox") as VBoxContainer
 @onready var death_title_label: Label = get_node_or_null("DeathScreen/VBoxContainer/DeathTitle") as Label
 @onready var btn_respawn: BaseButton = get_node_or_null("DeathScreen/VBoxContainer/RespawnButton") as BaseButton
 @onready var btn_inventory_open: BaseButton = get_node_or_null("GameplayHUD/HUDIconBar/BtnInventoryOpen") as BaseButton
@@ -97,6 +109,10 @@ var _hud_xp_percent_label: Label = null
 var _fps_label: Label = null
 var _autosave_icon: TextureRect = null
 var _autosave_tween: Tween = null
+var _target_enemy: Enemy = null
+var _target_fade_tween: Tween = null
+var _target_dist_timer: float = 0.0
+const TARGET_MAX_DISTANCE: float = 1800.0
 
 func _ready() -> void:
 	add_to_group("GameUI")
@@ -112,7 +128,7 @@ func _ready() -> void:
 		system_menu.hide()
 
 	# 2. Гарантуємо перехоплення кліків миші елементами UI (щоб не було випадкових атак)
-	for hud_btn: BaseButton in [btn_inventory_open, btn_codex_open, btn_menu_open, _btn_daily_open, _btn_skills_open, _btn_quests_open]:
+	for hud_btn: BaseButton in [btn_inventory_open, btn_codex_open, btn_menu_open, _btn_daily_open, _btn_skills_open, _btn_quests_open, btn_target_close, btn_target_drop_info, btn_target_drop_close]:
 		if hud_btn != null:
 			hud_btn.mouse_filter = Control.MOUSE_FILTER_STOP
 			hud_btn.focus_mode = Control.FOCUS_NONE
@@ -142,6 +158,14 @@ func _ready() -> void:
 		_btn_skills_open.pressed.connect(func() -> void: _show_coming_soon_toast("SM_SKILLS_TITLE"))
 	if _btn_quests_open != null:
 		_btn_quests_open.pressed.connect(func() -> void: _show_coming_soon_toast("SM_QUESTS_TITLE"))
+	if btn_target_close != null:
+		btn_target_close.pressed.connect(func() -> void: set_target_enemy(null))
+	if btn_target_drop_info != null:
+		btn_target_drop_info.pressed.connect(_on_toggle_target_drop_panel)
+	if btn_target_drop_close != null:
+		btn_target_drop_close.pressed.connect(_close_target_drop_panel)
+	if target_drop_panel != null:
+		target_drop_panel.hide()
 
 	# 4. Створюємо адаптивні вікна персонажа, інвентарю, сенсорних кнопок та налаштувань
 	_setup_dynamic_ui_panels()
@@ -163,43 +187,64 @@ func _ready() -> void:
 	_apply_ui_localization()
 	_apply_ui_settings()
 
-	# 6. Шукаємо гравця і підключаємо сигнали
-	await get_tree().process_frame
+	# 6. Прив'язуємо гравця (WorldManager викликає bind_player синхронно до першого кадру; deferred — резерв для тестових сцен)
+	call_deferred("_auto_bind_player_fallback")
+
+func _auto_bind_player_fallback() -> void:
+	if player_node != null and is_instance_valid(player_node):
+		return
 	var found_player: Node = get_tree().get_first_node_in_group("Player")
 	if found_player is Player:
-		player_node = found_player as Player
+		bind_player(found_player as Player)
 
-	if player_node != null and is_instance_valid(player_node):
+## Синхронна прив'язка HUD до гравця без однокадрового миготіння дефолтних значень
+func bind_player(target_player: Player) -> void:
+	if target_player == null or not is_instance_valid(target_player):
+		return
+	if player_node == target_player:
+		_refresh_all_ui()
+		return
+	player_node = target_player
+
+	if not player_node.health_changed.is_connected(_on_health_changed):
 		player_node.health_changed.connect(_on_health_changed)
+	if not player_node.mana_changed.is_connected(_on_mana_changed):
 		player_node.mana_changed.connect(_on_mana_changed)
+	if not player_node.player_died.is_connected(_on_player_died):
 		player_node.player_died.connect(_on_player_died)
+	if not player_node.inventory_updated.is_connected(_on_inventory_or_equipment_changed):
 		player_node.inventory_updated.connect(_on_inventory_or_equipment_changed)
+	if not player_node.equipment_changed.is_connected(_on_inventory_or_equipment_changed):
 		player_node.equipment_changed.connect(_on_inventory_or_equipment_changed)
+	if not player_node.gold_changed.is_connected(_on_player_meta_changed):
 		player_node.gold_changed.connect(_on_player_meta_changed)
+	if not player_node.premium_currency_changed.is_connected(_on_player_meta_changed):
 		player_node.premium_currency_changed.connect(_on_player_meta_changed)
+	if not player_node.level_changed.is_connected(_on_player_meta_changed):
 		player_node.level_changed.connect(_on_player_meta_changed)
+	if not player_node.experience_changed.is_connected(_on_experience_changed):
 		player_node.experience_changed.connect(_on_experience_changed)
 
-		if player_node.stats != null:
-			player_node.stats.stats_recalculated.connect(_on_stats_changed)
-		if player_node.experience != null:
-			player_node.experience.stat_points_changed.connect(_on_player_meta_changed)
-		if player_node.codex != null:
-			player_node.codex.codex_updated.connect(_on_inventory_or_equipment_changed)
+	if player_node.stats != null and not player_node.stats.stats_recalculated.is_connected(_on_stats_changed):
+		player_node.stats.stats_recalculated.connect(_on_stats_changed)
+	if player_node.experience != null and not player_node.experience.stat_points_changed.is_connected(_on_player_meta_changed):
+		player_node.experience.stat_points_changed.connect(_on_player_meta_changed)
+	if player_node.codex != null and not player_node.codex.codex_updated.is_connected(_on_inventory_or_equipment_changed):
+		player_node.codex.codex_updated.connect(_on_inventory_or_equipment_changed)
 
-		if player_node.stats != null and player_node.health != null and health_bar != null:
-			var max_hp_init: float = player_node.stats.get_stat("max_health")
-			health_bar.max_value = max_hp_init
-			health_bar.value = player_node.health.current_health
-			_update_hp_label(player_node.health.current_health, max_hp_init)
+	if player_node.stats != null and player_node.health != null and health_bar != null:
+		var max_hp_init: float = player_node.stats.get_stat("max_health")
+		health_bar.max_value = max_hp_init
+		health_bar.value = player_node.health.current_health
+		_update_hp_label(player_node.health.current_health, max_hp_init)
 
-		if player_node.stats != null and mana_bar != null:
-			var max_mp_init: float = maxf(1.0, player_node.stats.get_stat("max_mana"))
-			mana_bar.max_value = max_mp_init
-			mana_bar.value = player_node.current_mana
-			_update_mp_label(player_node.current_mana, max_mp_init)
+	if player_node.stats != null and mana_bar != null:
+		var max_mp_init: float = maxf(1.0, player_node.stats.get_stat("max_mana"))
+		mana_bar.max_value = max_mp_init
+		mana_bar.value = player_node.current_mana
+		_update_mp_label(player_node.current_mana, max_mp_init)
 
-		_refresh_all_ui()
+	_refresh_all_ui()
 
 func _process(delta: float) -> void:
 	if _fps_label != null and _fps_label.visible:
@@ -209,6 +254,7 @@ func _process(delta: float) -> void:
 			_fps_label.text = "FPS: %d" % Engine.get_frames_per_second()
 
 	_update_adaptive_hud(delta)
+	_update_target_tracking(delta)
 
 ## Плавне приглушення HUD у спокійній прогулянці (коли увімкнено «Адаптивний HUD»)
 func _update_adaptive_hud(delta: float) -> void:
@@ -232,9 +278,10 @@ func _update_adaptive_hud(delta: float) -> void:
 		or get_viewport().gui_get_hovered_control() != null
 	)
 	var player_busy: bool = (
-		player_node != null
+		(player_node != null
 		and is_instance_valid(player_node)
-		and (player_node.is_attacking or player_node.is_dead)
+		and (player_node.is_attacking or player_node.is_dead))
+		or (_target_enemy != null and is_instance_valid(_target_enemy))
 	)
 	if any_ui_open or player_busy:
 		_wake_adaptive_hud()
@@ -678,6 +725,10 @@ func _apply_ui_settings() -> void:
 		mp_label.set_meta("ignore_text_scale", true)
 	if level_badge_label != null:
 		level_badge_label.set_meta("ignore_text_scale", true)
+	if target_hp_label != null:
+		target_hp_label.set_meta("ignore_text_scale", true)
+	if target_unit_frame != null:
+		target_unit_frame.visible = (not hide_all and _target_enemy != null and is_instance_valid(_target_enemy) and not _target_enemy.is_dead)
 	UIPalette.apply_current_text_scale(self)
 
 	_sync_touch_controls_state()
@@ -710,6 +761,7 @@ func _on_game_saved(_slot: int, success: bool) -> void:
 	_autosave_tween.chain().tween_callback(_autosave_icon.hide)
 
 func _exit_tree() -> void:
+	_disconnect_target_signals()
 	var settings: GameSettings = GameSettings.get_instance()
 	if settings != null:
 		if settings.settings_changed.is_connected(_apply_ui_settings):
@@ -769,6 +821,284 @@ func _apply_ui_localization() -> void:
 		_delete_btn_cancel.text = LocalizationManager.t("UI_CANCEL")
 	if _delete_confirm_btn != null and (_delete_qty_box == null or not _delete_qty_box.visible):
 		_delete_confirm_btn.text = LocalizationManager.t("INV_DEL_BTN_FOREVER")
+	if btn_target_close != null:
+		btn_target_close.tooltip_text = LocalizationManager.t("UI_CLOSE", "Закрити")
+	if btn_target_drop_info != null:
+		btn_target_drop_info.tooltip_text = LocalizationManager.t("HUD_TIP_DROP_LIST", "Дроп-лист")
+	if target_drop_title != null:
+		target_drop_title.text = LocalizationManager.t("TARGET_DROP_TITLE", "ДРОП-ЛИСТ")
+	if btn_target_drop_close != null:
+		btn_target_drop_close.tooltip_text = LocalizationManager.t("UI_CLOSE", "Закрити")
+	_refresh_target_header()
+	if target_drop_panel != null and target_drop_panel.visible:
+		_populate_target_drop_list()
+
+# --- ТАРГЕТ-БАР ВОРОГА ---
+## Встановлює або знімає поточного ворога для відображення в верхньому центральному таргет-барі
+func set_target_enemy(enemy: Enemy) -> void:
+	if _target_fade_tween != null and _target_fade_tween.is_valid():
+		_target_fade_tween.kill()
+		_target_fade_tween = null
+
+	if enemy == null or not is_instance_valid(enemy) or enemy.is_dead:
+		_close_target_drop_panel()
+		_disconnect_target_signals()
+		_target_enemy = null
+		if target_unit_frame != null:
+			target_unit_frame.hide()
+		return
+
+	if _target_enemy != enemy:
+		_disconnect_target_signals()
+		_target_enemy = enemy
+		if _target_enemy.health != null:
+			if not _target_enemy.health.health_changed.is_connected(_on_target_health_changed):
+				_target_enemy.health.health_changed.connect(_on_target_health_changed)
+			if not _target_enemy.health.died.is_connected(_on_target_enemy_died):
+				_target_enemy.health.died.connect(_on_target_enemy_died)
+		if not _target_enemy.tree_exiting.is_connected(_on_target_enemy_exiting):
+			_target_enemy.tree_exiting.connect(_on_target_enemy_exiting)
+
+	_target_dist_timer = 0.0
+	_refresh_target_header()
+	var max_hp: float = _target_enemy.stats.get_stat("max_health") if _target_enemy.stats != null else 100.0
+	var cur_hp: float = _target_enemy.health.current_health if _target_enemy.health != null else max_hp
+	_update_target_hp_visuals(cur_hp, max_hp)
+
+	var settings: GameSettings = GameSettings.get_instance()
+	var hide_all: bool = settings != null and settings.hud_hidden
+	if target_unit_frame != null:
+		target_unit_frame.modulate.a = 1.0
+		target_unit_frame.visible = not hide_all
+	if target_drop_panel != null and target_drop_panel.visible:
+		_populate_target_drop_list()
+	_wake_adaptive_hud()
+
+func _disconnect_target_signals() -> void:
+	if _target_enemy == null or not is_instance_valid(_target_enemy):
+		return
+	if _target_enemy.health != null:
+		if _target_enemy.health.health_changed.is_connected(_on_target_health_changed):
+			_target_enemy.health.health_changed.disconnect(_on_target_health_changed)
+		if _target_enemy.health.died.is_connected(_on_target_enemy_died):
+			_target_enemy.health.died.disconnect(_on_target_enemy_died)
+	if _target_enemy.tree_exiting.is_connected(_on_target_enemy_exiting):
+		_target_enemy.tree_exiting.disconnect(_on_target_enemy_exiting)
+
+func _refresh_target_header() -> void:
+	if _target_enemy == null or not is_instance_valid(_target_enemy):
+		return
+	if target_level_label != null:
+		target_level_label.text = LocalizationManager.tf("HUD_LV_SHORT", [_target_enemy.mob_level], "Lv.%d")
+	if target_name_label != null:
+		target_name_label.text = LocalizationManager.mob_name(_target_enemy.monster_id, _target_enemy.mob_raw_name)
+
+func _update_target_hp_visuals(current_hp: float, max_hp: float) -> void:
+	var safe_max: float = maxf(1.0, max_hp)
+	var safe_cur: float = clampf(current_hp, 0.0, safe_max)
+	if target_health_bar != null:
+		target_health_bar.max_value = safe_max
+		target_health_bar.value = safe_cur
+	if target_hp_label != null:
+		target_hp_label.text = "%s / %s" % [
+			InventoryWindow.format_number(maxi(0, int(roundf(safe_cur)))),
+			InventoryWindow.format_number(maxi(1, int(roundf(safe_max))))
+		]
+
+func _on_target_health_changed(current_hp: float, max_hp: float) -> void:
+	_update_target_hp_visuals(current_hp, max_hp)
+
+func _on_target_enemy_died() -> void:
+	_close_target_drop_panel()
+	var max_hp: float = 100.0
+	if _target_enemy != null and is_instance_valid(_target_enemy) and _target_enemy.stats != null:
+		max_hp = _target_enemy.stats.get_stat("max_health")
+	_update_target_hp_visuals(0.0, max_hp)
+	_disconnect_target_signals()
+	_target_enemy = null
+
+	if target_unit_frame == null or not target_unit_frame.visible:
+		return
+	if _target_fade_tween != null and _target_fade_tween.is_valid():
+		_target_fade_tween.kill()
+	_target_fade_tween = create_tween()
+	_target_fade_tween.tween_interval(0.55)
+	_target_fade_tween.tween_property(target_unit_frame, "modulate:a", 0.0, 0.35).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+	_target_fade_tween.tween_callback(func() -> void:
+		if is_instance_valid(target_unit_frame):
+			target_unit_frame.hide()
+			target_unit_frame.modulate.a = 1.0
+	)
+
+func _on_target_enemy_exiting() -> void:
+	set_target_enemy(null)
+
+func _update_target_tracking(delta: float) -> void:
+	if _target_enemy == null:
+		return
+	_target_dist_timer += delta
+	if _target_dist_timer < 0.25:
+		return
+	_target_dist_timer = 0.0
+	if not is_instance_valid(_target_enemy) or _target_enemy.is_dead or not _target_enemy.visible:
+		set_target_enemy(null)
+		return
+	if player_node != null and is_instance_valid(player_node):
+		if absf(_target_enemy.global_position.x - player_node.global_position.x) > TARGET_MAX_DISTANCE:
+			set_target_enemy(null)
+
+## Перемикає вікно дроп-листа обраного ворога
+func _on_toggle_target_drop_panel() -> void:
+	if target_drop_panel == null:
+		return
+	if target_drop_panel.visible:
+		_close_target_drop_panel()
+		return
+	if _target_enemy == null or not is_instance_valid(_target_enemy) or _target_enemy.is_dead:
+		return
+	_populate_target_drop_list()
+	target_drop_panel.show()
+	_wake_adaptive_hud()
+
+func _close_target_drop_panel() -> void:
+	if target_drop_panel != null:
+		target_drop_panel.hide()
+
+## Наповнює список дропу обраного ворога (іконка в клітинці рідкісності → назва → шанс %)
+func _populate_target_drop_list() -> void:
+	if target_drop_list == null:
+		return
+	for child: Node in target_drop_list.get_children():
+		target_drop_list.remove_child(child)
+		child.queue_free()
+
+	if _target_enemy == null or not is_instance_valid(_target_enemy) or GameDB.monsters == null:
+		return
+
+	var mob: MonsterData = GameDB.monsters.get_monster(_target_enemy.monster_id)
+	var entries: Array[MonsterDropEntry] = []
+	if mob != null:
+		for drop_entry: MonsterDropEntry in mob.drops:
+			if drop_entry != null and not drop_entry.item_id.is_empty() and drop_entry.chance > 0.0:
+				entries.append(drop_entry)
+
+	# Сортуємо від найбільшого шансу до найрідкіснішого (зручно читати як у класичних MMORPG)
+	entries.sort_custom(func(a: MonsterDropEntry, b: MonsterDropEntry) -> bool:
+		return a.chance > b.chance
+	)
+
+	var row_count: int = 0
+	for entry: MonsterDropEntry in entries:
+		var tmpl: ItemData = GameDB.items.get_template(entry.item_id) if GameDB.items != null else null
+		if tmpl == null:
+			continue
+		target_drop_list.add_child(_create_target_drop_row(tmpl, entry))
+		row_count += 1
+
+	if row_count == 0:
+		var empty_lbl: Label = Label.new()
+		empty_lbl.text = LocalizationManager.t("TARGET_DROP_EMPTY", "З цього ворога нічого не випадає.")
+		empty_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		empty_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		empty_lbl.custom_minimum_size = Vector2(0.0, 38.0)
+		empty_lbl.add_theme_font_size_override("font_size", 14)
+		empty_lbl.add_theme_color_override("font_color", UIPalette.TEXT_MUTED)
+		target_drop_list.add_child(empty_lbl)
+
+	if target_drop_scroll != null:
+		var desired_h: float = 38.0 if row_count == 0 else minf(240.0, float(row_count) * 40.0 - 2.0)
+		target_drop_scroll.custom_minimum_size.y = desired_h
+	if target_drop_panel != null:
+		var saved_pos: Vector2 = target_drop_panel.position
+		target_drop_panel.reset_size()
+		target_drop_panel.position = saved_pos
+		UIPalette.apply_current_text_scale(target_drop_panel)
+
+func _create_target_drop_row(item: ItemData, entry: MonsterDropEntry) -> PanelContainer:
+	var row_panel: PanelContainer = PanelContainer.new()
+	row_panel.mouse_filter = Control.MOUSE_FILTER_PASS
+	row_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+
+	var row_st: StyleBoxFlat = StyleBoxFlat.new()
+	row_st.bg_color = Color(UIPalette.INK_SUBPANEL, 0.78)
+	row_st.border_color = Color(UIPalette.BRONZE_MUTED, 0.42)
+	row_st.border_width_left = 1
+	row_st.border_width_top = 1
+	row_st.border_width_right = 1
+	row_st.border_width_bottom = 1
+	row_st.corner_radius_top_left = 4
+	row_st.corner_radius_top_right = 4
+	row_st.corner_radius_bottom_right = 4
+	row_st.corner_radius_bottom_left = 4
+	row_st.content_margin_left = 6.0
+	row_st.content_margin_top = 3.0
+	row_st.content_margin_right = 10.0
+	row_st.content_margin_bottom = 3.0
+	row_panel.add_theme_stylebox_override("panel", row_st)
+
+	var hbox: HBoxContainer = HBoxContainer.new()
+	hbox.add_theme_constant_override("separation", 8)
+	hbox.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row_panel.add_child(hbox)
+
+	# 1. Іконка предмета всередині його клітинки рідкісності (28x28)
+	var slot_bg: TextureRect = TextureRect.new()
+	slot_bg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	slot_bg.stretch_mode = TextureRect.STRETCH_SCALE
+	slot_bg.custom_minimum_size = Vector2(28.0, 28.0)
+	slot_bg.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	slot_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	slot_bg.texture = ItemData.get_rarity_slot_texture(item.rarity)
+	hbox.add_child(slot_bg)
+
+	var icon_rect: TextureRect = TextureRect.new()
+	icon_rect.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 2)
+	icon_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	icon_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	icon_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	icon_rect.texture = item.get_icon()
+	slot_bg.add_child(icon_rect)
+
+	# 2. Чиста назва предмета (у кольорі рідкісності)
+	var name_lbl: Label = Label.new()
+	name_lbl.text = item.get_localized_name()
+	name_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	name_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	name_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	name_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	name_lbl.add_theme_font_size_override("font_size", 14)
+	name_lbl.add_theme_color_override("font_color", ItemData.get_rarity_text_color(item.rarity))
+	hbox.add_child(name_lbl)
+
+	# 3. Окрема колонка кількості (1 або 1-5) рівно в стовпчик
+	var qty_text: String = str(entry.min_quantity) if entry.min_quantity == entry.max_quantity else "%d-%d" % [entry.min_quantity, entry.max_quantity]
+	var qty_lbl: Label = Label.new()
+	qty_lbl.text = qty_text
+	qty_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	qty_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	qty_lbl.custom_minimum_size = Vector2(54.0, 0.0)
+	qty_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	qty_lbl.add_theme_font_size_override("font_size", 14)
+	qty_lbl.add_theme_color_override("font_color", UIPalette.TEXT_SECONDARY)
+	hbox.add_child(qty_lbl)
+
+	# 4. Окрема колонка шансу випадіння (у форматі 100.00%, 25.68%) праворуч
+	var chance_lbl: Label = Label.new()
+	chance_lbl.text = _format_drop_chance(entry.chance)
+	chance_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	chance_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	chance_lbl.custom_minimum_size = Vector2(68.0, 0.0)
+	chance_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	chance_lbl.add_theme_font_size_override("font_size", 14)
+	var chance_color: Color = UIPalette.GOLD_BRIGHT if entry.chance >= 0.5 else (UIPalette.GOLD_ANTIQUE if entry.chance >= 0.1 else UIPalette.TEXT_SECONDARY)
+	chance_lbl.add_theme_color_override("font_color", chance_color)
+	hbox.add_child(chance_lbl)
+
+	return row_panel
+
+func _format_drop_chance(chance: float) -> String:
+	var pct: float = clampf(chance * 100.0, 0.0, 100.0)
+	return "%.2f%%" % pct
 
 ## Примусове увімкнення/вимкнення мобільних кнопок (для тесту на ПК з Адмін-панелі)
 func set_touch_controls_override(enabled: bool) -> void:
@@ -1198,6 +1528,14 @@ func _input(event: InputEvent) -> void:
 			return
 		if windows != null and windows.visible:
 			toggle_inventory()
+		elif _side_menu_drawer != null and _side_menu_drawer.is_menu_open():
+			toggle_side_menu()
+		elif game_paused:
+			toggle_pause()
+		elif target_drop_panel != null and target_drop_panel.visible:
+			_close_target_drop_panel()
+		elif (_target_enemy != null and is_instance_valid(_target_enemy)) or (target_unit_frame != null and target_unit_frame.visible):
+			set_target_enemy(null)
 		elif use_side_menu and _side_menu_drawer != null:
 			toggle_side_menu()
 		else:
@@ -1284,6 +1622,7 @@ func _on_stats_changed() -> void:
 		_character_window.refresh_from_player(player_node)
 
 func _on_player_died() -> void:
+	set_target_enemy(null)
 	selected_slot_index = -1
 	close_npc_windows()
 	if _codex_window != null and _codex_window.visible:

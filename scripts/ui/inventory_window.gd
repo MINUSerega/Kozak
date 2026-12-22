@@ -518,9 +518,11 @@ func _build_layout() -> void:
 	footer.add_child(footer_spacer)
 
 	_btn_trash = TrashDropButton.new()
-	_btn_trash.custom_minimum_size = Vector2(40.0, 38.0)
+	_btn_trash.custom_minimum_size = Vector2(36.0, 36.0)
 	_btn_trash.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_btn_trash.expand_icon = true
 	_btn_trash.focus_mode = Control.FOCUS_NONE
+	_btn_trash.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	_btn_trash.tooltip_text = "Кошик: перетягни предмет сюди або натисни, щоб обрати кілька речей для видалення (Ctrl+Клік)"
 	if ResourceLoader.exists(ICON_TRASH_PATH):
 		_btn_trash.icon = load(ICON_TRASH_PATH) as Texture2D
@@ -582,20 +584,21 @@ func is_trash_mode_active() -> bool:
 func _refresh_trash_button_style() -> void:
 	if _btn_trash == null:
 		return
-	if _trash_mode:
-		var st_act: StyleBoxTexture = _make_ink_tex_style(TEX_BTN_SQ_DANGER, 10.0, 8.0, 6.0, 4.0)
-		var st_hov: StyleBoxTexture = _make_ink_tex_style(TEX_BTN_SQ_DANGER, 10.0, 8.0, 6.0, 4.0, Color(1.18, 1.10, 1.08, 1.0))
-		_btn_trash.add_theme_stylebox_override("normal", st_act)
-		_btn_trash.add_theme_stylebox_override("hover", st_hov)
-		_btn_trash.add_theme_stylebox_override("pressed", st_act)
-		_btn_trash.add_theme_stylebox_override("focus", st_hov)
-	else:
-		var st_norm: StyleBoxTexture = _make_ink_tex_style(TEX_BTN_SQ_NORMAL, 10.0, 8.0, 6.0, 4.0)
-		var st_hov: StyleBoxTexture = _make_ink_tex_style(TEX_BTN_SQ_DANGER, 10.0, 8.0, 6.0, 4.0, Color(0.92, 0.88, 0.88, 0.92))
-		_btn_trash.add_theme_stylebox_override("normal", st_norm)
-		_btn_trash.add_theme_stylebox_override("hover", st_hov)
-		_btn_trash.add_theme_stylebox_override("pressed", st_norm)
-		_btn_trash.add_theme_stylebox_override("focus", st_hov)
+	var empty_st: StyleBoxEmpty = StyleBoxEmpty.new()
+	empty_st.content_margin_left = 4.0
+	empty_st.content_margin_right = 4.0
+	empty_st.content_margin_top = 4.0
+	empty_st.content_margin_bottom = 4.0
+	_btn_trash.add_theme_stylebox_override("normal", empty_st)
+	_btn_trash.add_theme_stylebox_override("hover", empty_st)
+	_btn_trash.add_theme_stylebox_override("pressed", empty_st)
+	_btn_trash.add_theme_stylebox_override("focus", empty_st)
+	_btn_trash.add_theme_color_override(
+		"icon_normal_color",
+		Color(1.24, 1.14, 0.90, 1.0) if _trash_mode else Color(0.84, 0.80, 0.73, 0.86)
+	)
+	_btn_trash.add_theme_color_override("icon_hover_color", Color(1.28, 1.18, 0.98, 1.0))
+	_btn_trash.add_theme_color_override("icon_pressed_color", Color(0.76, 0.70, 0.58, 0.95))
 
 	if _trash_bar != null:
 		_trash_bar.visible = _trash_mode

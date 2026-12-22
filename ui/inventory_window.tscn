@@ -120,6 +120,12 @@ texture_margin_right = 10.0
 texture_margin_bottom = 8.0
 modulate_color = Color(0.65, 0.6, 0.6, 0.55)
 
+[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_trash"]
+content_margin_left = 4.0
+content_margin_top = 4.0
+content_margin_right = 4.0
+content_margin_bottom = 4.0
+
 [node name="InventoryWindow" type="PanelContainer"]
 custom_minimum_size = Vector2(520, 700)
 size_flags_vertical = 3
@@ -456,11 +462,20 @@ mouse_filter = 2
 
 [node name="BtnTrash" type="Button" parent="MainVBox/Footer"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(40, 38)
+custom_minimum_size = Vector2(36, 36)
 layout_mode = 2
 focus_mode = 0
+mouse_default_cursor_shape = 2
+theme_override_colors/icon_normal_color = Color(0.84, 0.8, 0.73, 0.86)
+theme_override_colors/icon_pressed_color = Color(0.76, 0.7, 0.58, 0.95)
+theme_override_colors/icon_hover_color = Color(1.22, 1.14, 0.96, 1)
+theme_override_styles/normal = SubResource("StyleBoxEmpty_trash")
+theme_override_styles/pressed = SubResource("StyleBoxEmpty_trash")
+theme_override_styles/hover = SubResource("StyleBoxEmpty_trash")
+theme_override_styles/focus = SubResource("StyleBoxEmpty_trash")
 icon = ExtResource("18_trash")
 icon_alignment = 1
+expand_icon = true
 script = ExtResource("2_trash_script")
 
 [node name="CornerCloseLayer" type="Control" parent="."]

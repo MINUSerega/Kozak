@@ -51,6 +51,7 @@ var codex: CodexComponent = null
 @onready var weapon_sprite: Sprite2D = $SwordArea/WeaponSprite as Sprite2D
 
 @onready var overhead_health_bar: Range = $HealthBarPlayer as Range
+@onready var camera: Camera2D = get_node_or_null("Camera2D") as Camera2D
 
 # --- КОНСТАНТИ ФІЗИКИ ---
 const PLAYER_LAYER: int = 2
@@ -109,6 +110,17 @@ func _ready() -> void:
 	if stats != null:
 		current_mana = maxf(1.0, stats.get_stat("max_mana"))
 		mana_changed.emit(current_mana, current_mana)
+
+	snap_camera_immediately()
+
+## Миттєво вирівнює Camera2D на поточну позицію гравця (без стрибка/миготіння стартової локації)
+func snap_camera_immediately() -> void:
+	if camera == null or not is_instance_valid(camera):
+		return
+	camera.make_current()
+	camera.align()
+	camera.reset_smoothing()
+	camera.force_update_scroll()
 
 ## Підключення або автоматичне створення компонента досвіду та рівнів
 func _setup_experience_component() -> void:
@@ -324,6 +336,7 @@ func from_dict(data: Dictionary) -> void:
 		float(data.get("position_x", spawn_point.x)),
 		float(data.get("position_y", spawn_point.y))
 	)
+	snap_camera_immediately()
 	gold = maxi(0, int(data.get("gold", 0)))
 	gold_changed.emit(gold)
 	premium_currency = maxi(0, int(data.get("premium_currency", 0)))
@@ -847,17 +860,61 @@ func _physics_process(delta: float) -> void:
 				current_mana = minf(max_mp, current_mana + regen * delta)
 				mana_changed.emit(current_mana, max_mp)
 
-## Обробка атаки лише коли клік/кнопка не перехоплені інтерфейсом (UI)
+## Обробка вибору цілі кліком (зблизька чи здалеку) та атаки, коли клік не перехоплений UI
 func _unhandled_input(event: InputEvent) -> void:
-	if is_dead or is_attacking:
+	if is_dead:
 		return
 	if get_viewport().gui_get_focus_owner() is LineEdit:
+		return
+
+	if event is InputEventMouseButton:
+		var mb: InputEventMouseButton = event as InputEventMouseButton
+		if mb.pressed and (mb.button_index == MOUSE_BUTTON_LEFT or mb.button_index == MOUSE_BUTTON_RIGHT):
+			if get_viewport().gui_get_hovered_control() != null:
+				return
+			var clicked_enemy: Enemy = _find_enemy_at_world_pos(get_global_mouse_position())
+			if clicked_enemy != null:
+				_notify_target_enemy(clicked_enemy)
+				if mb.button_index == MOUSE_BUTTON_RIGHT:
+					get_viewport().set_input_as_handled()
+					return
+				# Якщо клікнули ЛКМ по далекому ворогу — беремо його в таргет без помаху зброєю в повітря
+				var base_reach: float = stats.get_stat("attack_range") if stats != null else 80.0
+				var melee_threshold: float = maxf(base_reach, 80.0) * 1.85
+				if absf(clicked_enemy.global_position.x - global_position.x) > melee_threshold:
+					get_viewport().set_input_as_handled()
+					return
+			elif mb.button_index == MOUSE_BUTTON_RIGHT:
+				_notify_target_enemy(null)
+				return
+
+	if is_attacking:
 		return
 	if event.is_action_pressed("attack"):
 		# Додатковий захист: якщо курсор миші зараз над будь-яким UI-елементом — атаку блокуємо
 		if event is InputEventMouseButton and get_viewport().gui_get_hovered_control() != null:
 			return
 		perform_attack()
+
+## Пошук найближчого до точки кліку живого ворога (викликається лише по натисканню миші)
+func _find_enemy_at_world_pos(world_pos: Vector2) -> Enemy:
+	var best_enemy: Enemy = null
+	var best_dist_sq: float = INF
+	for node: Node in get_tree().get_nodes_in_group("Enemy"):
+		if node is Enemy:
+			var enemy: Enemy = node as Enemy
+			if is_instance_valid(enemy) and enemy.contains_world_point(world_pos):
+				var center_y: float = enemy.global_position.y - 90.0
+				var dist_sq: float = world_pos.distance_squared_to(Vector2(enemy.global_position.x, center_y))
+				if dist_sq < best_dist_sq:
+					best_dist_sq = dist_sq
+					best_enemy = enemy
+	return best_enemy
+
+func _notify_target_enemy(enemy: Enemy) -> void:
+	var ui_node: Node = get_tree().get_first_node_in_group("GameUI")
+	if ui_node != null and ui_node.has_method("set_target_enemy"):
+		ui_node.call("set_target_enemy", enemy)
 
 ## Корекція згину кісток інверсної кінематики Skeleton2D
 func update_ik_flip(should_flip: bool) -> void:
@@ -936,6 +993,7 @@ func respawn() -> void:
 		visuals.modulate = Color(1.0, 1.0, 1.0, 0.45 if is_invisible else 1.0)
 	global_position = spawn_point
 	velocity = Vector2.ZERO
+	snap_camera_immediately()
 	if health != null:
 		health.heal(99999.0)
 		health_changed.emit(health.current_health)

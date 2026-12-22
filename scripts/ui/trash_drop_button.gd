@@ -19,7 +19,7 @@ func _can_drop_data(_at_position: Vector2, data: Variant) -> bool:
 	var can_drop: bool = str(payload.get("source", "")) == "inventory" and int(payload.get("inventory_index", -1)) >= 0
 	if can_drop and not _drag_hovering:
 		_drag_hovering = true
-		modulate = Color(1.35, 0.72, 0.68, 1.0)
+		modulate = Color(1.30, 1.16, 0.88, 1.0)
 	return can_drop
 
 func _drop_data(_at_position: Vector2, data: Variant) -> void:

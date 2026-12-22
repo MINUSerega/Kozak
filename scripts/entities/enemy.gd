@@ -199,7 +199,11 @@ func take_damage(data: DamageData) -> void:
 	_time_since_last_combat = 0.0
 	_regen_tick_timer = 0.0
 	_killed_by_npc = (data != null and data.source is NpcBase)
-	# Якщо вдарив гравець — переслідуємо гравця (якщо вартовий або гравець у Невидимості — не агримось)
+	# Якщо вдарив гравець — показуємо цього ворога в HUD таргет-барі й переслідуємо (якщо не Невидимість)
+	if data != null and data.source is Player:
+		var ui_node: Node = get_tree().get_first_node_in_group("GameUI")
+		if ui_node != null and ui_node.has_method("set_target_enemy"):
+			ui_node.call("set_target_enemy", self)
 	if not _killed_by_npc and not _is_player_untargetable():
 		current_state = State.CHASE
 		
@@ -401,6 +405,19 @@ func _move_to_x(target_x: float) -> void:
 
 func _pick_new_wander_target() -> void:
 	wander_target_x = spawn_position.x + randf_range(-wander_radius, wander_radius)
+
+## Перевіряє, чи потрапив світовий клік миші (зокрема здалеку) у зону вибору цього ворога
+func contains_world_point(world_pos: Vector2) -> bool:
+	if is_dead or not visible:
+		return false
+	if collision != null and collision.shape != null:
+		var shape_rect: Rect2 = collision.shape.get_rect()
+		var center_world: Vector2 = collision.to_global(shape_rect.position + shape_rect.size * 0.5)
+		var g_scale: Vector2 = collision.global_scale.abs()
+		var world_size: Vector2 = Vector2(shape_rect.size.x * g_scale.x, shape_rect.size.y * g_scale.y)
+		var click_size: Vector2 = Vector2(maxf(world_size.x, 70.0) + 36.0, maxf(world_size.y, 110.0) + 32.0)
+		return Rect2(center_world - click_size * 0.5, click_size).has_point(world_pos)
+	return Rect2(global_position + Vector2(-58.0, -195.0), Vector2(116.0, 205.0)).has_point(world_pos)
 
 func _flip_sprite() -> void:
 	if sprite != null and velocity.x != 0.0:

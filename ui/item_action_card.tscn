@@ -175,7 +175,8 @@ theme_override_font_sizes/font_size = 14
 text = "Звичайне"
 horizontal_alignment = 2
 
-[node name="Sep1" type="HSeparator" parent="EquippedPanel/VBox"]
+[node name="EqStatsSep" type="HSeparator" parent="EquippedPanel/VBox"]
+unique_name_in_owner = true
 layout_mode = 2
 
 [node name="EqStatsVBox" type="VBoxContainer" parent="EquippedPanel/VBox"]
@@ -183,15 +184,9 @@ unique_name_in_owner = true
 layout_mode = 2
 theme_override_constants/separation = 4
 
-[node name="Sep2" type="HSeparator" parent="EquippedPanel/VBox"]
-layout_mode = 2
-
-[node name="EqPriceLabel" type="Label" parent="EquippedPanel/VBox"]
+[node name="EqDescSep" type="HSeparator" parent="EquippedPanel/VBox"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_colors/font_color = Color(0.788, 0.675, 0.467, 1)
-theme_override_font_sizes/font_size = 15
-text = "Ціна: 0"
 
 [node name="EqDescLabel" type="Label" parent="EquippedPanel/VBox"]
 unique_name_in_owner = true
@@ -200,6 +195,13 @@ theme_override_colors/font_color = Color(0.71, 0.671, 0.604, 1)
 theme_override_font_sizes/font_size = 15
 text = "Опис предмета."
 autowrap_mode = 3
+
+[node name="EqPriceLabel" type="Label" parent="EquippedPanel/VBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.788, 0.675, 0.467, 1)
+theme_override_font_sizes/font_size = 15
+text = "Ціна: 0"
 
 [node name="MainPanel" type="PanelContainer" parent="."]
 unique_name_in_owner = true
@@ -300,7 +302,8 @@ theme_override_font_sizes/font_size = 14
 text = "Звичайне"
 horizontal_alignment = 2
 
-[node name="Sep1" type="HSeparator" parent="MainPanel/VBox"]
+[node name="MainStatsSep" type="HSeparator" parent="MainPanel/VBox"]
+unique_name_in_owner = true
 layout_mode = 2
 
 [node name="MainStatsVBox" type="VBoxContainer" parent="MainPanel/VBox"]
@@ -308,15 +311,9 @@ unique_name_in_owner = true
 layout_mode = 2
 theme_override_constants/separation = 4
 
-[node name="Sep2" type="HSeparator" parent="MainPanel/VBox"]
-layout_mode = 2
-
-[node name="MainPriceLabel" type="Label" parent="MainPanel/VBox"]
+[node name="MainDescSep" type="HSeparator" parent="MainPanel/VBox"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_colors/font_color = Color(0.788, 0.675, 0.467, 1)
-theme_override_font_sizes/font_size = 15
-text = "Ціна: 0"
 
 [node name="MainDescLabel" type="Label" parent="MainPanel/VBox"]
 unique_name_in_owner = true
@@ -325,6 +322,13 @@ theme_override_colors/font_color = Color(0.71, 0.671, 0.604, 1)
 theme_override_font_sizes/font_size = 15
 text = "Опис предмета."
 autowrap_mode = 3
+
+[node name="MainPriceLabel" type="Label" parent="MainPanel/VBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.788, 0.675, 0.467, 1)
+theme_override_font_sizes/font_size = 15
+text = "Ціна: 0"
 
 [node name="TouchActionsSep" type="HSeparator" parent="MainPanel/VBox"]
 unique_name_in_owner = true
