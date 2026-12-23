@@ -3,10 +3,12 @@ class_name LootBag
 
 ## Єдиний час життя предмета на землі (20 хвилин = 1200 сек)
 @export var lifetime_seconds: float = 1200.0
-## Радіус авто-злипання однакових стакабельних ресурсів на землі
-const STACK_MERGE_RADIUS: float = 95.0
-## Мінімальна відстань між різними предметами на землі (щоб не звалювались в одну точку)
-const MIN_ITEM_SPACING_X: float = 40.0
+## Радіус авто-злипання однакових стакабельних ресурсів на землі (весь бойовий спот)
+const STACK_MERGE_RADIUS: float = 260.0
+## Компактна мінімальна відстань між різними предметами на землі
+const MIN_ITEM_SPACING_X: float = 24.0
+## Максимальний радіус розльоту луту від місця смерті моба (не тікає по всій дорозі)
+const MAX_SCATTER_RADIUS_X: float = 110.0
 ## Базовий візуальний розмір іконки предмета на землі (пікселі світу)
 const WORLD_ICON_SIZE: float = 34.0
 ## Тривалість попереджувального блимання перед зникненням
@@ -60,7 +62,7 @@ static func spawn_drops(
 	origin: Vector2,
 	drops: Array[ItemData],
 	loot_scene: PackedScene = null,
-	fan_spread_x: float = 52.0
+	fan_spread_x: float = 32.0
 ) -> void:
 	if parent == null or drops.is_empty():
 		return
@@ -115,7 +117,10 @@ static func spawn_drops(
 
 		var loot_node: LootBag = inst as LootBag
 		loot_node.item_data = drop_item
-		loot_node.global_position = Vector2(origin.x, 0.0)
+		# Легкий 2.5D-розкид по глибині стежки (-4..+6 px), щоб лут лежав природно, а не «в лінійку»
+		var depth_y: float = randf_range(-4.0, 6.0)
+		loot_node.global_position = Vector2(origin.x, depth_y)
+		loot_node.z_index = 3 if depth_y >= 1.0 else 2
 		parent.add_child(loot_node)
 
 		var preferred_x: float = origin.x
@@ -123,23 +128,31 @@ static func spawn_drops(
 			var t: float = float(idx) / float(total_count - 1)
 			preferred_x = origin.x + lerpf(-fan_spread_x, fan_spread_x, t)
 
-		var free_x: float = _find_free_landing_x(preferred_x, occupied_xs)
+		var free_x: float = _find_free_landing_x(origin.x, preferred_x, occupied_xs)
 		occupied_xs.append(free_x)
 		loot_node._landing_x = free_x
 		loot_node.launch_arc(free_x - origin.x)
 
-## Шукає найближчу вільну координату X на землі (спіраль вліво/вправо), щоб різні предмети не накладались
-static func _find_free_landing_x(preferred_x: float, occupied_xs: Array[float]) -> float:
-	var base_x: float = maxf(64.0, preferred_x)
+## Шукає найближче вільне компактне місце в межах MAX_SCATTER_RADIUS_X від місця бою
+static func _find_free_landing_x(origin_x: float, preferred_x: float, occupied_xs: Array[float]) -> float:
+	var min_x: float = maxf(64.0, origin_x - MAX_SCATTER_RADIUS_X)
+	var max_x: float = maxf(min_x + 40.0, origin_x + MAX_SCATTER_RADIUS_X)
+	var base_x: float = clampf(preferred_x, min_x, max_x)
 	var start_dir: float = 1.0 if randf() >= 0.5 else -1.0
-	for step: int in range(20):
+	var max_steps: int = int(ceil(MAX_SCATTER_RADIUS_X / MIN_ITEM_SPACING_X)) + 1
+
+	for step: int in range(max_steps):
 		var candidates: Array[float] = []
 		if step == 0:
 			candidates.append(base_x)
 		else:
-			var offset: float = float(step) * (MIN_ITEM_SPACING_X + 2.0)
-			candidates.append(maxf(64.0, base_x + start_dir * offset))
-			candidates.append(maxf(64.0, base_x - start_dir * offset))
+			var offset: float = float(step) * (MIN_ITEM_SPACING_X + 1.0)
+			var c1: float = base_x + start_dir * offset
+			var c2: float = base_x - start_dir * offset
+			if c1 >= min_x and c1 <= max_x:
+				candidates.append(c1)
+			if c2 >= min_x and c2 <= max_x:
+				candidates.append(c2)
 		for cand_x: float in candidates:
 			var is_free: bool = true
 			for occ_x: float in occupied_xs:
@@ -147,8 +160,10 @@ static func _find_free_landing_x(preferred_x: float, occupied_xs: Array[float]) 
 					is_free = false
 					break
 			if is_free:
-				return cand_x + randf_range(-3.0, 3.0)
-	return maxf(64.0, base_x + randf_range(-120.0, 120.0))
+				return clampf(cand_x + randf_range(-2.5, 2.5), min_x, max_x)
+
+	# Якщо весь компактний радіус вже заповнений нестикуваним спорядженням — кладемо в межах бойової зони
+	return clampf(origin_x + randf_range(-MAX_SCATTER_RADIUS_X * 0.72, MAX_SCATTER_RADIUS_X * 0.72), min_x, max_x)
 
 ## Пошук існуючого стаку того ж ресурсу поблизу для автоматичного об'єднання
 static func _find_merge_candidate(tree: SceneTree, origin_x: float, item_id: String) -> LootBag:
@@ -165,7 +180,7 @@ static func _find_merge_candidate(tree: SceneTree, origin_x: float, item_id: Str
 		var max_stack: int = maxi(1, bag.item_data.max_stack_size)
 		if bag.item_data.quantity >= max_stack:
 			continue
-		var dist_x: float = absf(bag.global_position.x - origin_x)
+		var dist_x: float = absf(bag.get_reserved_x() - origin_x)
 		if dist_x <= best_dist:
 			best_dist = dist_x
 			best = bag
@@ -366,7 +381,7 @@ func contains_world_point(world_pos: Vector2) -> bool:
 	if not can_be_collected():
 		return false
 	var center: Vector2 = global_position + Vector2(0.0, -18.0)
-	return world_pos.distance_squared_to(center) <= 32.0 * 32.0
+	return world_pos.distance_squared_to(center) <= 26.0 * 26.0
 
 ## Універсальний метод підбору предмета гравцем або майбутнім Петом-лутером
 func collect_by(collector_player: Player) -> bool:
