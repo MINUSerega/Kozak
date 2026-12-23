@@ -366,12 +366,8 @@ func _on_death() -> void:
 				player.get_node("ExperienceComponent").call("add_experience", xp_reward)
 			
 		var drops: Array[ItemData] = GameDB.monsters.calculate_loot(monster_id) if GameDB.monsters != null else []
-		
-		if drops.size() > 0 and loot_bag_scene != null:
-			var bag: Node2D = loot_bag_scene.instantiate() as Node2D
-			bag.global_position = global_position
-			bag.set("items_inside", drops)
-			get_tree().current_scene.add_child(bag)
+		if drops.size() > 0 and get_tree().current_scene != null:
+			LootBag.spawn_drops(get_tree().current_scene, global_position, drops, loot_bag_scene)
 		
 	hide()
 	if collision != null:

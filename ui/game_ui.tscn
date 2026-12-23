@@ -386,6 +386,20 @@ theme_override_font_sizes/font_size = 16
 text = "EXP 0.00%"
 vertical_alignment = 2
 
+[node name="HUDLootFeed" type="VBoxContainer" parent="GameplayHUD" unique_id=1982041235]
+layout_mode = 1
+anchors_preset = 2
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 16.0
+offset_top = -250.0
+offset_right = 370.0
+offset_bottom = -42.0
+grow_vertical = 0
+mouse_filter = 2
+theme_override_constants/separation = 5
+alignment = 2
+
 [node name="HUDFpsLabel" type="Label" parent="GameplayHUD" unique_id=1982041201]
 visible = false
 layout_mode = 1

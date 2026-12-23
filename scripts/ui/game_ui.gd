@@ -17,6 +17,7 @@ extends CanvasLayer
 @onready var stat_points_badge: Label = get_node_or_null("GameplayHUD/PlayerUnitFrame/HeroNameRow/StatPointsBadge") as Label
 @onready var hud_buff_bar: HBoxContainer = get_node_or_null("GameplayHUD/PlayerUnitFrame/HeroNameRow/HUDBuffBar") as HBoxContainer
 @onready var xp_bar_bottom: ProgressBar = get_node_or_null("GameplayHUD/HUDExperienceBar") as ProgressBar
+@onready var hud_loot_feed: VBoxContainer = get_node_or_null("GameplayHUD/HUDLootFeed") as VBoxContainer
 @onready var hud_icon_bar: Control = get_node_or_null("GameplayHUD/HUDIconBar") as Control
 @onready var target_unit_frame: Control = get_node_or_null("GameplayHUD/TargetUnitFrame") as Control
 @onready var target_level_label: Label = get_node_or_null("GameplayHUD/TargetUnitFrame/TargetHeaderRow/TargetLevelLabel") as Label
@@ -326,6 +327,106 @@ func _show_coming_soon_toast(feature_title_key: String) -> void:
 	_feature_toast_tween.tween_interval(1.6)
 	_feature_toast_tween.tween_property(_feature_toast_label, "modulate:a", 0.0, 0.45)
 	_feature_toast_tween.tween_callback(_feature_toast_label.hide)
+
+## Спливаюче повідомлення піднятого луту без рамки з іконкою й кількістю (3 сек, попередні плавно згасають)
+func show_loot_pickup_toast(item: ItemData, quantity: int = 1) -> void:
+	if hud_loot_feed == null or item == null:
+		return
+	var settings: GameSettings = GameSettings.get_instance()
+	if settings != null and settings.hud_hidden:
+		return
+
+	# Плавно приглушуємо попередні повідомлення та гасимо зайві, щоб фід завжди був чистим і компактним
+	var existing_pills: Array[Node] = hud_loot_feed.get_children()
+	for i: int in range(existing_pills.size()):
+		var prev_node: Control = existing_pills[i] as Control
+		if prev_node == null or prev_node.get_meta("fading_out", false):
+			continue
+		var age_rank: int = existing_pills.size() - i
+		if age_rank >= 3:
+			prev_node.set_meta("fading_out", true)
+			var fast_tw: Tween = prev_node.create_tween()
+			fast_tw.tween_property(prev_node, "modulate:a", 0.0, 0.22).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+			fast_tw.tween_callback(prev_node.queue_free)
+		else:
+			var dim_tw: Tween = prev_node.create_tween()
+			dim_tw.tween_property(prev_node, "modulate:a", 0.65 if age_rank == 1 else 0.40, 0.18)
+
+	var pill: PanelContainer = PanelContainer.new()
+	pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	pill.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+
+	var empty_st: StyleBoxEmpty = StyleBoxEmpty.new()
+	empty_st.content_margin_left = 2.0
+	empty_st.content_margin_top = 2.0
+	empty_st.content_margin_right = 4.0
+	empty_st.content_margin_bottom = 2.0
+	pill.add_theme_stylebox_override("panel", empty_st)
+
+	var row: HBoxContainer = HBoxContainer.new()
+	row.add_theme_constant_override("separation", 8)
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	pill.add_child(row)
+
+	# 1. Іконка піднятого предмета у своїй клітинці рідкісності (24x24)
+	var slot_bg: TextureRect = TextureRect.new()
+	slot_bg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	slot_bg.stretch_mode = TextureRect.STRETCH_SCALE
+	slot_bg.custom_minimum_size = Vector2(24.0, 24.0)
+	slot_bg.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	slot_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	slot_bg.texture = ItemData.get_rarity_slot_texture(item.rarity)
+	row.add_child(slot_bg)
+
+	var icon_rect: TextureRect = TextureRect.new()
+	icon_rect.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 2)
+	icon_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	icon_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	icon_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	icon_rect.texture = item.get_icon()
+	slot_bg.add_child(icon_rect)
+
+	# 2. Назва предмета (у кольорі рідкісності з чіткою темною обводкою)
+	var item_title: String = (item as EquipmentData).get_display_name() if item is EquipmentData else item.get_localized_name()
+	var name_lbl: Label = Label.new()
+	name_lbl.text = "+ " + item_title
+	name_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	name_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	name_lbl.add_theme_font_size_override("font_size", 15)
+	name_lbl.add_theme_color_override("font_color", ItemData.get_rarity_text_color(item.rarity))
+	name_lbl.add_theme_color_override("font_outline_color", UIPalette.TEXT_OUTLINE)
+	name_lbl.add_theme_color_override("font_shadow_color", Color(0.0, 0.0, 0.0, 0.78))
+	name_lbl.add_theme_constant_override("outline_size", 4)
+	name_lbl.add_theme_constant_override("shadow_offset_y", 1)
+	row.add_child(name_lbl)
+
+	# 3. Кількість піднятого
+	var qty_lbl: Label = Label.new()
+	qty_lbl.text = "×%d" % maxi(1, quantity)
+	qty_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	qty_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	qty_lbl.add_theme_font_size_override("font_size", 15)
+	qty_lbl.add_theme_color_override("font_color", UIPalette.GOLD_BRIGHT)
+	qty_lbl.add_theme_color_override("font_outline_color", UIPalette.TEXT_OUTLINE)
+	qty_lbl.add_theme_color_override("font_shadow_color", Color(0.0, 0.0, 0.0, 0.78))
+	qty_lbl.add_theme_constant_override("outline_size", 4)
+	qty_lbl.add_theme_constant_override("shadow_offset_y", 1)
+	row.add_child(qty_lbl)
+
+	pill.modulate.a = 0.0
+	hud_loot_feed.add_child(pill)
+	UIPalette.apply_current_text_scale(pill)
+	_wake_adaptive_hud()
+
+	var life_tw: Tween = pill.create_tween()
+	life_tw.tween_property(pill, "modulate:a", 1.0, 0.14).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	life_tw.tween_interval(3.0)
+	life_tw.tween_callback(func() -> void:
+		if is_instance_valid(pill):
+			pill.set_meta("fading_out", true)
+	)
+	life_tw.tween_property(pill, "modulate:a", 0.0, 0.40).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+	life_tw.tween_callback(pill.queue_free)
 
 ## Прив'язка всіх вікон зі сцени game_ui.tscn (із резервним створенням через .tscn, якщо вузол відсутній)
 func _setup_dynamic_ui_panels() -> void:

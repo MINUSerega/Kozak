@@ -58,6 +58,8 @@ const PLAYER_LAYER: int = 2
 const WORLD_LAYER: int = 1
 const ENEMY_LAYER: int = 3
 const ANIMATION_BASE_SPEED: float = 200.0
+const LOOT_PICKUP_RANGE: float = 155.0
+const LOOT_CLICK_PICKUP_RANGE: float = 230.0
 
 var is_attacking: bool = false
 var is_dead: bool = false
@@ -66,6 +68,7 @@ var is_invisible: bool = false
 var spawn_point: Vector2 = Vector2.ZERO
 var _default_weapon_texture: Texture2D = null
 var _touch_move_axis: float = 0.0
+var _loot_hold_timer: float = 0.0
 
 func _ready() -> void:
 	add_to_group("Player")
@@ -729,7 +732,7 @@ func use_consumable_from_inventory(inventory_index: int) -> bool:
 	inventory_updated.emit()
 	return true
 
-## Викидання предмета з інвентарю на землю у вигляді мішечка луту
+## Викидання предмета з інвентарю на землю як окремого фізичного дропу
 func drop_from_inventory(inventory_index: int) -> bool:
 	if inventory_index < 0 or inventory_index >= inventory.size():
 		return false
@@ -738,19 +741,11 @@ func drop_from_inventory(inventory_index: int) -> bool:
 	inventory.remove_at(inventory_index)
 	inventory_updated.emit()
 
-	var bag_packed: PackedScene = loot_bag_scene
-	if bag_packed == null and ResourceLoader.exists(FALLBACK_LOOT_BAG_PATH):
-		bag_packed = load(FALLBACK_LOOT_BAG_PATH) as PackedScene
-
-	if bag_packed != null and get_tree().current_scene != null:
-		var bag_node: Node = bag_packed.instantiate()
-		if bag_node is Node2D:
-			var bag_2d: Node2D = bag_node as Node2D
-			var drop_dir: float = 1.0 if visuals == null or visuals.scale.x >= 0.0 else -1.0
-			bag_2d.global_position = Vector2(global_position.x + (drop_dir * 48.0), 0.0)
-			var drop_list: Array[ItemData] = [dropped_item]
-			bag_2d.set("items_inside", drop_list)
-			get_tree().current_scene.add_child(bag_2d)
+	if get_tree().current_scene != null and dropped_item != null:
+		var drop_dir: float = 1.0 if visuals == null or visuals.scale.x >= 0.0 else -1.0
+		var origin: Vector2 = Vector2(global_position.x + (drop_dir * 42.0), 0.0)
+		var drop_list: Array[ItemData] = [dropped_item]
+		LootBag.spawn_drops(get_tree().current_scene, origin, drop_list, loot_bag_scene, 18.0)
 
 	return true
 
@@ -860,19 +855,44 @@ func _physics_process(delta: float) -> void:
 				current_mana = minf(max_mp, current_mana + regen * delta)
 				mana_changed.emit(current_mana, max_mp)
 
-## Обробка вибору цілі кліком (зблизька чи здалеку) та атаки, коли клік не перехоплений UI
+	# Утримання клавіші E — плавний почерговий підбір луту по 1 предмету
+	if Input.is_action_pressed("interact") and not (get_viewport().gui_get_focus_owner() is LineEdit):
+		if _loot_hold_timer > 0.0:
+			_loot_hold_timer -= delta
+		else:
+			if _try_pickup_nearest_loot():
+				_loot_hold_timer = 0.13
+	else:
+		_loot_hold_timer = 0.0
+
+## Обробка підбору луту (E або клік по предмету), вибору цілі та атаки
 func _unhandled_input(event: InputEvent) -> void:
 	if is_dead:
 		return
 	if get_viewport().gui_get_focus_owner() is LineEdit:
 		return
 
+	if event.is_action_pressed("interact"):
+		if _try_pickup_nearest_loot():
+			_loot_hold_timer = 0.22
+			get_viewport().set_input_as_handled()
+			return
+
 	if event is InputEventMouseButton:
 		var mb: InputEventMouseButton = event as InputEventMouseButton
 		if mb.pressed and (mb.button_index == MOUSE_BUTTON_LEFT or mb.button_index == MOUSE_BUTTON_RIGHT):
 			if get_viewport().gui_get_hovered_control() != null:
 				return
-			var clicked_enemy: Enemy = _find_enemy_at_world_pos(get_global_mouse_position())
+			var world_click: Vector2 = get_global_mouse_position()
+			# Вибірковий підбір конкретного предмета кліком ЛКМ (без помаху зброєю)
+			if mb.button_index == MOUSE_BUTTON_LEFT:
+				var clicked_loot: LootBag = _find_loot_at_world_pos(world_click)
+				if clicked_loot != null and absf(clicked_loot.global_position.x - global_position.x) <= LOOT_CLICK_PICKUP_RANGE:
+					if clicked_loot.collect_by(self):
+						get_viewport().set_input_as_handled()
+						return
+
+			var clicked_enemy: Enemy = _find_enemy_at_world_pos(world_click)
 			if clicked_enemy != null:
 				_notify_target_enemy(clicked_enemy)
 				if mb.button_index == MOUSE_BUTTON_RIGHT:
@@ -895,6 +915,40 @@ func _unhandled_input(event: InputEvent) -> void:
 		if event is InputEventMouseButton and get_viewport().gui_get_hovered_control() != null:
 			return
 		perform_attack()
+
+## Підбирає 1 найближчий фізичний предмет із землі в межах LOOT_PICKUP_RANGE
+func _try_pickup_nearest_loot() -> bool:
+	var best_loot: LootBag = null
+	var best_dist: float = LOOT_PICKUP_RANGE
+	for node: Node in get_tree().get_nodes_in_group("Loot"):
+		if not (node is LootBag):
+			continue
+		var loot: LootBag = node as LootBag
+		if not is_instance_valid(loot) or not loot.can_be_collected():
+			continue
+		var dist_x: float = absf(loot.global_position.x - global_position.x)
+		if dist_x <= best_dist:
+			best_dist = dist_x
+			best_loot = loot
+	if best_loot != null:
+		return best_loot.collect_by(self)
+	return false
+
+## Пошук конкретного предмета луту під курсором миші для вибіркового підбору кліком ЛКМ
+func _find_loot_at_world_pos(world_pos: Vector2) -> LootBag:
+	var best_loot: LootBag = null
+	var best_dist_sq: float = INF
+	for node: Node in get_tree().get_nodes_in_group("Loot"):
+		if not (node is LootBag):
+			continue
+		var loot: LootBag = node as LootBag
+		if is_instance_valid(loot) and loot.contains_world_point(world_pos):
+			var center: Vector2 = loot.global_position + Vector2(0.0, -18.0)
+			var d_sq: float = world_pos.distance_squared_to(center)
+			if d_sq < best_dist_sq:
+				best_dist_sq = d_sq
+				best_loot = loot
+	return best_loot
 
 ## Пошук найближчого до точки кліку живого ворога (викликається лише по натисканню миші)
 func _find_enemy_at_world_pos(world_pos: Vector2) -> Enemy:

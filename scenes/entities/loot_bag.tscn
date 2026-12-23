@@ -4,30 +4,56 @@
 [ext_resource type="Texture2D" uid="uid://d36fot75p836p" path="res://assets/items/sprites/loot_bag.png" id="2_e25aj"]
 
 [sub_resource type="CircleShape2D" id="CircleShape2D_ypdel"]
-radius = 12.676057
+radius = 28.0
 
 [node name="LootBag" type="Area2D" unique_id=975801674]
-collision_mask = 3
+z_index = 2
+collision_layer = 0
+collision_mask = 0
+monitoring = false
 script = ExtResource("1_itjv3")
 
+[node name="ShadowSprite" type="Sprite2D" parent="." unique_id=650123001]
+position = Vector2(0, -2)
+
+[node name="GroundGlow" type="Sprite2D" parent="." unique_id=650123003]
+visible = false
+position = Vector2(0, -3)
+
+[node name="BeamOuter" type="Sprite2D" parent="." unique_id=650123002]
+visible = false
+position = Vector2(0, -2)
+
+[node name="BeamCore" type="Sprite2D" parent="." unique_id=650123004]
+visible = false
+position = Vector2(0, -2)
+
+[node name="SparkParticles" type="CPUParticles2D" parent="." unique_id=650123006]
+position = Vector2(0, -14)
+emitting = false
+
 [node name="Sprite2D" type="Sprite2D" parent="." unique_id=650123005]
-position = Vector2(0.5, -0.5)
+z_index = 1
+position = Vector2(0, -18)
 texture = ExtResource("2_e25aj")
-offset = Vector2(0, -32)
+
+[node name="LandFlash" type="Sprite2D" parent="." unique_id=650123007]
+visible = false
+z_index = 2
+position = Vector2(0, -8)
 
 [node name="Label" type="Label" parent="." unique_id=458364797]
 visible = false
-offset_left = -32.0
-offset_top = -120.0
-offset_right = 33.0
-offset_bottom = -71.0
-size_flags_horizontal = 4
-text = "\"E\"
-Підняти"
+z_index = 6
+offset_left = -140.0
+offset_top = -68.0
+offset_right = 140.0
+offset_bottom = -42.0
+mouse_filter = 2
+text = "Предмет"
 horizontal_alignment = 1
+vertical_alignment = 2
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=1727018237]
-position = Vector2(0.5, -32.5)
-rotation = 3.1415927
-scale = Vector2(14.2213, -2.5343826)
+position = Vector2(0, -18)
 shape = SubResource("CircleShape2D_ypdel")
