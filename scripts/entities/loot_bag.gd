@@ -3,8 +3,8 @@ class_name LootBag
 
 ## Єдиний час життя предмета на землі (20 хвилин = 1200 сек)
 @export var lifetime_seconds: float = 1200.0
-## Радіус авто-злипання однакових стакабельних ресурсів на землі (весь бойовий спот)
-const STACK_MERGE_RADIUS: float = 260.0
+## Радіус авто-злипання однакових стакабельних ресурсів на землі
+const STACK_MERGE_RADIUS: float = 130.0
 ## Компактна мінімальна відстань між різними предметами на землі
 const MIN_ITEM_SPACING_X: float = 24.0
 ## Максимальний радіус розльоту луту від місця смерті моба (не тікає по всій дорозі)
@@ -117,10 +117,8 @@ static func spawn_drops(
 
 		var loot_node: LootBag = inst as LootBag
 		loot_node.item_data = drop_item
-		# Легкий 2.5D-розкид по глибині стежки (-4..+6 px), щоб лут лежав природно, а не «в лінійку»
-		var depth_y: float = randf_range(-4.0, 6.0)
-		loot_node.global_position = Vector2(origin.x, depth_y)
-		loot_node.z_index = 3 if depth_y >= 1.0 else 2
+		loot_node.global_position = Vector2(origin.x, 0.0)
+		loot_node.z_index = 2
 		parent.add_child(loot_node)
 
 		var preferred_x: float = origin.x
