@@ -5,6 +5,8 @@ class_name LootBag
 @export var lifetime_seconds: float = 1200.0
 ## Радіус авто-злипання однакових стакабельних ресурсів на землі
 const STACK_MERGE_RADIUS: float = 95.0
+## Мінімальна відстань між різними предметами на землі (щоб не звалювались в одну точку)
+const MIN_ITEM_SPACING_X: float = 40.0
 ## Базовий візуальний розмір іконки предмета на землі (пікселі світу)
 const WORLD_ICON_SIZE: float = 34.0
 ## Тривалість попереджувального блимання перед зникненням
@@ -21,6 +23,8 @@ static var _cached_beam_outer_tex: Texture2D = null
 static var _cached_beam_core_tex: Texture2D = null
 static var _mat_unshaded_mix: CanvasItemMaterial = null
 static var _mat_unshaded_add: CanvasItemMaterial = null
+static var _hover_calc_frame: int = -1
+static var _active_hovered_loot: LootBag = null
 
 ## Предмет, який представляє цей фізичний дроп на землі
 var item_data: ItemData = null
@@ -28,6 +32,7 @@ var item_data: ItemData = null
 var items_inside: Array[ItemData] = []
 
 var _life_remaining: float = 1200.0
+var _landing_x: float = 0.0
 var _is_hovered: bool = false
 var _is_collected: bool = false
 var _is_in_flight: bool = false
@@ -91,7 +96,16 @@ static func spawn_drops(
 	if total_count == 0:
 		return
 
-	# 2. Спавнимо кожен окремий предмет і запускаємо легкою фізичною дугою з рівномірним розльотом
+	# 2. Збираємо вже зайняті позиції X інших предметів на землі, щоб нові речі не падали в одну купу
+	var occupied_xs: Array[float] = []
+	if tree != null:
+		for node: Node in tree.get_nodes_in_group("Loot"):
+			if node is LootBag:
+				var existing: LootBag = node as LootBag
+				if is_instance_valid(existing) and existing.can_be_collected():
+					occupied_xs.append(existing.get_reserved_x())
+
+	# 3. Спавнимо кожен окремий предмет і запускаємо легкою дугою на найближче вільне місце
 	for idx: int in range(total_count):
 		var drop_item: ItemData = items_to_spawn[idx]
 		var inst: Node = packed.instantiate()
@@ -104,14 +118,37 @@ static func spawn_drops(
 		loot_node.global_position = Vector2(origin.x, 0.0)
 		parent.add_child(loot_node)
 
-		var target_offset: float = 0.0
-		if total_count == 1:
-			target_offset = randf_range(-fan_spread_x * 0.45, fan_spread_x * 0.45)
-		else:
+		var preferred_x: float = origin.x
+		if total_count > 1:
 			var t: float = float(idx) / float(total_count - 1)
-			target_offset = lerpf(-fan_spread_x, fan_spread_x, t) + randf_range(-10.0, 10.0)
+			preferred_x = origin.x + lerpf(-fan_spread_x, fan_spread_x, t)
 
-		loot_node.launch_arc(target_offset)
+		var free_x: float = _find_free_landing_x(preferred_x, occupied_xs)
+		occupied_xs.append(free_x)
+		loot_node._landing_x = free_x
+		loot_node.launch_arc(free_x - origin.x)
+
+## Шукає найближчу вільну координату X на землі (спіраль вліво/вправо), щоб різні предмети не накладались
+static func _find_free_landing_x(preferred_x: float, occupied_xs: Array[float]) -> float:
+	var base_x: float = maxf(64.0, preferred_x)
+	var start_dir: float = 1.0 if randf() >= 0.5 else -1.0
+	for step: int in range(20):
+		var candidates: Array[float] = []
+		if step == 0:
+			candidates.append(base_x)
+		else:
+			var offset: float = float(step) * (MIN_ITEM_SPACING_X + 2.0)
+			candidates.append(maxf(64.0, base_x + start_dir * offset))
+			candidates.append(maxf(64.0, base_x - start_dir * offset))
+		for cand_x: float in candidates:
+			var is_free: bool = true
+			for occ_x: float in occupied_xs:
+				if absf(cand_x - occ_x) < MIN_ITEM_SPACING_X:
+					is_free = false
+					break
+			if is_free:
+				return cand_x + randf_range(-3.0, 3.0)
+	return maxf(64.0, base_x + randf_range(-120.0, 120.0))
 
 ## Пошук існуючого стаку того ж ресурсу поблизу для автоматичного об'єднання
 static func _find_merge_candidate(tree: SceneTree, origin_x: float, item_id: String) -> LootBag:
@@ -138,6 +175,7 @@ func _ready() -> void:
 	add_to_group("Loot")
 	input_pickable = true
 	_life_remaining = maxf(1.0, lifetime_seconds)
+	_landing_x = global_position.x
 	_pulse_phase = randf() * TAU
 
 	if item_data == null and not items_inside.is_empty():
@@ -157,9 +195,15 @@ func _ready() -> void:
 		name_label.hide()
 
 func _exit_tree() -> void:
+	if _active_hovered_loot == self:
+		_active_hovered_loot = null
 	var lm: LocalizationManager = LocalizationManager.get_instance()
 	if lm != null and lm.language_changed.is_connected(_on_language_changed):
 		lm.language_changed.disconnect(_on_language_changed)
+
+## Повертає фінальну зарезервовану координату приземлення цього предмета
+func get_reserved_x() -> float:
+	return _landing_x if _is_in_flight else global_position.x
 
 func _process(delta: float) -> void:
 	if _is_collected:
@@ -177,10 +221,9 @@ func _process(delta: float) -> void:
 	elif modulate.a < 0.99:
 		modulate.a = 1.0
 
-	# Надійне визначення наведення курсора в світових координатах (без залежності від collision_layer)
-	var vp: Viewport = get_viewport()
-	var mouse_over_ui: bool = vp != null and vp.gui_get_hovered_control() != null
-	var hovered_now: bool = (not mouse_over_ui) and (not _is_in_flight) and contains_world_point(get_global_mouse_position())
+	# Лише 1 найближчий до курсора предмет може бути підсвічений одночасно (жодного накладання тексту!)
+	_refresh_single_hovered_loot()
+	var hovered_now: bool = (_active_hovered_loot == self)
 	if hovered_now != _is_hovered:
 		_set_hovered(hovered_now)
 
@@ -229,7 +272,8 @@ func merge_quantity(add_qty: int) -> int:
 func launch_arc(target_offset_x: float) -> void:
 	_is_in_flight = true
 	var start_x: float = global_position.x
-	var end_x: float = maxf(60.0, start_x + target_offset_x)
+	var end_x: float = maxf(64.0, start_x + target_offset_x)
+	_landing_x = end_x
 	var peak_h: float = randf_range(52.0, 78.0)
 	var duration: float = randf_range(0.32, 0.44)
 
@@ -332,9 +376,15 @@ func collect_by(collector_player: Player) -> bool:
 		return false
 
 	_is_collected = true
+	_is_hovered = false
+	if _active_hovered_loot == self:
+		_active_hovered_loot = null
 	input_pickable = false
 	if name_label != null:
 		name_label.hide()
+	if icon_sprite != null:
+		icon_sprite.material = null
+		icon_sprite.modulate = Color.WHITE
 	_set_beam_visible(false)
 	if land_flash != null:
 		land_flash.hide()
@@ -513,6 +563,33 @@ func _refresh_hover_label() -> void:
 	name_label.offset_top = -68.0
 	name_label.offset_bottom = -42.0
 
+func _refresh_single_hovered_loot() -> void:
+	var cur_frame: int = Engine.get_process_frames()
+	if _hover_calc_frame == cur_frame:
+		return
+	_hover_calc_frame = cur_frame
+	_active_hovered_loot = null
+
+	var vp: Viewport = get_viewport()
+	if vp == null or vp.gui_get_hovered_control() != null:
+		return
+
+	var world_mouse: Vector2 = get_global_mouse_position()
+	var best_loot: LootBag = null
+	var best_dist_sq: float = INF
+	for node: Node in get_tree().get_nodes_in_group("Loot"):
+		if not (node is LootBag):
+			continue
+		var bag: LootBag = node as LootBag
+		if not is_instance_valid(bag) or bag._is_in_flight or not bag.contains_world_point(world_mouse):
+			continue
+		var center: Vector2 = bag.global_position + Vector2(0.0, -18.0)
+		var d_sq: float = world_mouse.distance_squared_to(center)
+		if d_sq < best_dist_sq:
+			best_dist_sq = d_sq
+			best_loot = bag
+	_active_hovered_loot = best_loot
+
 func _set_hovered(hovered: bool) -> void:
 	_is_hovered = hovered
 	if _is_hovered and not _is_collected:
@@ -521,14 +598,26 @@ func _set_hovered(hovered: bool) -> void:
 			if settings == null or not settings.hud_hidden:
 				name_label.show()
 		if icon_sprite != null:
-			icon_sprite.scale = _base_icon_scale * 1.16
-			icon_sprite.modulate = Color(1.18, 1.15, 1.08, 1.0)
+			# UNSHADED + легкий теплий відблиск: текстуру предмета чітко видно при наведенні навіть уночі!
+			icon_sprite.material = _get_mat_mix()
+			icon_sprite.scale = _base_icon_scale * 1.18
+			icon_sprite.modulate = Color(1.16, 1.12, 1.04, 1.0)
+		if ground_glow != null and not _has_beam:
+			ground_glow.texture = _get_glow_texture()
+			ground_glow.material = _get_mat_add()
+			ground_glow.position = Vector2(0.0, -16.0)
+			ground_glow.scale = Vector2(0.46, 0.46)
+			ground_glow.modulate = Color(0.95, 0.88, 0.72, 0.42)
+			ground_glow.visible = true
 	else:
 		if name_label != null:
 			name_label.hide()
 		if icon_sprite != null:
+			icon_sprite.material = null
 			icon_sprite.scale = _base_icon_scale
 			icon_sprite.modulate = Color.WHITE
+		if ground_glow != null and not _has_beam:
+			ground_glow.visible = false
 
 func _on_language_changed(_locale: String) -> void:
 	_refresh_hover_label()
