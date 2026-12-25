@@ -6,7 +6,12 @@ class_name MonsterData
 @export var monster_name: String = "Unknown Monster"
 @export var level: int = 1
 @export var is_aggressive: bool = false
+@export var is_boss: bool = false
 @export var xp_reward: int = 10
+## Шлях до окремого спрайту монстра/боса (якщо порожньо — використовується стандартний спрайт сцени enemy.tscn)
+@export var sprite_path: String = ""
+## Бажана висота спрайту у світових пікселях (0 = стандартний масштаб enemy.tscn)
+@export var sprite_target_height: float = 0.0
 
 @export_category("Соціальність та Пачка (Lineage 2)")
 ## Радіус виклику союзників на допомогу (0 = одинак, >0 = соціальний моб)

@@ -524,3 +524,18 @@ DAILY_CLAIMED_MANY_MSG,✦ Отримано щоденних нагород: %d,
 DAILY_CYCLE_RESET_MSG,✦ Вітаємо! Розпочато Цикл %d щоденних нагород!,✦ Congratulations! Daily Rewards Cycle %d has begun!,✦ Gratulacje! Rozpoczęto Cykl %d codziennych nagród!,✦ Felicitări! A început Ciclul %d de recompense zilnice!,✦ Glückwunsch! Zyklus %d der täglichen Belohnungen startet!,✦ Félicitations ! Le Cycle %d des récompenses quotidiennes commence !
 DAILY_CLOCK_WARN_ROLLBACK,⚠ Виявлено переведення системного годинника. Нові дні відкриються після повернення реального часу.,⚠ System clock rollback detected. New days will unlock once real time catches up.,⚠ Wykryto cofnięcie zegara systemowego. Nowe dni odblokują się po powrocie czasu.,⚠ A fost detectată modificarea ceasului. Zilele noi se deblochează la revenirea orei reale.,⚠ Zurückstellen der Systemuhr erkannt. Neue Tage werden nach echter Zeit freigeschaltet.,⚠ Retour en arrière de l'horloge détecté. Les prochains jours se débloqueront à l'heure réelle.
 DAILY_CLOCK_WARN_DRIFT,⚠ Системний годинник не збігається з реальним часом — використано точний серверний час.,⚠ System clock differs from real time — verified server time is used.,⚠ Zegar systemowy różni się od czasu rzeczywistego — użyto czasu serwera.,⚠ Ceasul sistemului diferă de ora reală — se folosește ora serverului.,⚠ Systemuhr weicht von der Echtzeit ab — Serverzeit wird verwendet.,⚠ L'horloge système diffère de l'heure réelle — l'heure du serveur est utilisée.
+
+# --- БАНЕР ПІДВИЩЕННЯ РІВНЯ (LEVEL UP) ---
+LVL_UP_WORD,РІВЕНЬ,LEVEL,POZIOM,NIVEL,STUFE,NIVEAU
+LVL_UP_STAT_POINTS,Очки характеристик,Attribute Points,Punkty atrybutów,Puncte de atribute,Attributpunkte,Points d'attributs
+LVL_UP_HP,Макс. здоров'я,Max Health,Maks. zdrowie,Viață maximă,Max. Gesundheit,Santé max
+LVL_UP_MP,Макс. мана,Max Mana,Maks. mana,Mană maximă,Max. Mana,Mana max
+LVL_UP_ATK,Фіз. атака,Physical Attack,Atak fizyczny,Atac fizic,Physischer Angriff,Attaque physique
+LVL_UP_DEF,Захист,Defense,Obrona,Apărare,Verteidigung,Défense
+
+# --- РЕЙД-БОСИ (РБ) ---
+BOSS_TAG,[РБ],[RB],[RB],[RB],[RB],[RB]
+BOSS_SHOUT_LEAP,☠ ОТРУЙНИЙ ВИПАД!,☠ VENOM LUNGE!,☠ JADOWITY SKOK!,☠ ATAC VENINOS!,☠ GIFTSPRUNG!,☠ BOND VENIMEUX !
+BOSS_PHASE_2_MSG,☠ ФАЗА 2: ПОКЛИК ЗГРАЇ!,☠ PHASE 2: SUMMON SWARM!,☠ FAZA 2: WEZWANIE ROJU!,☠ FAZA 2: CHEMAREA HOARDEI!,☠ PHASE 2: SCHWARMRUF!,☠ PHASE 2 : APPEL DE LA NUÉE !
+BOSS_PHASE_3_MSG,☠ ФАЗА 3: ШАЛЕНСТВО!,☠ PHASE 3: FRENZY!,☠ FAZA 3: SZAŁ!,☠ FAZA 3: FURIE!,☠ PHASE 3: RASEREI!,☠ PHASE 3 : FRÉNÉSIE !
+BOSS_DEFEATED_MSG,✦ РЕЙД-БОСА ЗДОЛАНО!,✦ RAID BOSS DEFEATED!,✦ RAID BOSS POKONANY!,✦ BOSS DE RAID ÎNVINS!,✦ RAID-BOSS BESIEGT!,✦ BOSS DE RAID VAINCU !

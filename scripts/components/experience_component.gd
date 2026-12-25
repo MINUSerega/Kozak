@@ -5,6 +5,8 @@ class_name ExperienceComponent
 signal experience_changed(current_xp: int, xp_to_next_level: int)
 ## Сигнал підвищення рівня персонажа
 signal level_up(new_level: int, unspent_stat_points: int)
+## Деталізований сигнал підвищення рівня з точним приростом характеристик (для банера Level Up)
+signal level_up_details(new_level: int, gains: Dictionary)
 ## Сигнал зміни вільних очок характеристик
 signal stat_points_changed(unspent_stat_points: int)
 
@@ -19,6 +21,12 @@ signal stat_points_changed(unspent_stat_points: int)
 const MAX_SAFE_XP_PER_LEVEL: int = 1000000000
 ## Кількість вільних очок характеристик за кожен новий рівень
 @export var stat_points_per_level: int = 3
+
+@export_group("Базовий приріст за рівень")
+@export var hp_per_level: float = 18.0
+@export var mp_per_level: float = 8.0
+@export var attack_per_level: float = 2.0
+@export var defense_per_level: float = 1.0
 
 @export_category("Посилання на компоненти (опціонально)")
 @export var stats_component: StatsComponent
@@ -46,6 +54,7 @@ func _ready() -> void:
 		if health_component == null:
 			health_component = parent_node.get_node_or_null("HealthComponent") as HealthComponent
 
+	_apply_level_growth_to_component()
 	experience_changed.emit(current_xp, get_xp_for_next_level())
 	stat_points_changed.emit(unspent_stat_points)
 
@@ -69,7 +78,7 @@ func add_experience(amount: int) -> void:
 		return
 
 	current_xp += amount
-	var leveled_up: bool = false
+	var levels_gained: int = 0
 
 	while current_level < max_level:
 		var required_xp: int = get_xp_for_next_level()
@@ -78,15 +87,18 @@ func add_experience(amount: int) -> void:
 		current_xp -= required_xp
 		current_level += 1
 		unspent_stat_points += stat_points_per_level
-		leveled_up = true
+		levels_gained += 1
 
 	if current_level >= max_level:
 		current_xp = 0
 
-	if leveled_up:
+	if levels_gained > 0:
+		_apply_level_growth_to_component()
 		if health_component != null and is_instance_valid(health_component):
 			health_component.initialize_health()
+		var gains: Dictionary = _build_level_gains_dict(levels_gained)
 		level_up.emit(current_level, unspent_stat_points)
+		level_up_details.emit(current_level, gains)
 		stat_points_changed.emit(unspent_stat_points)
 
 	experience_changed.emit(current_xp, get_xp_for_next_level())
@@ -114,10 +126,13 @@ func set_level(target_level: int) -> void:
 		else:
 			unspent_stat_points = clampi(max_total_points - total_allocated, 0, max_total_points)
 
+	_apply_level_growth_to_component()
 	if health_component != null and is_instance_valid(health_component):
 		health_component.initialize_health()
 
 	level_up.emit(current_level, unspent_stat_points)
+	if delta_levels > 0:
+		level_up_details.emit(current_level, _build_level_gains_dict(delta_levels))
 	stat_points_changed.emit(unspent_stat_points)
 	experience_changed.emit(current_xp, get_xp_for_next_level())
 
@@ -160,6 +175,29 @@ func deallocate_stat_point(stat_name: String, amount: int = 1) -> bool:
 		health_component.sync_max_health()
 	stat_points_changed.emit(unspent_stat_points)
 	return true
+
+## Природний приріст базових характеристик героя за рівні (1-й рівень = база без бонусу)
+func _apply_level_growth_to_component() -> void:
+	if stats_component == null or not is_instance_valid(stats_component):
+		return
+	var gained_levels: int = maxi(0, current_level - 1)
+	if gained_levels > 0:
+		stats_component.add_modifier("max_health", "level_growth", float(gained_levels) * hp_per_level)
+		stats_component.add_modifier("max_mana", "level_growth", float(gained_levels) * mp_per_level)
+		stats_component.add_modifier("physical_damage", "level_growth", float(gained_levels) * attack_per_level)
+		stats_component.add_modifier("armor", "level_growth", float(gained_levels) * defense_per_level)
+	else:
+		stats_component.remove_all_modifiers_from_source("level_growth")
+
+func _build_level_gains_dict(levels_gained: int) -> Dictionary:
+	var n: int = maxi(1, levels_gained)
+	return {
+		"stat_points": n * stat_points_per_level,
+		"max_health": int(roundf(float(n) * hp_per_level)),
+		"max_mana": int(roundf(float(n) * mp_per_level)),
+		"physical_damage": int(roundf(float(n) * attack_per_level)),
+		"armor": int(roundf(float(n) * defense_per_level))
+	}
 
 ## Синхронізація розподілених очок із StatsComponent через модифікатори
 func _apply_allocated_stats_to_component() -> void:
@@ -208,6 +246,7 @@ func from_dict(data: Dictionary) -> void:
 				allocated_stats[stat_key] = 0
 		unspent_stat_points += refunded_legacy_points
 
+	_apply_level_growth_to_component()
 	_apply_allocated_stats_to_component()
 	experience_changed.emit(current_xp, get_xp_for_next_level())
 	stat_points_changed.emit(unspent_stat_points)

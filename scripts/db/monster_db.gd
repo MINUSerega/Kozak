@@ -89,6 +89,8 @@ func validate(item_db: ItemDB) -> Array[String]:
 			issues.append("MonsterDB: Некоректний рівень (< 1) у моба '%s'." % mob_id)
 		if mob.minion_count > 0 and not mob.minion_id.is_empty() and not _monsters.has(mob.minion_id):
 			issues.append("MonsterDB: У пачці лідера '%s' вказано неіснуючого охоронця '%s'." % [mob_id, mob.minion_id])
+		if not mob.sprite_path.is_empty() and not ResourceLoader.exists(mob.sprite_path):
+			issues.append("MonsterDB: У моба '%s' не знайдено спрайт '%s'." % [mob_id, mob.sprite_path])
 
 		for drop: MonsterDropEntry in mob.drops:
 			if item_db != null and not item_db.has_item(drop.item_id):
@@ -134,6 +136,9 @@ func _load_from_csv() -> void:
 		mob.social_group = CsvUtils.get_str(row, "social_group", "")
 		mob.minion_id = CsvUtils.get_str(row, "minion_id", "")
 		mob.minion_count = maxi(0, CsvUtils.get_int(row, "minion_count", 0))
+		mob.is_boss = CsvUtils.get_bool(row, "is_boss", mob_id.begins_with("boss_"))
+		mob.sprite_path = CsvUtils.get_str(row, "sprite_path", "")
+		mob.sprite_target_height = maxf(0.0, CsvUtils.get_float(row, "sprite_target_height", 0.0))
 
 		var drops_raw: String = CsvUtils.get_str(row, "drops")
 		mob.drops = CsvUtils.parse_drop_list(drops_raw)

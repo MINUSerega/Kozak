@@ -16,6 +16,7 @@ signal equipment_changed
 signal gold_changed(new_gold: int)
 signal premium_currency_changed(new_amount: int)
 signal level_changed(new_level: int)
+signal level_up_celebration(new_level: int, gains: Dictionary)
 signal experience_changed(current_xp: int, xp_to_next: int)
 
 # --- ДАНІ ---
@@ -180,6 +181,7 @@ func _setup_experience_component() -> void:
 
 	experience.experience_changed.connect(_on_experience_updated)
 	experience.level_up.connect(_on_level_up)
+	experience.level_up_details.connect(_on_level_up_details)
 
 func _on_experience_updated(current_xp: int, xp_to_next: int) -> void:
 	experience_changed.emit(current_xp, xp_to_next)
@@ -191,6 +193,9 @@ func _on_level_up(new_level: int, _unspent_points: int) -> void:
 		mana_changed.emit(current_mana, max_mp)
 	level_changed.emit(new_level)
 	AudioManager.play_sfx("level_up")
+
+func _on_level_up_details(new_level: int, gains: Dictionary) -> void:
+	level_up_celebration.emit(new_level, gains)
 
 ## Підключення або автоматичне створення компонента візуалізації екіпірування на Skeleton2D
 func _setup_equipment_visuals() -> void:
@@ -1338,9 +1343,11 @@ func _unhandled_input(event: InputEvent) -> void:
 					get_viewport().set_input_as_handled()
 					return
 				# Якщо клікнули ЛКМ по далекому ворогу — беремо його в таргет без помаху зброєю в повітря
+				# (міряємо від краю хітбокса ворога, щоб по великих РБ атака спрацьовувала одразу впритул)
 				var base_reach: float = stats.get_stat("attack_range") if stats != null else 80.0
 				var melee_threshold: float = maxf(base_reach, 80.0) * 1.85
-				if absf(clicked_enemy.global_position.x - global_position.x) > melee_threshold:
+				var edge_dist_x: float = maxf(0.0, absf(clicked_enemy.global_position.x - global_position.x) - clicked_enemy.get_body_half_width())
+				if edge_dist_x > melee_threshold:
 					get_viewport().set_input_as_handled()
 					return
 			elif mb.button_index == MOUSE_BUTTON_RIGHT:

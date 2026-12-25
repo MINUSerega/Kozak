@@ -100,6 +100,7 @@ var _ach_banner_reward: Label = null
 var _ach_banner_queue: Array[AchievementData] = []
 var _ach_banner_playing: bool = false
 var _ach_banner_tween: Tween = null
+var _level_up_banner: LevelUpBanner = null
 var _side_menu_drawer: SideMenuDrawer = null
 var _confirm_dialog: ConfirmDialog = null
 var _delete_confirm_overlay: Control = null
@@ -236,6 +237,8 @@ func bind_player(target_player: Player) -> void:
 		player_node.premium_currency_changed.connect(_on_player_meta_changed)
 	if not player_node.level_changed.is_connected(_on_player_meta_changed):
 		player_node.level_changed.connect(_on_player_meta_changed)
+	if not player_node.level_up_celebration.is_connected(_on_player_level_up_celebration):
+		player_node.level_up_celebration.connect(_on_player_level_up_celebration)
 	if not player_node.experience_changed.is_connected(_on_experience_changed):
 		player_node.experience_changed.connect(_on_experience_changed)
 
@@ -713,6 +716,12 @@ func _setup_dynamic_ui_panels() -> void:
 
 	_build_achievement_banner()
 
+	if gameplay_hud != null:
+		_level_up_banner = gameplay_hud.get_node_or_null("LevelUpBanner") as LevelUpBanner
+		if _level_up_banner == null:
+			_level_up_banner = LevelUpBanner.instantiate_scene()
+			gameplay_hud.add_child(_level_up_banner)
+
 	_side_menu_drawer = get_node_or_null("SideMenuDrawer") as SideMenuDrawer
 	if _side_menu_drawer == null:
 		_side_menu_drawer = SideMenuDrawer.instantiate_scene()
@@ -1108,9 +1117,11 @@ func _refresh_target_header() -> void:
 	if _target_enemy == null or not is_instance_valid(_target_enemy):
 		return
 	if target_level_label != null:
-		target_level_label.text = LocalizationManager.tf("HUD_LV_SHORT", [_target_enemy.mob_level], "Lv.%d")
+		var lv_str: String = LocalizationManager.tf("HUD_LV_SHORT", [_target_enemy.mob_level], "Lv.%d")
+		target_level_label.text = ("☠ %s %s" % [LocalizationManager.t("BOSS_TAG"), lv_str]) if _target_enemy.is_boss else lv_str
 	if target_name_label != null:
 		target_name_label.text = LocalizationManager.mob_name(_target_enemy.monster_id, _target_enemy.mob_raw_name)
+		target_name_label.add_theme_color_override("font_color", UIPalette.GOLD_BRIGHT if _target_enemy.is_boss else UIPalette.TEXT_PRIMARY)
 
 func _update_target_hp_visuals(current_hp: float, max_hp: float) -> void:
 	var safe_max: float = maxf(1.0, max_hp)
@@ -2196,6 +2207,13 @@ func _on_inventory_or_equipment_changed() -> void:
 
 func _on_player_meta_changed(_value: int) -> void:
 	_refresh_all_ui()
+
+func _on_player_level_up_celebration(new_level: int, gains: Dictionary) -> void:
+	if _level_up_banner == null or not is_instance_valid(_level_up_banner):
+		return
+	var has_target: bool = target_unit_frame != null and target_unit_frame.visible
+	_level_up_banner.play_level_up(new_level, gains, has_target)
+	_wake_adaptive_hud()
 
 func _on_experience_changed(_cur_xp: int, _next_xp: int) -> void:
 	_wake_adaptive_hud()

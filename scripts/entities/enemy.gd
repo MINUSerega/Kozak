@@ -46,7 +46,23 @@ var gravity: float = 980.0
 var mob_level: int = 1
 var mob_raw_name: String = "Monster"
 var is_aggressive: bool = false
+var is_boss: bool = false
 var xp_reward: int = 0
+var _visual_height_world: float = 180.0
+var _has_custom_sprite: bool = false
+var _sprite_base_scale: Vector2 = Vector2.ONE
+var _base_move_speed: float = 100.0
+var _base_attack_speed: float = 1.0
+
+# --- ФАЗОВА ЛОГІКА РЕЙД-БОСА (РБ: 3 ФАЗИ + ТЕЛЕГРАФОВАНИЙ ВИПАД + ПРИКЛИК ОХОРОНИ) ---
+var _boss_phase: int = 1
+var _boss_special_cooldown: float = 5.5
+var _boss_windup_active: bool = false
+var _boss_windup_timer: float = 0.0
+var _boss_breath_time: float = 0.0
+var _boss_base_tint: Color = Color.WHITE
+var _boss_music_active: bool = false
+var _boss_phase_adds: Array[Enemy] = []
 
 # --- СОЦІАЛЬНІСТЬ, ПАЧКА (ЛІДЕР + ОХОРОНА) ТА ЖИВА ПАМ'ЯТЬ ЧАНКІВ ---
 var social_radius: float = 0.0
@@ -95,11 +111,10 @@ func _ready() -> void:
 		health.evaded.connect(_on_evaded)
 		health.died.connect(_on_death)
 		
+	_setup_monster_from_db()
 	_setup_overhead_ui_style()
 	if hp_bar != null:
 		hp_bar.hide()
-	
-	_setup_monster_from_db()
 	_pick_new_wander_target()
 	_bind_ui_settings()
 	if not is_pack_minion and minion_count > 0 and not minion_id.is_empty():
@@ -122,6 +137,19 @@ func _physics_process(delta: float) -> void:
 		current_attack_cooldown -= delta
 	if _social_alert_cooldown > 0.0:
 		_social_alert_cooldown -= delta
+
+	# Фазова бойова механіка Рейд-Боса (телеграфований випад + дихання спрайту)
+	if is_boss:
+		_update_boss_visual_breath(delta)
+		if _boss_special_cooldown > 0.0 and (current_state == State.CHASE or current_state == State.ATTACK):
+			_boss_special_cooldown -= delta
+		if _boss_windup_active:
+			velocity.x = 0.0
+			_boss_windup_timer -= delta
+			if _boss_windup_timer <= 0.0:
+				_execute_boss_heavy_strike()
+			move_and_slide()
+			return
 
 	# Якщо гравця не знайдено на старті — шукаємо його один раз, доки не з'явиться
 	if player == null or not is_instance_valid(player):
@@ -165,8 +193,8 @@ func _physics_process(delta: float) -> void:
 				var anchor_x: float = _get_home_anchor_x()
 				var dist_to_player: float = global_position.distance_to(player.global_position)
 				var dist_from_home: float = absf(global_position.x - anchor_x)
-				# Якщо гравець втік за межі ліміту переслідування або відтягнув надто далеко від поста
-				if dist_to_player > chase_limit or dist_from_home > chase_limit * 1.6:
+				# Звичайні моби повертаються на пост, якщо їх відтягнути; Рейд-Бос переслідує без прив'язки до спавну
+				if not is_boss and (dist_to_player > chase_limit or dist_from_home > chase_limit * 1.6):
 					current_state = State.RETURN
 				# Якщо гравець підійшов на радіус удару
 				elif dist_to_player <= attack_range:
@@ -177,7 +205,9 @@ func _physics_process(delta: float) -> void:
 		State.ATTACK:
 			velocity.x = 0.0
 			if not _is_player_untargetable():
-				if current_attack_cooldown <= 0.0:
+				if is_boss and _boss_special_cooldown <= 0.0 and not _boss_windup_active:
+					_start_boss_heavy_windup()
+				elif current_attack_cooldown <= 0.0:
 					_perform_attack()
 				# Якщо гравець відійшов, знову переслідуємо
 				if global_position.distance_to(player.global_position) > attack_range:
@@ -191,6 +221,8 @@ func _physics_process(delta: float) -> void:
 			# Повернення на місце спавну без миттєвого відхілу — ХП відновлюється поступово поза боєм
 			if absf(global_position.x - home_x) < 14.0:
 				current_state = State.IDLE
+				if is_boss:
+					_reset_boss_combat_state()
 	
 	_process_out_of_combat_regen(delta)
 	move_and_slide()
@@ -254,22 +286,28 @@ func take_damage(data: DamageData) -> void:
 			ui_node.call("set_target_enemy", self)
 	if not _killed_by_npc and not _is_player_untargetable():
 		current_state = State.CHASE
+		if is_boss:
+			_enter_boss_combat_music()
 		_alert_pack_members()
 		_alert_social_allies()
 		
 	if health != null:
 		health.take_damage(data)
+		if is_boss and not is_dead:
+			_check_boss_phase_transitions()
 		
 	if sprite != null and is_instance_valid(sprite):
-		sprite.modulate = Color.RED
+		sprite.modulate = Color(1.35, 0.35, 0.35, 1.0)
 		await get_tree().create_timer(0.1).timeout
-		if is_instance_valid(self) and is_instance_valid(sprite): 
-			sprite.modulate = Color.WHITE
+		if is_instance_valid(self) and is_instance_valid(sprite) and not _boss_windup_active:
+			sprite.modulate = _boss_base_tint
 
 func _perform_attack() -> void:
 	_time_since_last_combat = 0.0
 	_regen_tick_timer = 0.0
-	current_attack_cooldown = 1.0 / maxf(0.1, attack_speed) 
+	current_attack_cooldown = 1.0 / maxf(0.1, attack_speed)
+	if is_boss:
+		_play_boss_lunge_tween()
 	if not _is_player_untargetable() and player.has_method("take_damage"):
 		var dmg_amount: float = stats.get_stat("physical_damage") if stats != null else 5.0
 		var dmg_data: DamageData = DamageData.new(dmg_amount, self, GameEnums.DamageType.PHYSICAL)
@@ -284,6 +322,11 @@ func _check_aggro_logic() -> void:
 		var dist: float = global_position.distance_to(player.global_position)
 		if dist <= detection_radius:
 			current_state = State.CHASE
+			if is_boss:
+				_enter_boss_combat_music()
+				var ui_node: Node = get_tree().get_first_node_in_group("GameUI")
+				if ui_node != null and ui_node.has_method("set_target_enemy"):
+					ui_node.call("set_target_enemy", self)
 			_alert_pack_members()
 			_alert_social_allies()
 
@@ -369,6 +412,7 @@ func _setup_monster_from_db() -> void:
 	mob_level = mob_data.level
 	mob_raw_name = mob_data.monster_name
 	is_aggressive = mob_data.is_aggressive
+	is_boss = mob_data.is_boss or monster_id.begins_with("boss_")
 	xp_reward = mob_data.xp_reward
 	social_radius = social_radius_override if social_radius_override >= 0.0 else mob_data.social_radius
 	social_group = mob_data.social_group
@@ -376,6 +420,8 @@ func _setup_monster_from_db() -> void:
 	minion_count = pack_minion_count_override if pack_minion_count_override >= 0 else mob_data.minion_count
 	if is_pack_minion:
 		minion_count = 0
+
+	_apply_custom_sprite_and_hitbox(mob_data)
 	
 	if stats != null:
 		stats.base_attributes = mob_data.create_attributes()
@@ -385,21 +431,60 @@ func _setup_monster_from_db() -> void:
 		if attrs != null:
 			detection_radius = attrs.detection_radius
 			chase_limit = attrs.chase_limit
-			wander_radius = 100.0 # Фіксований радіус блукання
+			wander_radius = 160.0 if is_boss else 100.0
 			respawn_time = attrs.respawn_time
 			move_speed = attrs.movement_speed
+			_base_move_speed = move_speed
 			attack_range = attrs.attack_range
 			attack_speed = attrs.attack_speed
+			_base_attack_speed = attack_speed
 			
 	if health != null:
 		health.initialize_health()
 		
 	_refresh_localized_name()
 
+## Застосовує окремий високоякісний спрайт і точний хітбокс (для Рейд-Босів та унікальних ворогів)
+func _apply_custom_sprite_and_hitbox(mob_data: MonsterData) -> void:
+	if mob_data == null or mob_data.sprite_path.is_empty() or not ResourceLoader.exists(mob_data.sprite_path):
+		_has_custom_sprite = false
+		_visual_height_world = 42.0 * maxf(1.0, absf(scale.y))
+		return
+
+	var tex: Texture2D = load(mob_data.sprite_path) as Texture2D
+	if tex == null or sprite == null:
+		return
+
+	_has_custom_sprite = true
+	scale = Vector2.ONE
+
+	var tex_w: float = maxf(1.0, float(tex.get_width()))
+	var tex_h: float = maxf(1.0, float(tex.get_height()))
+	var target_h: float = mob_data.sprite_target_height if mob_data.sprite_target_height > 0.0 else 280.0
+	var s: float = target_h / tex_h
+	var target_w: float = tex_w * s
+
+	_visual_height_world = target_h
+	_sprite_base_scale = Vector2(s, s)
+
+	sprite.texture = tex
+	sprite.hframes = 1
+	sprite.vframes = 1
+	sprite.frame = 0
+	sprite.scale = _sprite_base_scale
+	# Зміщення вгору так, щоб кінчики лап/стоп чітко торкалися лінії землі Y = 0
+	sprite.offset = Vector2(0.0, -tex_h * 0.48)
+
+	if collision != null:
+		var rect_shape: RectangleShape2D = RectangleShape2D.new()
+		rect_shape.size = Vector2(maxf(80.0, target_w * 0.62), maxf(100.0, target_h * 0.80))
+		collision.shape = rect_shape
+		collision.position = Vector2(0.0, -rect_shape.size.y * 0.5)
+
 func _setup_overhead_ui_style() -> void:
 	var sx: float = maxf(0.05, absf(scale.x))
 	var sy: float = maxf(0.05, absf(scale.y))
-	var bar_top_local: float = -48.0
+	var bar_top_local: float = -(_visual_height_world + 26.0) if _has_custom_sprite else -48.0
 
 	if hp_bar != null:
 		UIPalette.style_overhead_hp_bar(hp_bar, scale, bar_top_local)
@@ -407,8 +492,8 @@ func _setup_overhead_ui_style() -> void:
 	if name_label != null:
 		UIPalette.style_world_label(name_label, UIPalette.WORLD_ENEMY_NAME, scale)
 		name_label.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
-		var lbl_w: float = 220.0
-		var lbl_h: float = 22.0
+		var lbl_w: float = 340.0 if is_boss else 220.0
+		var lbl_h: float = 24.0 if is_boss else 22.0
 		name_label.offset_left = -(lbl_w * 0.5) / sx
 		name_label.offset_right = name_label.offset_left + lbl_w
 		name_label.offset_top = bar_top_local - (lbl_h + 2.0) / sy
@@ -419,10 +504,14 @@ func _refresh_localized_name() -> void:
 		return
 	var loc_name: String = LocalizationManager.mob_name(monster_id, mob_raw_name)
 	var lv_prefix: String = LocalizationManager.tf("HUD_LV_SHORT", [mob_level], "Lv.%d")
-	var leader_prefix: String = "♛ " if (not is_pack_minion and minion_count > 0) else ""
+	var leader_prefix: String = ""
+	if is_boss:
+		leader_prefix = "☠ %s " % LocalizationManager.t("BOSS_TAG")
+	elif not is_pack_minion and minion_count > 0:
+		leader_prefix = "♛ "
 	name_label.modulate = Color.WHITE
-	# Легкий червоно-теплий відтінок імені для агресивних мобів (як у L2), чистий білий — для нейтральних
-	var name_col: Color = Color(1.0, 0.80, 0.74, 1.0) if is_aggressive else UIPalette.WORLD_ENEMY_NAME
+	# Королівський золотисто-червоний колір для Рейд-Босів, теплий червоний для агресивних, білий для нейтральних
+	var name_col: Color = Color(1.0, 0.84, 0.44, 1.0) if is_boss else (Color(1.0, 0.80, 0.74, 1.0) if is_aggressive else UIPalette.WORLD_ENEMY_NAME)
 	name_label.add_theme_color_override("font_color", name_col)
 	name_label.text = "%s%s %s" % [leader_prefix, lv_prefix, loc_name]
 
@@ -475,26 +564,32 @@ func _on_health_updated(current_hp: float, max_hp: float) -> void:
 			hp_bar.hide()
 
 func _on_damage_taken(final_amount: int, is_critical: bool) -> void:
+	var dmg_y: float = -(_visual_height_world + 18.0) if _has_custom_sprite else -160.0
+	var spark_y: float = -(_visual_height_world * 0.45) if _has_custom_sprite else -85.0
 	var settings: GameSettings = GameSettings.get_instance()
 	var can_show: bool = settings == null or (not settings.hud_hidden and settings.show_damage_dealt)
 	if can_show and get_tree().current_scene != null:
-		DamageNumber.spawn_damage(get_tree().current_scene, global_position + Vector2(0.0, -160.0), final_amount, is_critical, false)
+		DamageNumber.spawn_damage(get_tree().current_scene, global_position + Vector2(0.0, dmg_y), final_amount, is_critical, false)
 	if get_tree() != null and get_tree().current_scene != null:
 		var hit_dir: float = 0.0
 		if player != null and is_instance_valid(player):
 			hit_dir = signf(global_position.x - player.global_position.x)
-		CombatVFX.spawn_hit_sparks(get_tree().current_scene, global_position + Vector2(0.0, -85.0), is_critical, hit_dir)
+		CombatVFX.spawn_hit_sparks(get_tree().current_scene, global_position + Vector2(0.0, spark_y), is_critical, hit_dir)
 	AudioManager.play_sfx("hit_crit" if is_critical else "hit_normal")
 
 func _on_evaded() -> void:
 	AudioManager.play_sfx("evade")
+	var evade_y: float = -(_visual_height_world + 18.0) if _has_custom_sprite else -160.0
 	var settings: GameSettings = GameSettings.get_instance()
 	var can_show: bool = settings == null or (not settings.hud_hidden and settings.show_evade_text)
 	if can_show and get_tree().current_scene != null:
-		DamageNumber.spawn_evade(get_tree().current_scene, global_position + Vector2(0.0, -160.0))
+		DamageNumber.spawn_evade(get_tree().current_scene, global_position + Vector2(0.0, evade_y))
 
 func _on_death() -> void:
 	is_dead = true
+	if is_boss:
+		_boss_windup_active = false
+		_exit_boss_combat_music()
 	
 	# Якщо моба вбив вартовий хутора — гравець не отримує безкоштовний досвід і лут (захист від абузу)
 	if not _killed_by_npc:
@@ -512,7 +607,10 @@ func _on_death() -> void:
 			
 		var drops: Array[ItemData] = GameDB.monsters.calculate_loot(monster_id) if GameDB.monsters != null else []
 		if drops.size() > 0 and get_tree().current_scene != null:
-			LootBag.spawn_drops(get_tree().current_scene, global_position, drops, loot_bag_scene)
+			LootBag.spawn_drops(get_tree().current_scene, global_position, drops, loot_bag_scene, 56.0 if is_boss else 36.0)
+		if is_boss:
+			AudioManager.play_sfx("quest_complete")
+			_spawn_boss_shout(LocalizationManager.t("BOSS_DEFEATED_MSG"), UIPalette.GOLD_BRIGHT)
 		
 	hide()
 	if collision != null:
@@ -534,6 +632,8 @@ func _respawn() -> void:
 	if health != null:
 		health.heal(99999.0) 
 	current_state = State.IDLE
+	if is_boss:
+		_reset_boss_combat_state()
 	if not _is_chunk_hibernated:
 		show()
 		_apply_enemy_ui_settings()
@@ -621,6 +721,14 @@ func _pick_new_wander_target() -> void:
 	var anchor_x: float = _get_home_anchor_x()
 	wander_target_x = anchor_x + randf_range(-wander_radius, wander_radius)
 
+## Повертає півширину колізії ворога у світових пікселях (щоб ЛКМ-атака по великих РБ працювала біля краю тіла)
+func get_body_half_width() -> float:
+	if collision != null and collision.shape != null:
+		var shape_rect: Rect2 = collision.shape.get_rect()
+		var g_scale_x: float = absf(collision.global_scale.x)
+		return (shape_rect.size.x * g_scale_x) * 0.5
+	return 45.0
+
 ## Перевіряє, чи потрапив світовий клік миші (зокрема здалеку) у зону вибору цього ворога
 func contains_world_point(world_pos: Vector2) -> bool:
 	if is_dead or not visible:
@@ -635,5 +743,153 @@ func contains_world_point(world_pos: Vector2) -> bool:
 	return Rect2(global_position + Vector2(-58.0, -195.0), Vector2(116.0, 205.0)).has_point(world_pos)
 
 func _flip_sprite() -> void:
-	if sprite != null and velocity.x != 0.0:
+	if sprite == null:
+		return
+	if velocity.x != 0.0:
 		sprite.flip_h = velocity.x < 0.0
+	elif is_boss and (current_state == State.ATTACK or _boss_windup_active) and not _is_player_untargetable():
+		sprite.flip_h = player.global_position.x < global_position.x
+
+# ==============================================================================
+# ФАЗОВА БОЙОВА ЛОГІКА РЕЙД-БОСА (3 ФАЗИ + ТЕЛЕГРАФОВАНИЙ ВИПАД + ОХОРОНА)
+# ==============================================================================
+func _update_boss_visual_breath(delta: float) -> void:
+	if sprite == null or not _has_custom_sprite:
+		return
+	_boss_breath_time += delta * (4.4 if _boss_phase >= 3 else 2.6)
+	if _boss_windup_active:
+		# Напружене тремтіння перед телеграфованим випадом
+		var shake_x: float = sin(_boss_breath_time * 16.0) * 0.025
+		sprite.scale = Vector2(_sprite_base_scale.x * (0.94 + shake_x), _sprite_base_scale.y * 1.11)
+		return
+	var amp: float = 0.032 if absf(velocity.x) > 10.0 else 0.018
+	var s_y: float = 1.0 + sin(_boss_breath_time) * amp
+	var s_x: float = 1.0 - sin(_boss_breath_time) * (amp * 0.6)
+	sprite.scale = Vector2(_sprite_base_scale.x * s_x, _sprite_base_scale.y * s_y)
+
+func _play_boss_lunge_tween() -> void:
+	if sprite == null or not _has_custom_sprite:
+		return
+	var dir_x: float = -1.0 if sprite.flip_h else 1.0
+	var orig_x: float = sprite.position.x
+	var tw: Tween = create_tween()
+	tw.tween_property(sprite, "position:x", orig_x + dir_x * 26.0, 0.08).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tw.tween_property(sprite, "position:x", orig_x, 0.16).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+
+func _start_boss_heavy_windup() -> void:
+	_boss_windup_active = true
+	_boss_windup_timer = 0.72 if _boss_phase >= 3 else 0.90
+	_boss_special_cooldown = 4.6 if _boss_phase >= 3 else 6.5
+	if sprite != null:
+		sprite.modulate = Color(1.45, 0.55, 0.35, 1.0)
+	_spawn_boss_shout(LocalizationManager.t("BOSS_SHOUT_LEAP"), Color(1.0, 0.45, 0.28, 1.0))
+
+func _execute_boss_heavy_strike() -> void:
+	_boss_windup_active = false
+	if sprite != null:
+		sprite.modulate = _boss_base_tint
+	_play_boss_lunge_tween()
+	current_attack_cooldown = 1.0 / maxf(0.1, attack_speed)
+
+	if _is_player_untargetable():
+		return
+	# Якщо гравець встиг відбігти під час телеграфу — він чесно ухилився від важкого удару!
+	if global_position.distance_to(player.global_position) <= attack_range * 1.25:
+		var base_dmg: float = stats.get_stat("physical_damage") if stats != null else 30.0
+		var heavy_dmg: float = base_dmg * 1.65
+		var dmg_data: DamageData = DamageData.new(heavy_dmg, self, GameEnums.DamageType.PHYSICAL)
+		dmg_data.is_critical = true
+		if player.has_method("take_damage"):
+			player.call("take_damage", dmg_data)
+		if get_tree() != null and get_tree().current_scene != null:
+			CombatVFX.spawn_hit_sparks(get_tree().current_scene, player.global_position + Vector2(0.0, -90.0), true, signf(player.global_position.x - global_position.x))
+	else:
+		if get_tree() != null and get_tree().current_scene != null:
+			DamageNumber.spawn_evade(get_tree().current_scene, player.global_position + Vector2(0.0, -210.0))
+
+func _check_boss_phase_transitions() -> void:
+	if health == null or stats == null:
+		return
+	var max_hp: float = maxf(1.0, stats.get_stat("max_health"))
+	var hp_ratio: float = health.current_health / max_hp
+
+	# Фаза 2 (≤ 70% HP): Поклик 2 охоронців на підмогу
+	if _boss_phase < 2 and hp_ratio <= 0.70:
+		_boss_phase = 2
+		_spawn_boss_shout(LocalizationManager.t("BOSS_PHASE_2_MSG"), Color(1.0, 0.72, 0.28, 1.0))
+		_spawn_boss_phase_adds()
+
+	# Фаза 3 (≤ 35% HP): Шаленство (+30% швидкість атаки, +25% швидкість руху, багряна аура)
+	if _boss_phase < 3 and hp_ratio <= 0.35:
+		_boss_phase = 3
+		attack_speed = _base_attack_speed * 1.30
+		move_speed = _base_move_speed * 1.25
+		_boss_base_tint = Color(1.22, 0.76, 0.76, 1.0)
+		if sprite != null and not _boss_windup_active:
+			sprite.modulate = _boss_base_tint
+		_spawn_boss_shout(LocalizationManager.t("BOSS_PHASE_3_MSG"), Color(1.0, 0.32, 0.26, 1.0))
+
+func _spawn_boss_phase_adds() -> void:
+	if get_parent() == null or not ResourceLoader.exists(ENEMY_SCENE_PATH):
+		return
+	var packed: PackedScene = load(ENEMY_SCENE_PATH) as PackedScene
+	if packed == null:
+		return
+	for offset_x: float in [-210.0, 210.0]:
+		var add_mob: Enemy = packed.instantiate() as Enemy
+		if add_mob == null:
+			continue
+		add_mob.name = "%s_PhaseAdd_%d" % [name, _boss_phase_adds.size() + 1]
+		add_mob.monster_id = "enm_0001"
+		add_mob.is_pack_minion = true
+		add_mob.pack_leader = self
+		add_mob.pack_formation_offset_x = offset_x
+		add_mob.pack_minion_count_override = 0
+		add_mob.global_position = Vector2(maxf(80.0, global_position.x + offset_x), spawn_position.y)
+		add_mob.scale = Vector2(4.2, 4.2)
+		get_parent().add_child(add_mob)
+		add_mob.receive_assist_call()
+		_boss_phase_adds.append(add_mob)
+
+func _reset_boss_combat_state() -> void:
+	_boss_phase = 1
+	_boss_windup_active = false
+	_boss_special_cooldown = 5.5
+	move_speed = _base_move_speed
+	attack_speed = _base_attack_speed
+	_boss_base_tint = Color.WHITE
+	if sprite != null:
+		sprite.modulate = Color.WHITE
+	for add_mob: Enemy in _boss_phase_adds:
+		if is_instance_valid(add_mob):
+			add_mob.queue_free()
+	_boss_phase_adds.clear()
+	_exit_boss_combat_music()
+
+func _enter_boss_combat_music() -> void:
+	if _boss_music_active:
+		return
+	_boss_music_active = true
+	AudioManager.play_music("combat_boss", 1.5)
+
+func _exit_boss_combat_music() -> void:
+	if not _boss_music_active:
+		return
+	_boss_music_active = false
+	var am: AudioManager = AudioManager.get_instance()
+	if am != null:
+		am.enter_world_music()
+
+func _spawn_boss_shout(msg: String, text_color: Color) -> void:
+	if get_tree() == null or get_tree().current_scene == null:
+		return
+	var settings: GameSettings = GameSettings.get_instance()
+	if settings != null and settings.hud_hidden:
+		return
+	DamageNumber.spawn(
+		get_tree().current_scene,
+		global_position + Vector2(0.0, -(_visual_height_world + 55.0)),
+		msg,
+		text_color,
+		true
+	)

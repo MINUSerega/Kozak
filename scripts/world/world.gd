@@ -14,6 +14,8 @@ signal chunk_and_biome_changed(chunk_index: int, biome_index: int)
 		build_parallax_layers = false
 
 @export_category("Параметри Чанків та Біомів")
+## Права межа камери та світу (збільшуй у міру домальовування нових локацій праворуч)
+@export var world_right_limit: int = 12000
 ## Ширина одного віртуального монітора (чанку) у пікселях
 @export var chunk_width: float = 4000.0
 ## Кількість моніторів (чанків) в одному біомі (10 моніторів = 40 000 пікселів)
@@ -77,15 +79,19 @@ func _ready() -> void:
 	_spawn_default_safe_zone_npcs()
 	_spawn_default_resource_nodes()
 	_spawn_test_combat_mobs()
+	_spawn_test_raid_boss()
 	_spawn_village_fireflies()
 	# Завантажуємо збереження СИНХРОННО до першого кадру рендеру, щоб уникнути миготіння стартового села
 	_apply_pending_save_load()
 	_update_streaming(true)
 	if player is Player:
-		(player as Player).snap_camera_immediately()
+		var p_node: Player = player as Player
+		if p_node.camera != null and world_right_limit > 0:
+			p_node.camera.limit_right = maxi(p_node.camera.limit_right, world_right_limit)
+		p_node.snap_camera_immediately()
 		var ui_node: Node = get_tree().get_first_node_in_group("GameUI")
 		if ui_node != null and ui_node.has_method("bind_player"):
-			ui_node.call("bind_player", player as Player)
+			ui_node.call("bind_player", p_node)
 	var am: AudioManager = AudioManager.get_instance()
 	if am != null:
 		am.enter_world_music()
@@ -170,6 +176,27 @@ func _spawn_test_combat_mobs() -> void:
 		mob.global_position = Vector2(float(entry["x"]), 0.0)
 		mob.scale = Vector2(5.0, 5.0)
 		add_child(mob)
+
+## Спавнить першого Рейд-Боса (boss_0001) далі праворуч по мапі (x = 9200) для тесту бою з РБ
+func _spawn_test_raid_boss() -> void:
+	if not spawn_test_combat_mobs:
+		return
+	for node: Node in get_tree().get_nodes_in_group("Enemy"):
+		if node is Enemy and (node as Enemy).monster_id == "boss_0001":
+			return
+	if not ResourceLoader.exists("res://scenes/entities/enemy.tscn"):
+		return
+	var enemy_packed: PackedScene = load("res://scenes/entities/enemy.tscn") as PackedScene
+	if enemy_packed == null:
+		return
+	var boss: Enemy = enemy_packed.instantiate() as Enemy
+	if boss == null:
+		return
+	boss.name = "RaidBoss_SpiderOverlord"
+	boss.monster_id = "boss_0001"
+	boss.global_position = Vector2(8400.0, 0.0)
+	boss.scale = Vector2.ONE
+	add_child(boss)
 
 ## Додає атмосферних нічних світлячків у безпечній зоні стартового хутора (автоматично активуються вночі)
 func _spawn_village_fireflies() -> void:

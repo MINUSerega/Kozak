@@ -44,6 +44,7 @@ item_con_0003_desc,Підвищує рівень заточки броні та 
 # --- ВОРОГИ (monsters.csv) ---
 mob_enm_0001_name,Слабкий Ґремлін,Weak Gremlin,Słaby Gremlin,Gremlin Slab,Schwacher Gremlin,Gremlin faible
 mob_enm_0002_name,Лісовий Орк,Forest Orc,Leśny Ork,Orc de Pădure,Waldork,Orque des bois
+mob_boss_0001_name,Кривавий Павук-Володар,Crimson Spider Overlord,Krwawy Pajęczy Władca,Păianjenul Stăpân Sângeriu,Blutroter Spinnenfürst,Araignée Souveraine Écarlate
 
 # --- NPC (npcs.csv) ---
 npc_npc_0001_name,Торговець Остап,Merchant Ostap,Kupiec Ostap,Negustorul Ostap,Händler Ostap,Marchand Ostap
