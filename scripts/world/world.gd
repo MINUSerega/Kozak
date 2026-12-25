@@ -32,6 +32,8 @@ signal chunk_and_biome_changed(chunk_index: int, biome_index: int)
 @export var spawn_default_village_npcs: bool = true
 ## Якщо в world.tscn ще не розставлено вузли збору ресурсів — створить тестові дерево, руду й траву
 @export var spawn_default_resource_nodes: bool = true
+## Тимчасовий полігон ворогів праворуч (соціальна пара, агресивний орк, пачка Лідер+Охорона та Чанк 2 для тесту пам'яті)
+@export var spawn_test_combat_mobs: bool = true
 
 # Посилання на гравця
 @onready var player: CharacterBody2D = get_node_or_null("Player") as CharacterBody2D
@@ -74,6 +76,7 @@ func _ready() -> void:
 	_index_all_layer_objects()
 	_spawn_default_safe_zone_npcs()
 	_spawn_default_resource_nodes()
+	_spawn_test_combat_mobs()
 	_spawn_village_fireflies()
 	# Завантажуємо збереження СИНХРОННО до першого кадру рендеру, щоб уникнути миготіння стартового села
 	_apply_pending_save_load()
@@ -83,6 +86,9 @@ func _ready() -> void:
 		var ui_node: Node = get_tree().get_first_node_in_group("GameUI")
 		if ui_node != null and ui_node.has_method("bind_player"):
 			ui_node.call("bind_player", player as Player)
+	var am: AudioManager = AudioManager.get_instance()
+	if am != null:
+		am.enter_world_music()
 
 ## Створює базових NPC у безпечній зоні зліва, якщо розробник ще не додав власних NPC у world.tscn
 func _spawn_default_safe_zone_npcs() -> void:
@@ -127,6 +133,43 @@ func _spawn_default_resource_nodes() -> void:
 		res_node.global_position = Vector2(float(cfg["x"]), 0.0)
 		res_node.z_index = 1
 		add_child(res_node)
+
+## Створює тестових ворогів праворуч по карті для перевірки всіх L2-механік і «живої пам'яті» чанків
+func _spawn_test_combat_mobs() -> void:
+	if not spawn_test_combat_mobs:
+		return
+	if get_tree().get_nodes_in_group("Enemy").size() >= 4:
+		return
+	if not ResourceLoader.exists("res://scenes/entities/enemy.tscn"):
+		return
+	var enemy_packed: PackedScene = load("res://scenes/entities/enemy.tscn") as PackedScene
+	if enemy_packed == null:
+		return
+
+	var test_spawns: Array[Dictionary] = [
+		# Чанк 1: соціальна пара нейтральних ґремлінів (відстань 170 px < social_radius 240 px)
+		{"name": "TestGremlin_Social_A", "id": "enm_0001", "x": 3250.0, "minions": 0},
+		{"name": "TestGremlin_Social_B", "id": "enm_0001", "x": 3420.0, "minions": 0},
+		# Чанк 1: одиночний агресивний Лісовий Орк (без охорони)
+		{"name": "TestOrc_SoloAggro", "id": "enm_0002", "x": 4150.0, "minions": 0},
+		# Чанк 1: пачка «Лідер + 2 Охоронці» (коронований Орк ♛ + 2 ґремліни)
+		{"name": "TestOrc_PackLeader", "id": "enm_0002", "x": 5050.0, "minions": 2},
+		# Чанк 2 (x >= 6000): зона гібернації для тесту «живої пам'яті» при поверненні з села (Чанк 0)
+		{"name": "TestChunk2_Orc", "id": "enm_0002", "x": 6900.0, "minions": 0},
+		{"name": "TestChunk2_Gremlin_A", "id": "enm_0001", "x": 7380.0, "minions": 0},
+		{"name": "TestChunk2_Gremlin_B", "id": "enm_0001", "x": 7550.0, "minions": 0}
+	]
+
+	for entry: Dictionary in test_spawns:
+		var mob: Enemy = enemy_packed.instantiate() as Enemy
+		if mob == null:
+			continue
+		mob.name = str(entry["name"])
+		mob.monster_id = str(entry["id"])
+		mob.pack_minion_count_override = int(entry["minions"])
+		mob.global_position = Vector2(float(entry["x"]), 0.0)
+		mob.scale = Vector2(5.0, 5.0)
+		add_child(mob)
 
 ## Додає атмосферних нічних світлячків у безпечній зоні стартового хутора (автоматично активуються вночі)
 func _spawn_village_fireflies() -> void:

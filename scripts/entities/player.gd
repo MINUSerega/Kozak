@@ -170,6 +170,7 @@ func _on_level_up(new_level: int, _unspent_points: int) -> void:
 		current_mana = max_mp
 		mana_changed.emit(current_mana, max_mp)
 	level_changed.emit(new_level)
+	AudioManager.play_sfx("level_up")
 
 ## Підключення або автоматичне створення компонента візуалізації екіпірування на Skeleton2D
 func _setup_equipment_visuals() -> void:
@@ -253,8 +254,10 @@ func _on_player_damage_taken(final_amount: int, is_critical: bool) -> void:
 		DamageNumber.spawn_damage(get_tree().current_scene, global_position + Vector2(0.0, -210.0), final_amount, is_critical, true)
 	if get_tree() != null and get_tree().current_scene != null:
 		CombatVFX.spawn_hit_sparks(get_tree().current_scene, global_position + Vector2(0.0, -85.0), is_critical, 0.0)
+	AudioManager.play_sfx("hit_crit" if is_critical else "hit_normal")
 
 func _on_player_evaded() -> void:
+	AudioManager.play_sfx("evade")
 	var settings: GameSettings = GameSettings.get_instance()
 	var can_show: bool = settings == null or (not settings.hud_hidden and settings.show_evade_text)
 	if can_show and get_tree().current_scene != null:
@@ -564,6 +567,7 @@ func notify_inventory_full() -> void:
 		return
 	_last_inventory_full_notice_msec = now_msec
 	inventory_full.emit()
+	AudioManager.play_sfx("bag_full")
 	var tree: SceneTree = get_tree()
 	if tree != null:
 		var ui_node: Node = tree.get_first_node_in_group("GameUI")
@@ -901,6 +905,7 @@ func use_consumable_from_inventory(inventory_index: int) -> bool:
 		inventory.remove_at(inventory_index)
 
 	_start_item_cooldown(item.id, POTION_COOLDOWN_SECONDS)
+	AudioManager.play_sfx("potion_drink")
 	inventory_updated.emit()
 	hotbar_updated.emit()
 	return true
@@ -1156,6 +1161,7 @@ func _physics_process(delta: float) -> void:
 			_footstep_dust_timer = 0.25 / speed_ratio
 			if get_tree() != null and get_tree().current_scene != null:
 				CombatVFX.spawn_footstep_dust(get_tree().current_scene, global_position, signf(velocity.x))
+			AudioManager.play_sfx("footstep")
 	else:
 		_footstep_dust_timer = 0.06
 
@@ -1392,6 +1398,7 @@ func perform_attack() -> void:
 	if is_dead or is_attacking:
 		return
 	is_attacking = true
+	AudioManager.play_sfx("sword_swing")
 
 	var atk_speed: float = maxf(0.25, stats.get_stat("attack_speed")) if stats != null else 1.0
 	var windup_time: float = clampf(0.1 / atk_speed, 0.04, 0.25)

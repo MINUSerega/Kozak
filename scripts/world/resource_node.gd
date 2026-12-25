@@ -208,6 +208,7 @@ func _perform_gather_hit() -> void:
 
 	_hits_left -= 1
 	_play_hit_shake()
+	AudioManager.play_sfx("gather_hit")
 
 	var settings: GameSettings = GameSettings.get_instance()
 	if settings != null:

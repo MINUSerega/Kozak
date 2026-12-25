@@ -5,6 +5,7 @@ var settings: GameSettings = null
 var time_manager: TimeManager = null
 var save_manager: SaveManager = null
 var promo_manager: PromoCodeManager = null
+var audio_manager: AudioManager = null
 
 # Екранний шар гамма-корекції (активується лише коли яскравість != 1.0, щоб мати 0 навантаження за замовчуванням)
 var _gamma_layer: CanvasLayer = null
@@ -36,6 +37,10 @@ func _ready() -> void:
 	promo_manager = PromoCodeManager.new()
 	promo_manager.name = "PromoCodeManager"
 	add_child(promo_manager)
+
+	audio_manager = AudioManager.new()
+	audio_manager.name = "AudioManager"
+	add_child(audio_manager)
 
 func _setup_gamma_overlay() -> void:
 	_gamma_layer = CanvasLayer.new()

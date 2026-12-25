@@ -86,6 +86,7 @@ func accept_quest(quest_id: String, player: Player) -> bool:
 	if get_quest_state(quest_id, player) != QuestState.AVAILABLE:
 		return false
 	_active[quest_id] = 0
+	AudioManager.play_sfx("quest_accept")
 	quest_accepted.emit(quest_id)
 	quests_updated.emit()
 
@@ -167,6 +168,7 @@ func turn_in_quest(quest_id: String, player: Player) -> Dictionary:
 		player.add_item(rew_item)
 
 	quest_completed.emit(quest_id)
+	AudioManager.play_sfx("quest_complete")
 	quests_updated.emit()
 
 	var save_mgr: SaveManager = SaveManager.get_instance()

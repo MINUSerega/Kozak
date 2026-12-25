@@ -484,8 +484,10 @@ func _on_damage_taken(final_amount: int, is_critical: bool) -> void:
 		if player != null and is_instance_valid(player):
 			hit_dir = signf(global_position.x - player.global_position.x)
 		CombatVFX.spawn_hit_sparks(get_tree().current_scene, global_position + Vector2(0.0, -85.0), is_critical, hit_dir)
+	AudioManager.play_sfx("hit_crit" if is_critical else "hit_normal")
 
 func _on_evaded() -> void:
+	AudioManager.play_sfx("evade")
 	var settings: GameSettings = GameSettings.get_instance()
 	var can_show: bool = settings == null or (not settings.hud_hidden and settings.show_evade_text)
 	if can_show and get_tree().current_scene != null:

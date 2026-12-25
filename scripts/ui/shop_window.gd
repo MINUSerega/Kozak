@@ -340,6 +340,7 @@ func _on_buy_item_pressed(item_id: String, buy_price: int) -> void:
 		return
 
 	_player.add_item(new_item)
+	AudioManager.play_sfx("gold_coin")
 	_set_status(LocalizationManager.tf("SHOP_BOUGHT_FMT", [new_item.get_localized_name(), buy_price]), UIPalette.STAT_POSITIVE)
 	refresh_shop()
 
@@ -362,6 +363,7 @@ func _on_sell_item_pressed(slot_index: int, qty_to_sell: int, unit_price: int) -
 	_player.add_gold(earned_gold)
 	_player.inventory_updated.emit()
 
+	AudioManager.play_sfx("gold_coin")
 	_set_status(LocalizationManager.tf("SHOP_SOLD_FMT", [item_name, actual_qty, earned_gold]), UIPalette.GOLD_BRIGHT)
 	refresh_shop()
 

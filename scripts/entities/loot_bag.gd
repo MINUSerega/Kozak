@@ -278,6 +278,7 @@ func merge_quantity(add_qty: int) -> int:
 		hop.tween_property(icon_sprite, "position:y", -18.0, 0.12).set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
 	if _has_beam and not _is_in_flight:
 		_play_land_flash()
+	AudioManager.play_sfx("loot_drop")
 
 	return add_qty - added
 
@@ -344,6 +345,7 @@ func _play_beam_ignite() -> void:
 		tw_c.tween_property(beam_core, "scale", Vector2(_beam_core_base_scale.x * 1.12, _beam_core_base_scale.y * 1.16), 0.14).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_OUT)
 		tw_c.tween_property(beam_core, "scale", _beam_core_base_scale, 0.20).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	_play_land_flash()
+	AudioManager.play_sfx("loot_drop")
 
 func _play_land_flash() -> void:
 	if land_flash == null or item_data == null:
@@ -400,6 +402,7 @@ func collect_by(collector_player: Player) -> bool:
 		var partial_item: ItemData = item_data.duplicate() as ItemData
 		partial_item.quantity = fit_qty
 		collector_player.add_item(partial_item)
+		AudioManager.play_sfx("loot_pickup")
 		item_data.quantity = wanted_qty - fit_qty
 		_refresh_hover_label()
 		var partial_ui: Node = get_tree().get_first_node_in_group("GameUI")
@@ -426,6 +429,7 @@ func collect_by(collector_player: Player) -> bool:
 	var item_copy: ItemData = item_data.duplicate() as ItemData
 	item_copy.quantity = picked_qty
 	collector_player.add_item(item_copy)
+	AudioManager.play_sfx("loot_pickup")
 
 	# Спливаюче повідомлення на HUD (без рамки, іконка + назва + кількість, 3 сек)
 	var ui_node: Node = get_tree().get_first_node_in_group("GameUI")

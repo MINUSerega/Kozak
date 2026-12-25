@@ -303,6 +303,7 @@ func _on_craft_pressed(recipe_id: String) -> void:
 		return
 	var crafted: ItemData = CraftingSystem.craft_recipe(recipe_id, _player)
 	if crafted != null:
+		AudioManager.play_sfx("craft_ok")
 		_set_status(LocalizationManager.tf("BS_CRAFTED_FMT", [crafted.get_localized_name(), crafted.quantity]), UIPalette.STAT_POSITIVE)
 		refresh_all_tabs()
 	else:
@@ -673,6 +674,7 @@ func _execute_enchant(is_equipped: bool, ref_index: int) -> void:
 		if save_mgr != null:
 			save_mgr.request_autosave(true)
 
+		AudioManager.play_sfx("enchant_ok")
 		_set_status(LocalizationManager.tf("BS_ENCHANT_OK", [eq.get_display_name()]), UIPalette.STAT_POSITIVE)
 	else:
 		var broken_name: String = eq.get_display_name()
@@ -696,6 +698,7 @@ func _execute_enchant(is_equipped: bool, ref_index: int) -> void:
 			save_mgr.request_autosave(true)
 
 		var crystal_name: String = _get_item_name(item_db, "res_0006")
+		AudioManager.play_sfx("enchant_fail")
 		_set_status(LocalizationManager.tf("BS_ENCHANT_FAIL", [broken_name, crystal_name, crystals_qty]), UIPalette.STAT_NEGATIVE)
 
 	refresh_all_tabs()

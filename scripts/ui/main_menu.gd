@@ -42,6 +42,9 @@ func _ready() -> void:
 	var settings: GameSettings = GameSettings.get_instance()
 	if settings != null and not settings.settings_changed.is_connected(_apply_text_scale):
 		settings.settings_changed.connect(_apply_text_scale)
+	var am: AudioManager = AudioManager.get_instance()
+	if am != null:
+		am.enter_menu_music()
 
 func _exit_tree() -> void:
 	var lm: LocalizationManager = LocalizationManager.get_instance()
