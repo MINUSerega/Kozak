@@ -347,6 +347,11 @@ func _on_damage_taken(final_amount: int, is_critical: bool) -> void:
 	var can_show: bool = settings == null or (not settings.hud_hidden and settings.show_damage_dealt)
 	if can_show and get_tree().current_scene != null:
 		DamageNumber.spawn_damage(get_tree().current_scene, global_position + Vector2(0.0, -160.0), final_amount, is_critical, false)
+	if get_tree() != null and get_tree().current_scene != null:
+		var hit_dir: float = 0.0
+		if player != null and is_instance_valid(player):
+			hit_dir = signf(global_position.x - player.global_position.x)
+		CombatVFX.spawn_hit_sparks(get_tree().current_scene, global_position + Vector2(0.0, -85.0), is_critical, hit_dir)
 
 func _on_evaded() -> void:
 	var settings: GameSettings = GameSettings.get_instance()

@@ -74,6 +74,7 @@ func _ready() -> void:
 	_index_all_layer_objects()
 	_spawn_default_safe_zone_npcs()
 	_spawn_default_resource_nodes()
+	_spawn_village_fireflies()
 	# Завантажуємо збереження СИНХРОННО до першого кадру рендеру, щоб уникнути миготіння стартового села
 	_apply_pending_save_load()
 	_update_streaming(true)
@@ -126,6 +127,17 @@ func _spawn_default_resource_nodes() -> void:
 		res_node.global_position = Vector2(float(cfg["x"]), 0.0)
 		res_node.z_index = 1
 		add_child(res_node)
+
+## Додає атмосферних нічних світлячків у безпечній зоні стартового хутора (автоматично активуються вночі)
+func _spawn_village_fireflies() -> void:
+	if get_node_or_null("VillageFireflies") != null:
+		return
+	var fireflies: VillageFireflies = VillageFireflies.new()
+	fireflies.name = "VillageFireflies"
+	fireflies.global_position = Vector2(1200.0, 0.0)
+	fireflies.zone_width = 1900.0
+	fireflies.zone_height = 210.0
+	add_child(fireflies)
 
 ## Застосовує очікуване збереження та підключає MMO-автозбереження для активного світу (синхронно до першого кадру)
 func _apply_pending_save_load() -> void:

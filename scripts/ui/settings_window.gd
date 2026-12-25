@@ -74,6 +74,7 @@ var _opt_fps: OptionButton = null
 var _lbl_brightness_title: Label = null
 var _sld_brightness: HSlider = null
 var _lbl_brightness: Label = null
+var _chk_hit_sparks: CheckButton = null
 
 # Вкладка 2: "Звук"
 var _chk_mute: CheckButton = null
@@ -615,6 +616,9 @@ func _build_graphics_tab() -> Control:
 	_lbl_brightness = bright_pair["label"] as Label
 	_sld_brightness.value_changed.connect(func(_val: float) -> void: _on_graphics_changed(true))
 
+	_chk_hit_sparks = _add_check_row(vbox, "", "SET_DESC_HIT_SPARKS")
+	_chk_hit_sparks.toggled.connect(_on_graphics_changed)
+
 	return scroll_root
 
 # ==============================================================================
@@ -837,6 +841,8 @@ func _apply_localization() -> void:
 		_opt_fps.set_item_text(0, LocalizationManager.t("SET_FPS_UNLIMITED"))
 	if _lbl_brightness_title != null:
 		_lbl_brightness_title.text = LocalizationManager.t("SET_BRIGHTNESS")
+	if _chk_hit_sparks != null:
+		_chk_hit_sparks.text = LocalizationManager.t("SET_HIT_SPARKS")
 
 	# Вкладка 2: Звук
 	if _chk_mute != null:
@@ -966,6 +972,8 @@ func _sync_controls_from_settings() -> void:
 	_opt_fps.selected = maxi(0, fps_idx)
 	_sld_brightness.value = _settings.brightness
 	_lbl_brightness.text = "%d%%" % int(roundf(_settings.brightness * 100.0))
+	if _chk_hit_sparks != null:
+		_chk_hit_sparks.button_pressed = _settings.show_hit_sparks
 
 	_chk_mute.button_pressed = _settings.mute_all
 	_sld_master.value = _settings.master_volume
@@ -1150,6 +1158,8 @@ func _on_graphics_changed(_val: bool) -> void:
 	_settings.max_fps = GameSettings.FPS_OPTIONS[selected_fps_idx]
 	_settings.brightness = float(_sld_brightness.value)
 	_lbl_brightness.text = "%d%%" % int(roundf(_settings.brightness * 100.0))
+	if _chk_hit_sparks != null:
+		_settings.show_hit_sparks = _chk_hit_sparks.button_pressed
 	_settings.apply_graphics()
 	_settings.settings_changed.emit()
 	_mark_dirty()

@@ -200,6 +200,12 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 
 func _perform_gather_hit() -> void:
+	# Нема місця в сумці — удари не зараховуються, щоб ресурс не зник без видачі здобутку
+	if not _has_room_for_drop():
+		if _player_in_range != null and is_instance_valid(_player_in_range):
+			_player_in_range.notify_inventory_full()
+		return
+
 	_hits_left -= 1
 	_play_hit_shake()
 
@@ -214,6 +220,18 @@ func _perform_gather_hit() -> void:
 		return
 
 	_complete_gathering()
+
+## Перевіряє, чи є місце в сумці гравця хоча б для мінімальної кількості здобутку
+func _has_room_for_drop() -> bool:
+	if _player_in_range == null or not is_instance_valid(_player_in_range):
+		return true
+	var item_db: ItemDB = GameDB.items
+	if item_db == null:
+		return true
+	var probe: ItemData = item_db.create_item(drop_item_id, maxi(1, min_yield))
+	if probe == null:
+		return true
+	return _player_in_range.get_addable_quantity(probe) > 0
 
 func _complete_gathering() -> void:
 	_is_depleted = true
@@ -230,12 +248,12 @@ func _complete_gathering() -> void:
 		var item_data: ItemData = item_db.create_item(drop_item_id, qty)
 		if item_data != null:
 			item_name = item_data.get_localized_name()
-			_player_in_range.add_item(item_data)
+			qty = _player_in_range.add_item(item_data)
 
 	if _player_in_range != null and xp_reward > 0:
 		_player_in_range.add_experience(xp_reward)
 
-	if get_tree().current_scene != null:
+	if get_tree().current_scene != null and qty > 0:
 		var settings: GameSettings = GameSettings.get_instance()
 		if settings == null or not settings.hud_hidden:
 			DamageNumber.spawn(

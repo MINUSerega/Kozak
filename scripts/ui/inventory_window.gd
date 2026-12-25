@@ -665,6 +665,9 @@ func refresh_from_player(player: Player, selected_index: int) -> void:
 
 	if _capacity_label != null:
 		_capacity_label.text = "%d / %d / %d" % [player.inventory.size(), unlocked_slots, total_display_slots]
+		# Коли сумка повна — лічильник забарвлюється у червоний
+		var cap_color: Color = UIPalette.STAT_NEGATIVE if player.inventory.size() >= unlocked_slots else UIPalette.GOLD_ANTIQUE
+		_capacity_label.add_theme_color_override("font_color", cap_color)
 	if _gold_label != null:
 		_gold_label.text = format_number(player.gold)
 	if _premium_label != null:
@@ -682,13 +685,14 @@ func refresh_from_player(player: Player, selected_index: int) -> void:
 		if slot_pos >= total_display_slots:
 			continue
 		slot_ui.visual_slot_index = slot_pos
-		if slot_pos >= unlocked_slots:
-			slot_ui.set_slot_data(-1, null, false, false, true, false)
-		elif slot_pos < visible_indices.size():
+		if slot_pos < visible_indices.size():
+			# Показуємо предмет (включно з переповненням зі старих збережень, але порожні слоти >= unlocked_slots завжди закриті!)
 			var real_idx: int = visible_indices[slot_pos]
 			var item: ItemData = player.inventory[real_idx]
 			var is_marked: bool = _marked_for_delete.has(real_idx)
 			slot_ui.set_slot_data(real_idx, item, real_idx == _selected_inventory_index and not _trash_mode, is_unfiltered, false, is_marked)
+		elif slot_pos >= unlocked_slots:
+			slot_ui.set_slot_data(-1, null, false, false, true, false)
 		else:
 			slot_ui.set_slot_data(-1, null, false, is_unfiltered, false, false)
 

@@ -337,20 +337,7 @@ func show_loot_pickup_toast(item: ItemData, quantity: int = 1) -> void:
 		return
 
 	# Плавно приглушуємо попередні повідомлення та гасимо зайві, щоб фід завжди був чистим і компактним
-	var existing_pills: Array[Node] = hud_loot_feed.get_children()
-	for i: int in range(existing_pills.size()):
-		var prev_node: Control = existing_pills[i] as Control
-		if prev_node == null or prev_node.get_meta("fading_out", false):
-			continue
-		var age_rank: int = existing_pills.size() - i
-		if age_rank >= 3:
-			prev_node.set_meta("fading_out", true)
-			var fast_tw: Tween = prev_node.create_tween()
-			fast_tw.tween_property(prev_node, "modulate:a", 0.0, 0.22).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
-			fast_tw.tween_callback(prev_node.queue_free)
-		else:
-			var dim_tw: Tween = prev_node.create_tween()
-			dim_tw.tween_property(prev_node, "modulate:a", 0.65 if age_rank == 1 else 0.40, 0.18)
+	_dim_previous_feed_pills()
 
 	var pill: PanelContainer = PanelContainer.new()
 	pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -412,6 +399,78 @@ func show_loot_pickup_toast(item: ItemData, quantity: int = 1) -> void:
 	qty_lbl.add_theme_constant_override("outline_size", 4)
 	qty_lbl.add_theme_constant_override("shadow_offset_y", 1)
 	row.add_child(qty_lbl)
+
+	pill.modulate.a = 0.0
+	hud_loot_feed.add_child(pill)
+	UIPalette.apply_current_text_scale(pill)
+	_wake_adaptive_hud()
+
+	var life_tw: Tween = pill.create_tween()
+	life_tw.tween_property(pill, "modulate:a", 1.0, 0.14).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	life_tw.tween_interval(3.0)
+	life_tw.tween_callback(func() -> void:
+		if is_instance_valid(pill):
+			pill.set_meta("fading_out", true)
+	)
+	life_tw.tween_property(pill, "modulate:a", 0.0, 0.40).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+	life_tw.tween_callback(pill.queue_free)
+
+## Плавно приглушує попередні повідомлення фіду та гасить зайві (фід лишається чистим і компактним)
+func _dim_previous_feed_pills() -> void:
+	if hud_loot_feed == null:
+		return
+	var existing_pills: Array[Node] = hud_loot_feed.get_children()
+	for i: int in range(existing_pills.size()):
+		var prev_node: Control = existing_pills[i] as Control
+		if prev_node == null or prev_node.get_meta("fading_out", false):
+			continue
+		var age_rank: int = existing_pills.size() - i
+		if age_rank >= 3:
+			prev_node.set_meta("fading_out", true)
+			var fast_tw: Tween = prev_node.create_tween()
+			fast_tw.tween_property(prev_node, "modulate:a", 0.0, 0.22).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+			fast_tw.tween_callback(prev_node.queue_free)
+		else:
+			var dim_tw: Tween = prev_node.create_tween()
+			dim_tw.tween_property(prev_node, "modulate:a", 0.65 if age_rank == 1 else 0.40, 0.18)
+
+## Спливаюче повідомлення «Сумка повна» у тому самому безрамковому фіді (червоний текст, 3 сек, без дублікатів)
+func show_inventory_full_notice() -> void:
+	if hud_loot_feed == null:
+		return
+	var settings: GameSettings = GameSettings.get_instance()
+	if settings != null and settings.hud_hidden:
+		return
+
+	# Не плодимо дублікати: попереднє повідомлення про повну сумку прибираємо одразу
+	for old_node: Node in hud_loot_feed.get_children():
+		if old_node.get_meta("inventory_full_notice", false):
+			hud_loot_feed.remove_child(old_node)
+			old_node.queue_free()
+	_dim_previous_feed_pills()
+
+	var pill: PanelContainer = PanelContainer.new()
+	pill.set_meta("inventory_full_notice", true)
+	pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	pill.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	var empty_st: StyleBoxEmpty = StyleBoxEmpty.new()
+	empty_st.content_margin_left = 2.0
+	empty_st.content_margin_top = 2.0
+	empty_st.content_margin_right = 4.0
+	empty_st.content_margin_bottom = 2.0
+	pill.add_theme_stylebox_override("panel", empty_st)
+
+	var notice_lbl: Label = Label.new()
+	notice_lbl.text = LocalizationManager.t("INV_FULL_NOTICE")
+	notice_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	notice_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	notice_lbl.add_theme_font_size_override("font_size", 15)
+	notice_lbl.add_theme_color_override("font_color", UIPalette.STAT_NEGATIVE)
+	notice_lbl.add_theme_color_override("font_outline_color", UIPalette.TEXT_OUTLINE)
+	notice_lbl.add_theme_color_override("font_shadow_color", Color(0.0, 0.0, 0.0, 0.78))
+	notice_lbl.add_theme_constant_override("outline_size", 4)
+	notice_lbl.add_theme_constant_override("shadow_offset_y", 1)
+	pill.add_child(notice_lbl)
 
 	pill.modulate.a = 0.0
 	hud_loot_feed.add_child(pill)

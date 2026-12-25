@@ -298,6 +298,9 @@ func _populate_craft_tab() -> void:
 func _on_craft_pressed(recipe_id: String) -> void:
 	if _player == null:
 		return
+	if CraftingSystem.can_craft(recipe_id, _player) and not CraftingSystem.has_room_for_result(recipe_id, _player):
+		_set_status(LocalizationManager.t("INV_FULL_NOTICE"), UIPalette.STAT_NEGATIVE)
+		return
 	var crafted: ItemData = CraftingSystem.craft_recipe(recipe_id, _player)
 	if crafted != null:
 		_set_status(LocalizationManager.tf("BS_CRAFTED_FMT", [crafted.get_localized_name(), crafted.quantity]), UIPalette.STAT_POSITIVE)
@@ -366,6 +369,20 @@ func _populate_salvage_tab() -> void:
 		empty_lbl.add_theme_color_override("font_color", UIPalette.TEXT_MUTED)
 		_salvage_list.add_child(empty_lbl)
 
+## Перевіряє, чи вмістяться ресурси з розбирання (слот самої розібраної речі звільняється до видачі)
+func _salvage_fits(eq: EquipmentData) -> bool:
+	if _player == null:
+		return false
+	var item_db: ItemDB = GameDB.items
+	if item_db == null:
+		return true
+	var yield_items: Array[ItemData] = []
+	for y: Dictionary in _calculate_salvage_yield(eq):
+		var res_obj: ItemData = item_db.create_item(str(y["id"]), int(y["qty"]))
+		if res_obj != null:
+			yield_items.append(res_obj)
+	return _player.can_fit_items(yield_items, 1)
+
 func _calculate_salvage_yield(eq: EquipmentData) -> Array[Dictionary]:
 	var results: Array[Dictionary] = []
 	var rarity_bonus: int = int(eq.rarity)
@@ -392,6 +409,9 @@ func _on_salvage_pressed(slot_index: int) -> void:
 		return
 
 	var eq: EquipmentData = item as EquipmentData
+	if not _salvage_fits(eq):
+		_set_status(LocalizationManager.t("INV_FULL_NOTICE"), UIPalette.STAT_NEGATIVE)
+		return
 	if _confirm_dialog != null:
 		var item_db: ItemDB = GameDB.items
 		var yields: Array[Dictionary] = _calculate_salvage_yield(eq)
@@ -422,6 +442,9 @@ func _execute_salvage(slot_index: int) -> void:
 		return
 
 	var eq: EquipmentData = item as EquipmentData
+	if not _salvage_fits(eq):
+		_set_status(LocalizationManager.t("INV_FULL_NOTICE"), UIPalette.STAT_NEGATIVE)
+		return
 	var eq_name: String = eq.get_display_name()
 	var yields: Array[Dictionary] = _calculate_salvage_yield(eq)
 
@@ -575,6 +598,17 @@ func _on_enchant_pressed(is_equipped: bool, ref_index: int) -> void:
 		return
 
 	var chance: float = eq.get_next_enchant_chance()
+
+	# Якщо речі грозить поломка, кристали мають мати місце в сумці (слоти речі й останнього свитка звільняться)
+	var item_db_check: ItemDB = GameDB.items
+	if chance < 1.0 and item_db_check != null:
+		var crystal_probe: ItemData = item_db_check.create_item("res_0006", maxi(1, eq.enchant_level))
+		if crystal_probe != null:
+			var freed_slots: int = (0 if is_equipped else 1) + (1 if _player.count_item_by_id(scroll_id) == 1 else 0)
+			var crystal_items: Array[ItemData] = [crystal_probe]
+			if not _player.can_fit_items(crystal_items, freed_slots):
+				_set_status(LocalizationManager.t("INV_FULL_NOTICE"), UIPalette.STAT_NEGATIVE)
+				return
 	if chance < 1.0 and _confirm_dialog != null:
 		var chance_pct: int = int(roundf(chance * 100.0))
 		_confirm_dialog.open_confirm(
@@ -610,6 +644,17 @@ func _execute_enchant(is_equipped: bool, ref_index: int) -> void:
 		return
 
 	var chance: float = eq.get_next_enchant_chance()
+
+	# Якщо речі грозить поломка, кристали мають мати місце в сумці (слоти речі й останнього свитка звільняться)
+	var item_db_check: ItemDB = GameDB.items
+	if chance < 1.0 and item_db_check != null:
+		var crystal_probe: ItemData = item_db_check.create_item("res_0006", maxi(1, eq.enchant_level))
+		if crystal_probe != null:
+			var freed_slots: int = (0 if is_equipped else 1) + (1 if _player.count_item_by_id(scroll_id) == 1 else 0)
+			var crystal_items: Array[ItemData] = [crystal_probe]
+			if not _player.can_fit_items(crystal_items, freed_slots):
+				_set_status(LocalizationManager.t("INV_FULL_NOTICE"), UIPalette.STAT_NEGATIVE)
+				return
 	_player.remove_item_by_id(scroll_id, 1)
 	_player.spend_gold(gold_cost)
 

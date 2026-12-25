@@ -159,6 +159,27 @@ func redeem_code(raw_input: String) -> Dictionary:
 			"message": LocalizationManager.t("PROMO_ERR_USED")
 		}
 
+	# Видача нагород гравцю: спочатку перевіряємо, що всі предмети вмістяться в сумку (промокод не гаситься і нічого не втрачається)
+	var pre_item_db: ItemDB = GameDB.items
+	var pre_items_val: Variant = entry.get("items", [])
+	if pre_items_val is Array and pre_item_db != null:
+		var reward_items: Array[ItemData] = []
+		for pre_raw: Variant in (pre_items_val as Array):
+			if not (pre_raw is Dictionary):
+				continue
+			var pre_spec: Dictionary = pre_raw as Dictionary
+			var pre_id: String = str(pre_spec.get("id", ""))
+			if pre_id.is_empty():
+				continue
+			var pre_obj: ItemData = pre_item_db.create_item(pre_id, maxi(1, int(pre_spec.get("qty", 1))))
+			if pre_obj != null:
+				reward_items.append(pre_obj)
+		if not player.can_fit_items(reward_items):
+			return {
+				"ok": false,
+				"message": LocalizationManager.t("INV_FULL_NOTICE")
+			}
+
 	# Видача нагород гравцю
 	var reward_parts: Array[String] = []
 

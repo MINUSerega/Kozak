@@ -388,6 +388,26 @@ func collect_by(collector_player: Player) -> bool:
 	if collector_player == null or not is_instance_valid(collector_player) or collector_player.is_dead:
 		return false
 
+	# Перевірка місця в сумці: порожньо — предмет лишається на землі, повністю не вміщається — піднімаємо частину
+	var wanted_qty: int = maxi(1, item_data.quantity)
+	var probe_item: ItemData = item_data.duplicate() as ItemData
+	probe_item.quantity = wanted_qty
+	var fit_qty: int = collector_player.get_addable_quantity(probe_item)
+	if fit_qty <= 0:
+		collector_player.notify_inventory_full()
+		return false
+	if fit_qty < wanted_qty:
+		var partial_item: ItemData = item_data.duplicate() as ItemData
+		partial_item.quantity = fit_qty
+		collector_player.add_item(partial_item)
+		item_data.quantity = wanted_qty - fit_qty
+		_refresh_hover_label()
+		var partial_ui: Node = get_tree().get_first_node_in_group("GameUI")
+		if partial_ui != null and partial_ui.has_method("show_loot_pickup_toast"):
+			partial_ui.call("show_loot_pickup_toast", partial_item, fit_qty)
+		collector_player.notify_inventory_full()
+		return true
+
 	_is_collected = true
 	_is_hovered = false
 	if _active_hovered_loot == self:

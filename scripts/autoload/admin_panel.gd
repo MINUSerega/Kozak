@@ -534,8 +534,13 @@ func _cmd_give(args: PackedStringArray) -> void:
 	var qty: int = maxi(1, args[2].to_int()) if args.size() >= 3 else 1
 	var item_data: ItemData = item_db.create_item(item_id, qty)
 	if item_data != null:
-		player.add_item(item_data)
-		_append_log("[color=#7CFC00]Видано: " + item_data.get_localized_name() + " (" + item_id + ") x" + str(qty) + "[/color]")
+		var added_qty: int = player.add_item(item_data)
+		if added_qty <= 0:
+			_append_log("[color=#ff6b6b]Сумка повна — предмет '" + item_id + "' не видано.[/color]")
+		elif added_qty < qty:
+			_append_log("[color=#ffcc66]Сумка повна — видано лише " + str(added_qty) + " з " + str(qty) + " (" + item_id + ").[/color]")
+		else:
+			_append_log("[color=#7CFC00]Видано: " + item_data.get_localized_name() + " (" + item_id + ") x" + str(qty) + "[/color]")
 	else:
 		_append_log("[color=#ff6b6b]Предмет '" + item_id + "' не знайдено в ItemDB.[/color]")
 

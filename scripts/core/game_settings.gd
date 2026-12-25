@@ -74,6 +74,7 @@ var resolution_index: int = 1
 var vsync: bool = true
 var max_fps: int = 0
 var brightness: float = 1.0
+var show_hit_sparks: bool = true
 
 # --- ІНТЕРФЕЙС / HUD ---
 var text_size_mode: int = TextSizeOption.NORMAL
@@ -187,6 +188,7 @@ func load_settings() -> void:
 	vsync = bool(cfg.get_value("graphics", "vsync", true))
 	max_fps = maxi(0, int(cfg.get_value("graphics", "max_fps", 0)))
 	brightness = clampf(float(cfg.get_value("graphics", "brightness", 1.0)), 0.65, 1.45)
+	show_hit_sparks = bool(cfg.get_value("graphics", "show_hit_sparks", true))
 
 	text_size_mode = clampi(int(cfg.get_value("ui", "text_size_mode", TextSizeOption.NORMAL)), 0, 1)
 	show_damage_dealt = bool(cfg.get_value("ui", "show_damage_dealt", true))
@@ -232,6 +234,7 @@ func save_settings() -> void:
 	cfg.set_value("graphics", "vsync", vsync)
 	cfg.set_value("graphics", "max_fps", max_fps)
 	cfg.set_value("graphics", "brightness", brightness)
+	cfg.set_value("graphics", "show_hit_sparks", show_hit_sparks)
 
 	cfg.set_value("ui", "text_size_mode", text_size_mode)
 	cfg.set_value("ui", "show_damage_dealt", show_damage_dealt)
@@ -274,6 +277,7 @@ func to_dict() -> Dictionary:
 		"vsync": vsync,
 		"max_fps": max_fps,
 		"brightness": brightness,
+		"show_hit_sparks": show_hit_sparks,
 		"text_size_mode": text_size_mode,
 		"show_damage_dealt": show_damage_dealt,
 		"show_damage_taken": show_damage_taken,
@@ -313,6 +317,7 @@ func from_dict(data: Dictionary, apply_immediately: bool = true) -> void:
 	vsync = bool(data.get("vsync", vsync))
 	max_fps = maxi(0, int(data.get("max_fps", max_fps)))
 	brightness = clampf(float(data.get("brightness", brightness)), 0.65, 1.45)
+	show_hit_sparks = bool(data.get("show_hit_sparks", show_hit_sparks))
 
 	text_size_mode = clampi(int(data.get("text_size_mode", text_size_mode)), 0, 1)
 	show_damage_dealt = bool(data.get("show_damage_dealt", show_damage_dealt))
@@ -357,6 +362,7 @@ func reset_to_defaults(save_immediately: bool = true) -> void:
 	vsync = true
 	max_fps = 0
 	brightness = 1.0
+	show_hit_sparks = true
 
 	text_size_mode = TextSizeOption.NORMAL
 	show_damage_dealt = true

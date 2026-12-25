@@ -323,17 +323,25 @@ func _populate_sell_list() -> void:
 func _on_buy_item_pressed(item_id: String, buy_price: int) -> void:
 	if _player == null or not is_instance_valid(_player):
 		return
+	var item_db: ItemDB = GameDB.items
+	if item_db == null:
+		return
+	var new_item: ItemData = item_db.create_item(item_id, 1)
+	if new_item == null:
+		return
+
+	# Спочатку перевіряємо місце в сумці — щоб не списати золото за товар, який нікуди покласти
+	var purchase_items: Array[ItemData] = [new_item]
+	if not _player.can_fit_items(purchase_items):
+		_set_status(LocalizationManager.t("INV_FULL_NOTICE"), UIPalette.STAT_NEGATIVE)
+		return
 	if not _player.spend_gold(buy_price):
 		_set_status(LocalizationManager.t("SHOP_NO_GOLD"), UIPalette.STAT_NEGATIVE)
 		return
 
-	var item_db: ItemDB = GameDB.items
-	if item_db != null:
-		var new_item: ItemData = item_db.create_item(item_id, 1)
-		if new_item != null:
-			_player.add_item(new_item)
-			_set_status(LocalizationManager.tf("SHOP_BOUGHT_FMT", [new_item.get_localized_name(), buy_price]), UIPalette.STAT_POSITIVE)
-			refresh_shop()
+	_player.add_item(new_item)
+	_set_status(LocalizationManager.tf("SHOP_BOUGHT_FMT", [new_item.get_localized_name(), buy_price]), UIPalette.STAT_POSITIVE)
+	refresh_shop()
 
 func _on_sell_item_pressed(slot_index: int, qty_to_sell: int, unit_price: int) -> void:
 	if _player == null or not is_instance_valid(_player):

@@ -6,6 +6,8 @@ signal health_changed(new_value: float)
 signal mana_changed(current_mana: float, max_mana: float)
 signal player_died
 signal inventory_updated
+## Гравець намагався підняти/отримати предмет, але вільних слотів немає (для HUD-повідомлення та майбутнього звуку)
+signal inventory_full
 signal equipment_changed
 signal gold_changed(new_gold: int)
 signal premium_currency_changed(new_amount: int)
@@ -23,6 +25,8 @@ const FALLBACK_LOOT_BAG_PATH: String = "res://scenes/entities/loot_bag.tscn"
 const BASE_INVENTORY_SLOTS: int = 32
 const TOTAL_DISPLAY_SLOTS: int = 80
 const INVENTORY_COLUMNS: int = 8
+## Мінімальна пауза між повідомленнями «Сумка повна» (захист від спаму при утриманні E)
+const INVENTORY_FULL_NOTICE_COOLDOWN_MSEC: int = 700
 
 # --- ІНВЕНТАР, ВАЛЮТА ТА ЕКІПІРУВАННЯ ---
 var inventory: Array[ItemData] = []
@@ -69,6 +73,8 @@ var spawn_point: Vector2 = Vector2.ZERO
 var _default_weapon_texture: Texture2D = null
 var _touch_move_axis: float = 0.0
 var _loot_hold_timer: float = 0.0
+var _last_inventory_full_notice_msec: int = -100000
+var _footstep_dust_timer: float = 0.06
 
 func _ready() -> void:
 	add_to_group("Player")
@@ -226,6 +232,8 @@ func _on_player_damage_taken(final_amount: int, is_critical: bool) -> void:
 	var can_show: bool = settings == null or (not settings.hud_hidden and settings.show_damage_taken)
 	if can_show and get_tree().current_scene != null:
 		DamageNumber.spawn_damage(get_tree().current_scene, global_position + Vector2(0.0, -210.0), final_amount, is_critical, true)
+	if get_tree() != null and get_tree().current_scene != null:
+		CombatVFX.spawn_hit_sparks(get_tree().current_scene, global_position + Vector2(0.0, -85.0), is_critical, 0.0)
 
 func _on_player_evaded() -> void:
 	var settings: GameSettings = GameSettings.get_instance()
@@ -403,28 +411,122 @@ func _ensure_movement_inputs() -> void:
 	if not InputMap.action_has_event("ui_right", key_d):
 		InputMap.action_add_event("ui_right", key_d)
 
-## Додавання предмета в інвентар з урахуванням ліміту стаків
-func add_item(new_item: ItemData) -> void:
+## Додавання предмета в інвентар з урахуванням ліміту стаків і кількості відкритих слотів.
+## Повертає, скільки штук реально додано (0 — сумка повна). Передаваний предмет НЕ змінюється.
+func add_item(new_item: ItemData) -> int:
 	if new_item == null or new_item.quantity <= 0:
-		return
-		
-	if new_item.is_stackable:
-		for existing_item: ItemData in inventory:
-			if existing_item.id == new_item.id:
-				var max_limit: int = maxi(1, existing_item.max_stack_size)
-				if existing_item.quantity < max_limit:
-					var space_left: int = max_limit - existing_item.quantity
-					var to_add: int = mini(space_left, new_item.quantity)
-					existing_item.quantity += to_add
-					new_item.quantity -= to_add
-					if new_item.quantity <= 0:
-						inventory_updated.emit()
-						return
+		return 0
 
-	var item_copy: ItemData = new_item.duplicate() as ItemData
-	item_copy.quantity = maxi(1, new_item.quantity)
-	inventory.append(item_copy)
+	var to_place: int = mini(new_item.quantity, get_addable_quantity(new_item))
+	if to_place <= 0:
+		notify_inventory_full()
+		return 0
+
+	var remaining: int = to_place
+	if new_item.is_stackable:
+		var max_limit: int = maxi(1, new_item.max_stack_size)
+		# 1. Спочатку дозаповнюємо існуючі неповні стаки
+		for existing_item: ItemData in inventory:
+			if remaining <= 0:
+				break
+			if existing_item != null and existing_item.id == new_item.id and existing_item.quantity < max_limit:
+				var to_add: int = mini(max_limit - existing_item.quantity, remaining)
+				existing_item.quantity += to_add
+				remaining -= to_add
+		# 2. Залишок розкладаємо по нових стаках (кожен займає 1 вільний слот)
+		while remaining > 0:
+			var chunk: int = mini(max_limit, remaining)
+			var stack_copy: ItemData = new_item.duplicate() as ItemData
+			stack_copy.quantity = chunk
+			inventory.append(stack_copy)
+			remaining -= chunk
+	else:
+		var item_copy: ItemData = new_item.duplicate() as ItemData
+		item_copy.quantity = maxi(1, to_place)
+		inventory.append(item_copy)
+
 	inventory_updated.emit()
+	if to_place < new_item.quantity:
+		notify_inventory_full()
+	return to_place
+
+## Кількість вільних слотів сумки (база 32 + бонуси спорядження − зайняті)
+func get_free_inventory_slots() -> int:
+	return maxi(0, get_max_inventory_slots() - inventory.size())
+
+## Скільки штук цього предмета можна додати зараз (з урахуванням неповних стаків і вільних слотів).
+## extra_free_slots — слоти, що гарантовано звільняться перед додаванням (напр. розбирана річ).
+func get_addable_quantity(item: ItemData, extra_free_slots: int = 0) -> int:
+	if item == null or item.quantity <= 0:
+		return 0
+	var free_slots: int = get_free_inventory_slots() + maxi(0, extra_free_slots)
+	if not item.is_stackable:
+		return item.quantity if free_slots > 0 else 0
+
+	var max_limit: int = maxi(1, item.max_stack_size)
+	var room: int = free_slots * max_limit
+	for existing_item: ItemData in inventory:
+		if existing_item != null and existing_item.id == item.id and existing_item.quantity < max_limit:
+			room += max_limit - existing_item.quantity
+	return mini(item.quantity, room)
+
+## Перевіряє, чи ПОВНІСТЮ помістяться всі вказані предмети разом (крафт, розбирання, нагороди, покупка).
+## extra_free_slots — слоти, що звільняться до видачі (витрачені інгредієнти, розібрана річ).
+func can_fit_items(items: Array[ItemData], extra_free_slots: int = 0) -> bool:
+	var free_slots: int = get_free_inventory_slots() + maxi(0, extra_free_slots)
+	var partial_room: Dictionary = {}
+	for existing_item: ItemData in inventory:
+		if existing_item == null or not existing_item.is_stackable:
+			continue
+		var existing_limit: int = maxi(1, existing_item.max_stack_size)
+		if existing_item.quantity < existing_limit:
+			partial_room[existing_item.id] = int(partial_room.get(existing_item.id, 0)) + existing_limit - existing_item.quantity
+
+	for item: ItemData in items:
+		if item == null or item.quantity <= 0:
+			continue
+		if not item.is_stackable:
+			if free_slots <= 0:
+				return false
+			free_slots -= 1
+			continue
+
+		var remaining: int = item.quantity
+		var room: int = int(partial_room.get(item.id, 0))
+		var used: int = mini(room, remaining)
+		partial_room[item.id] = room - used
+		remaining -= used
+		if remaining > 0:
+			var limit: int = maxi(1, item.max_stack_size)
+			var needed_slots: int = int(ceil(float(remaining) / float(limit)))
+			if needed_slots > free_slots:
+				return false
+			free_slots -= needed_slots
+			var leftover: int = needed_slots * limit - remaining
+			if leftover > 0:
+				partial_room[item.id] = int(partial_room.get(item.id, 0)) + leftover
+	return true
+
+## Кількість окремих стаків (слотів) предмета з цим ID у сумці
+func count_item_stacks_by_id(item_id: String) -> int:
+	var stacks: int = 0
+	for item: ItemData in inventory:
+		if item != null and item.id == item_id:
+			stacks += 1
+	return stacks
+
+## Показує на HUD повідомлення «Сумка повна» (з паузою між повторами) та сповіщає сигналом
+func notify_inventory_full() -> void:
+	var now_msec: int = Time.get_ticks_msec()
+	if now_msec - _last_inventory_full_notice_msec < INVENTORY_FULL_NOTICE_COOLDOWN_MSEC:
+		return
+	_last_inventory_full_notice_msec = now_msec
+	inventory_full.emit()
+	var tree: SceneTree = get_tree()
+	if tree != null:
+		var ui_node: Node = tree.get_first_node_in_group("GameUI")
+		if ui_node != null and ui_node.has_method("show_inventory_full_notice"):
+			ui_node.call("show_inventory_full_notice")
 
 ## Синхронізація максимального ХП та МП при зміні екіпірування або характеристик
 func _on_stats_recalculated() -> void:
@@ -548,13 +650,9 @@ func get_bonus_inventory_slots() -> int:
 			bonus += eq.bonus_inventory_slots
 	return bonus
 
-## Повертає поточну максимальну кількість відкритих слотів інвентарю (база 32 + бонуси)
+## Повертає поточну кількість відкритих слотів інвентарю: база 32 + бонуси спорядження (сумка сама НЕ росте від предметів)
 func get_max_inventory_slots() -> int:
-	var total: int = BASE_INVENTORY_SLOTS + get_bonus_inventory_slots()
-	var min_for_items: int = inventory.size()
-	var needed: int = maxi(total, min_for_items)
-	var rows: int = int(ceil(float(needed) / float(INVENTORY_COLUMNS)))
-	return maxi(BASE_INVENTORY_SLOTS, rows * INVENTORY_COLUMNS)
+	return mini(TOTAL_DISPLAY_SLOTS, BASE_INVENTORY_SLOTS + get_bonus_inventory_slots())
 
 ## Повертає загальну кількість відображуваних клітинок (відкриті + закриті із замочком для скролу)
 func get_total_display_inventory_slots() -> int:
@@ -684,6 +782,16 @@ func _equip_from_inventory_internal(inventory_index: int, preferred_slot: int) -
 	if equipped_items.has(slot) and equipped_items[slot] is EquipmentData:
 		previous_equip = equipped_items[slot] as EquipmentData
 
+	# Якщо стара річ давала більше слотів, ніж нова — перевіряємо, щоб сумка не переповнилась
+	var prev_bonus: int = maxi(0, previous_equip.bonus_inventory_slots) if previous_equip != null else 0
+	var next_bonus: int = maxi(0, equip_data.bonus_inventory_slots)
+	if next_bonus < prev_bonus:
+		var capacity_after: int = mini(TOTAL_DISPLAY_SLOTS, BASE_INVENTORY_SLOTS + get_bonus_inventory_slots() - prev_bonus + next_bonus)
+		var size_after: int = inventory.size() if previous_equip != null else (inventory.size() - 1)
+		if size_after > capacity_after:
+			notify_inventory_full()
+			return false
+
 	inventory.remove_at(inventory_index)
 	equip_item(equip_data, slot)
 
@@ -699,6 +807,12 @@ func unequip_to_inventory(slot: int) -> bool:
 		return false
 
 	var removed_equip: EquipmentData = equipped_items[slot] as EquipmentData
+	if removed_equip != null:
+		# Місткість після зняття (якщо річ сама розширювала сумку — вона зменшиться)
+		var capacity_after: int = BASE_INVENTORY_SLOTS + get_bonus_inventory_slots() - maxi(0, removed_equip.bonus_inventory_slots)
+		if inventory.size() + 1 > capacity_after:
+			notify_inventory_full()
+			return false
 	unequip_slot(slot)
 	if removed_equip != null:
 		inventory.append(removed_equip)
@@ -846,6 +960,17 @@ func _physics_process(delta: float) -> void:
 	move_and_slide()
 	_update_animation_state()
 
+	# М'який пил з-під ніг на лінії землі Y = 0 під час бігу
+	if is_on_floor() and absf(velocity.x) > 45.0:
+		_footstep_dust_timer -= delta
+		if _footstep_dust_timer <= 0.0:
+			var speed_ratio: float = clampf(absf(velocity.x) / ANIMATION_BASE_SPEED, 0.7, 1.8)
+			_footstep_dust_timer = 0.25 / speed_ratio
+			if get_tree() != null and get_tree().current_scene != null:
+				CombatVFX.spawn_footstep_dust(get_tree().current_scene, global_position, signf(velocity.x))
+	else:
+		_footstep_dust_timer = 0.06
+
 	# Пасивна регенерація мани
 	if stats != null:
 		var max_mp: float = maxf(1.0, stats.get_stat("max_mana"))
@@ -862,6 +987,8 @@ func _physics_process(delta: float) -> void:
 		else:
 			if _try_pickup_nearest_loot():
 				_loot_hold_timer = 0.13
+			else:
+				_loot_hold_timer = 0.25
 	else:
 		_loot_hold_timer = 0.0
 
@@ -884,13 +1011,13 @@ func _unhandled_input(event: InputEvent) -> void:
 			if get_viewport().gui_get_hovered_control() != null:
 				return
 			var world_click: Vector2 = get_global_mouse_position()
-			# Вибірковий підбір конкретного предмета кліком ЛКМ (без помаху зброєю)
+			# Вибірковий підбір конкретного предмета кліком ЛКМ (без помаху зброєю навіть коли сумка повна)
 			if mb.button_index == MOUSE_BUTTON_LEFT:
 				var clicked_loot: LootBag = _find_loot_at_world_pos(world_click)
 				if clicked_loot != null and absf(clicked_loot.global_position.x - global_position.x) <= LOOT_CLICK_PICKUP_RANGE:
-					if clicked_loot.collect_by(self):
-						get_viewport().set_input_as_handled()
-						return
+					clicked_loot.collect_by(self)
+					get_viewport().set_input_as_handled()
+					return
 
 			var clicked_enemy: Enemy = _find_enemy_at_world_pos(world_click)
 			if clicked_enemy != null:
@@ -916,10 +1043,13 @@ func _unhandled_input(event: InputEvent) -> void:
 			return
 		perform_attack()
 
-## Підбирає 1 найближчий фізичний предмет із землі в межах LOOT_PICKUP_RANGE
+## Підбирає 1 найближчий фізичний предмет із землі в межах LOOT_PICKUP_RANGE.
+## Якщо сумка повна, пріоритетно підбирає найближчий стакабельний предмет, який ще вміщається у наявний стак.
 func _try_pickup_nearest_loot() -> bool:
-	var best_loot: LootBag = null
-	var best_dist: float = LOOT_PICKUP_RANGE
+	var best_fit_loot: LootBag = null
+	var best_fit_dist: float = LOOT_PICKUP_RANGE
+	var best_any_loot: LootBag = null
+	var best_any_dist: float = LOOT_PICKUP_RANGE
 	for node: Node in get_tree().get_nodes_in_group("Loot"):
 		if not (node is LootBag):
 			continue
@@ -927,11 +1057,18 @@ func _try_pickup_nearest_loot() -> bool:
 		if not is_instance_valid(loot) or not loot.can_be_collected():
 			continue
 		var dist_x: float = absf(loot.global_position.x - global_position.x)
-		if dist_x <= best_dist:
-			best_dist = dist_x
-			best_loot = loot
-	if best_loot != null:
-		return best_loot.collect_by(self)
+		if dist_x > LOOT_PICKUP_RANGE:
+			continue
+		if dist_x <= best_any_dist:
+			best_any_dist = dist_x
+			best_any_loot = loot
+		if loot.item_data != null and get_addable_quantity(loot.item_data) > 0 and dist_x <= best_fit_dist:
+			best_fit_dist = dist_x
+			best_fit_loot = loot
+	if best_fit_loot != null:
+		return best_fit_loot.collect_by(self)
+	if best_any_loot != null:
+		notify_inventory_full()
 	return false
 
 ## Пошук конкретного предмета луту під курсором миші для вибіркового підбору кліком ЛКМ
