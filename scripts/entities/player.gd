@@ -64,6 +64,7 @@ var equipment_visuals: EquipmentVisuals = null
 var codex: CodexComponent = null
 var quests: QuestComponent = null
 var achievements: AchievementComponent = null
+var daily_rewards: DailyRewardComponent = null
 
 # --- ВУЗЛИ ГРАВЦЯ (Збережено структуру player.tscn) ---
 @onready var visuals: Node2D = $Visuals as Node2D
@@ -128,6 +129,7 @@ func _ready() -> void:
 	_setup_codex_component()
 	_setup_quest_component()
 	_setup_achievement_component()
+	_setup_daily_reward_component()
 	_bind_ui_settings()
 	_ensure_hotbar_initialized()
 	call_deferred("_sync_pet_companion")
@@ -229,6 +231,13 @@ func _setup_achievement_component() -> void:
 		achievements = AchievementComponent.new()
 		achievements.name = "AchievementComponent"
 		add_child(achievements)
+
+func _setup_daily_reward_component() -> void:
+	daily_rewards = get_node_or_null("DailyRewardComponent") as DailyRewardComponent
+	if daily_rewards == null:
+		daily_rewards = DailyRewardComponent.new()
+		daily_rewards.name = "DailyRewardComponent"
+		add_child(daily_rewards)
 
 func _on_codex_collection_completed(_codex_id: String, _title: String, bonus_label: String) -> void:
 	var settings: GameSettings = GameSettings.get_instance()
@@ -388,6 +397,7 @@ func to_dict() -> Dictionary:
 		"codex": codex.to_dict() if codex != null else {},
 		"quests": quests.to_dict() if quests != null else {},
 		"achievements": achievements.to_dict() if achievements != null else {},
+		"daily_rewards": daily_rewards.to_dict() if daily_rewards != null else {},
 		"inventory": inv_array,
 		"equipped_items": equip_dict,
 		"hotbar_slots": hotbar_slots.duplicate(true),
@@ -424,6 +434,10 @@ func from_dict(data: Dictionary) -> void:
 	var ach_data: Variant = data.get("achievements", {})
 	if achievements != null and ach_data is Dictionary:
 		achievements.from_dict(ach_data as Dictionary)
+
+	var daily_data: Variant = data.get("daily_rewards", {})
+	if daily_rewards != null and daily_data is Dictionary:
+		daily_rewards.from_dict(daily_data as Dictionary)
 
 	var item_db: ItemDB = GameDB.items
 	inventory.clear()

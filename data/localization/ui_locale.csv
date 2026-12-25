@@ -499,3 +499,28 @@ ACH_STAT_CRAFTED,Створено предметів,Items crafted,Wytworzone pr
 ACH_STAT_SALVAGED,Розібрано спорядження,Gear salvaged,Rozłożony ekwipunek,Echipament demontat,Zerlegte Ausrüstung,Équipement recyclé
 ACH_STAT_PLAYTIME,Час у пригоді,Time played,Czas gry,Timp jucat,Spielzeit,Temps de jeu
 ACH_STAT_UNLOCKED,Відкрито досягнень,Achievements unlocked,Odblokowane osiągnięcia,Realizări deblocate,Freigeschaltete Erfolge,Succès débloqués
+
+# --- ЩОДЕННІ НАГОРОДИ ЗА ВХІД (30-ДЕННИЙ ЦИКЛ) ---
+SM_DAILY_SUB,Подарунки за вхід,Login rewards,Nagrody za logowanie,Recompense zilnice,Login-Belohnungen,Récompenses de connexion
+DAILY_CYCLE_CAPTION,ЦИКЛ,CYCLE,CYKL,CICLU,ZYKLUS,CYCLE
+DAILY_WINDOW_TITLE,ЩОДЕННІ НАГОРОДИ ЗА ВХІД,DAILY LOGIN REWARDS,CODZIENNE NAGRODY ZA LOGOWANIE,RECOMPENSE ZILNICE DE CONECTARE,TÄGLICHE LOGIN-BELOHNUNGEN,RÉCOMPENSES DE CONNEXION
+DAILY_PROGRESS_FMT,Відкрито днів: %d / %d   •   Забрано: %d / %d,Days unlocked: %d / %d   •   Claimed: %d / %d,Odblokowane dni: %d / %d   •   Odebrane: %d / %d,Zile deblocate: %d / %d   •   Revendicate: %d / %d,Freigeschaltet: %d / %d   •   Abgeholt: %d / %d,Jours débloqués : %d / %d   •   Récupérés : %d / %d
+DAILY_NEXT_IN_FMT,Наступний день через %s,Next day in %s,Następny dzień za %s,Următoarea zi în %s,Nächster Tag in %s,Jour suivant dans %s
+DAILY_ALL_DAYS_UNLOCKED,Усі 30 днів відкрито — заберіть нагороди для нового циклу!,All 30 days unlocked — claim rewards to start a new cycle!,Wszystkie 30 dni odblokowane — odbierz nagrody na nowy cykl!,Toate cele 30 de zile sunt deblocate — revendică pentru un nou ciclu!,Alle 30 Tage freigeschaltet — abholen für neuen Zyklus!,Les 30 jours sont débloqués — récupérez pour un nouveau cycle !
+DAILY_FINAL_TITLE,ФІНАЛЬНА НАГОРОДА,FINAL REWARD,NAGRODA GŁÓWNA,RECOMPENSA FINALĂ,HAUPTBELOHNUNG,RÉCOMPENSE FINALE
+DAILY_DAY_NUM_FMT,День %d,Day %d,Dzień %d,Ziua %d,Tag %d,Jour %d
+DAILY_TAG_READY,Забрати,Claim,Odbierz,Revendică,Abholen,Récupérer
+DAILY_TAG_CLAIMED,Отримано,Claimed,Odebrano,Revendicat,Erhalten,Récupéré
+DAILY_TAG_BONUS,Бонус,Bonus,Bonus,Bonus,Bonus,Bonus
+DAILY_BTN_CLAIM_ALL_FMT,Забрати все (%d),Claim All (%d),Odbierz wszystko (%d),Revendică tot (%d),Alle abholen (%d),Tout récupérer (%d)
+DAILY_BTN_ALL_CLAIMED,На сьогодні все забрано,All caught up for today,Wszystko odebrane na dziś,Totul revendicat azi,Alles für heute abgeholt,Tout récupéré aujourd'hui
+DAILY_REW_GOLD,Золото,Gold,Złoto,Aur,Gold,Or
+DAILY_REW_PREMIUM,Самоцвіти,Gems,Klejnoty,Nestemate,Edelsteine,Gemmes
+DAILY_NOTE_1,• Пропущені дні не згорають — нагороди просто чекають на ваш наступний вхід.,• Missed days are never lost — rewards simply wait for your next login.,• Pominięte dni nie przepadają — nagrody czekają na kolejne logowanie.,• Zilele ratate nu se pierd — recompensele te așteaptă la următoarea conectare.,• Verpasste Tage gehen nicht verloren — Belohnungen warten auf den nächsten Login.,• Les jours manqués ne sont pas perdus — vos récompenses vous attendent.
+DAILY_NOTE_2,• Якщо ви заходили але забули забрати подарунок — його можна забрати пізніше.,• If you logged in and forgot to claim a gift you can collect it anytime later.,• Jeśli zapomniałeś odebrać prezent po logowaniu możesz go odebrać później.,• Dacă ai uitat să revendici un cadou îl poți lua oricând mai târziu.,• Vergessene Geschenke früherer Logins kannst du jederzeit nachträglich abholen.,• Les cadeaux oubliés des connexions précédentes peuvent être récupérés plus tard.
+DAILY_NOTE_3,• Після отримання всіх 30 подарунків цикл автоматично починається з 1-го дня.,• After claiming all 30 gifts the cycle automatically restarts from Day 1.,• Po odebraniu wszystkich 30 prezentów cykl automatycznie zaczyna się od 1. dnia.,• După revendicarea tuturor celor 30 de cadouri ciclul reîncepe de la Ziua 1.,• Nach allen 30 Geschenken startet der Zyklus automatisch wieder bei Tag 1.,• Après les 30 cadeaux le cycle recommence automatiquement au Jour 1.
+DAILY_CLAIMED_ONE_MSG,✦ Отримано подарунок: %s ×%s,✦ Gift claimed: %s ×%s,✦ Odebrano prezent: %s ×%s,✦ Cadou primit: %s ×%s,✦ Geschenk erhalten: %s ×%s,✦ Cadeau reçu : %s ×%s
+DAILY_CLAIMED_MANY_MSG,✦ Отримано щоденних нагород: %d,✦ Daily rewards claimed: %d,✦ Odebrano dziennych nagród: %d,✦ Recompense zilnice primite: %d,✦ Tägliche Belohnungen erhalten: %d,✦ Récompenses quotidiennes reçues : %d
+DAILY_CYCLE_RESET_MSG,✦ Вітаємо! Розпочато Цикл %d щоденних нагород!,✦ Congratulations! Daily Rewards Cycle %d has begun!,✦ Gratulacje! Rozpoczęto Cykl %d codziennych nagród!,✦ Felicitări! A început Ciclul %d de recompense zilnice!,✦ Glückwunsch! Zyklus %d der täglichen Belohnungen startet!,✦ Félicitations ! Le Cycle %d des récompenses quotidiennes commence !
+DAILY_CLOCK_WARN_ROLLBACK,⚠ Виявлено переведення системного годинника. Нові дні відкриються після повернення реального часу.,⚠ System clock rollback detected. New days will unlock once real time catches up.,⚠ Wykryto cofnięcie zegara systemowego. Nowe dni odblokują się po powrocie czasu.,⚠ A fost detectată modificarea ceasului. Zilele noi se deblochează la revenirea orei reale.,⚠ Zurückstellen der Systemuhr erkannt. Neue Tage werden nach echter Zeit freigeschaltet.,⚠ Retour en arrière de l'horloge détecté. Les prochains jours se débloqueront à l'heure réelle.
+DAILY_CLOCK_WARN_DRIFT,⚠ Системний годинник не збігається з реальним часом — використано точний серверний час.,⚠ System clock differs from real time — verified server time is used.,⚠ Zegar systemowy różni się od czasu rzeczywistego — użyto czasu serwera.,⚠ Ceasul sistemului diferă de ora reală — se folosește ora serverului.,⚠ Systemuhr weicht von der Echtzeit ab — Serverzeit wird verwendet.,⚠ L'horloge système diffère de l'heure réelle — l'heure du serveur est utilisée.

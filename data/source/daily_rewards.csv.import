@@ -1,0 +1,19 @@
+[remap]
+
+importer="csv_translation"
+type="Translation"
+uid="uid://7tuj73q1un6t"
+
+[deps]
+
+files=["res://data/source/daily_rewards.reward.translation", "res://data/source/daily_rewards.item.translation", "res://data/source/daily_rewards.quantity.translation", "res://data/source/daily_rewards.is.translation"]
+
+source_file="res://data/source/daily_rewards.csv"
+dest_files=["res://data/source/daily_rewards.reward.translation", "res://data/source/daily_rewards.item.translation", "res://data/source/daily_rewards.quantity.translation", "res://data/source/daily_rewards.is.translation"]
+
+[params]
+
+compress=1
+delimiter=0
+unescape_keys=false
+unescape_translations=true

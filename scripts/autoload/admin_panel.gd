@@ -264,6 +264,7 @@ func _build_ui() -> void:
 	_add_quick_button(quest_row, "Усі: ? Процес", "quest_markers progress")
 	_add_quick_button(quest_row, "Усі: ? Здати", "quest_markers turnin")
 	_add_quick_button(quest_row, "Сховати", "quest_markers off")
+	_add_quick_button(quest_row, "+1 день (Нагороди)", "daily_next")
 
 	# 5. Журнал виводу у рваній заглибленій підкладці фіксованого розміру
 	var log_frame: PanelContainer = PanelContainer.new()
@@ -481,6 +482,8 @@ func execute_command(raw_command: String) -> void:
 			_cmd_wipe()
 		"quest_markers":
 			_cmd_quest_markers(args)
+		"daily_next":
+			_cmd_daily_next()
 		"clear":
 			if _log_output != null:
 				_log_output.clear()
@@ -513,7 +516,20 @@ func _cmd_help() -> void:
 	_append_log("  [b]wipe[/b] — видалити збереження і почати з чистого листа")
 	_append_log("  [b]touch on|off[/b] — увімкнути/вимкнути сенсорні кнопки (тест Android/iOS)")
 	_append_log("  [b]quest_markers <demo|available|progress|turnin|off>[/b] — тест квест-маркерів над NPC")
+	_append_log("  [b]daily_next[/b] — відкрити +1 день у щоденних нагородах (тест 30-денного циклу)")
 	_append_log("  [b]clear[/b] — очистити журнал")
+
+func _cmd_daily_next() -> void:
+	var player: Player = _find_player()
+	if player == null or player.daily_rewards == null:
+		_append_log("[color=#ff6b6b]Гравець або DailyRewardComponent не знайдено.[/color]")
+		return
+	player.daily_rewards.debug_advance_one_day()
+	_append_log("[color=#7CFC00]Щоденні нагороди: відкрито днів %d / 30 (Цикл %d, незабрано: %d).[/color]" % [
+		player.daily_rewards.unlocked_days,
+		player.daily_rewards.cycle_number,
+		player.daily_rewards.get_unclaimed_count()
+	])
 
 func _cmd_give(args: PackedStringArray) -> void:
 	if args.size() < 2:

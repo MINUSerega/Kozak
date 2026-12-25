@@ -91,6 +91,8 @@ var _blacksmith_window: BlacksmithWindow = null
 var _codex_window: CodexWindow = null
 var _quest_window: QuestWindow = null
 var _achievement_window: AchievementWindow = null
+var _daily_rewards_window: DailyRewardsWindow = null
+var _daily_badge_dot: Panel = null
 var _ach_banner_panel: PanelContainer = null
 var _ach_banner_header: Label = null
 var _ach_banner_title: Label = null
@@ -164,7 +166,8 @@ func _ready() -> void:
 	if btn_menu_open != null:
 		btn_menu_open.pressed.connect(_on_menu_button_pressed)
 	if _btn_daily_open != null:
-		_btn_daily_open.pressed.connect(func() -> void: _show_coming_soon_toast("SM_DAILY_TITLE"))
+		_btn_daily_open.pressed.connect(toggle_daily_rewards)
+		_setup_daily_badge_dot()
 	if _btn_skills_open != null:
 		_btn_skills_open.pressed.connect(func() -> void: _show_coming_soon_toast("SM_SKILLS_TITLE"))
 	if _btn_quests_open != null:
@@ -249,6 +252,8 @@ func bind_player(target_player: Player) -> void:
 			player_node.achievements.achievement_unlocked.connect(_on_achievement_unlocked)
 		if not player_node.achievements.stats_updated.is_connected(_on_achievements_stats_updated):
 			player_node.achievements.stats_updated.connect(_on_achievements_stats_updated)
+	if player_node.daily_rewards != null and not player_node.daily_rewards.daily_state_changed.is_connected(_on_daily_state_changed):
+		player_node.daily_rewards.daily_state_changed.connect(_on_daily_state_changed)
 
 	if player_node.stats != null and player_node.health != null and health_bar != null:
 		var max_hp_init: float = player_node.stats.get_stat("max_health")
@@ -296,6 +301,7 @@ func _update_adaptive_hud(delta: float) -> void:
 		or (_codex_window != null and _codex_window.visible)
 		or (_quest_window != null and _quest_window.visible)
 		or (_achievement_window != null and _achievement_window.visible)
+		or (_daily_rewards_window != null and _daily_rewards_window.visible)
 		or (_side_menu_drawer != null and _side_menu_drawer.is_menu_open())
 		or (_settings_window != null and _settings_window.visible)
 		or _is_any_npc_window_open()
@@ -699,6 +705,12 @@ func _setup_dynamic_ui_panels() -> void:
 		add_child(_achievement_window)
 	_achievement_window.closed.connect(_on_achievements_closed)
 
+	_daily_rewards_window = get_node_or_null("DailyRewardsWindow") as DailyRewardsWindow
+	if _daily_rewards_window == null:
+		_daily_rewards_window = DailyRewardsWindow.instantiate_scene()
+		add_child(_daily_rewards_window)
+	_daily_rewards_window.closed.connect(_on_daily_rewards_closed)
+
 	_build_achievement_banner()
 
 	_side_menu_drawer = get_node_or_null("SideMenuDrawer") as SideMenuDrawer
@@ -710,6 +722,7 @@ func _setup_dynamic_ui_panels() -> void:
 	_side_menu_drawer.codex_requested.connect(_on_side_menu_codex_requested)
 	_side_menu_drawer.pet_requested.connect(_on_side_menu_pet_requested)
 	_side_menu_drawer.achievements_requested.connect(_on_side_menu_achievements_requested)
+	_side_menu_drawer.daily_requested.connect(_on_side_menu_daily_requested)
 	_side_menu_drawer.coming_soon_requested.connect(_on_side_menu_coming_soon_requested)
 	_side_menu_drawer.settings_requested.connect(_on_side_menu_settings_requested)
 	_side_menu_drawer.main_menu_requested.connect(_on_quit_pressed)
@@ -1336,8 +1349,9 @@ func _sync_touch_controls_state() -> void:
 	var codex_open: bool = _codex_window != null and _codex_window.visible
 	var quests_open: bool = _quest_window != null and _quest_window.visible
 	var ach_open: bool = _achievement_window != null and _achievement_window.visible
+	var daily_open: bool = _daily_rewards_window != null and _daily_rewards_window.visible
 	var side_menu_open: bool = _side_menu_drawer != null and _side_menu_drawer.is_menu_open()
-	_touch_controls.set_gameplay_active(not hide_all and not inv_open and not game_paused and not dead_open and not settings_open and not npc_ui_open and not codex_open and not quests_open and not ach_open and not side_menu_open)
+	_touch_controls.set_gameplay_active(not hide_all and not inv_open and not game_paused and not dead_open and not settings_open and not npc_ui_open and not codex_open and not quests_open and not ach_open and not daily_open and not side_menu_open)
 
 func _is_any_npc_window_open() -> bool:
 	return (
@@ -1416,6 +1430,8 @@ func toggle_codex() -> void:
 			_quest_window.close_quests()
 		if _achievement_window != null and _achievement_window.visible:
 			_achievement_window.close_achievements()
+		if _daily_rewards_window != null and _daily_rewards_window.visible:
+			_daily_rewards_window.close_daily()
 		close_npc_windows()
 		_codex_window.open_codex(player_node)
 		_sync_touch_controls_state()
@@ -1441,6 +1457,8 @@ func toggle_quests() -> void:
 			_codex_window.close_codex()
 		if _achievement_window != null and _achievement_window.visible:
 			_achievement_window.close_achievements()
+		if _daily_rewards_window != null and _daily_rewards_window.visible:
+			_daily_rewards_window.close_daily()
 		close_npc_windows()
 		_quest_window.open_quests(player_node)
 		_sync_touch_controls_state()
@@ -1466,12 +1484,84 @@ func toggle_achievements() -> void:
 			_codex_window.close_codex()
 		if _quest_window != null and _quest_window.visible:
 			_quest_window.close_quests()
+		if _daily_rewards_window != null and _daily_rewards_window.visible:
+			_daily_rewards_window.close_daily()
 		close_npc_windows()
 		_achievement_window.open_achievements(player_node)
 		_sync_touch_controls_state()
 
 func _on_achievements_closed() -> void:
 	_sync_touch_controls_state()
+
+## Відкриття або закриття вікна Щоденних нагород за вхід (іконка подарунка на HUD або Бокове меню)
+func toggle_daily_rewards() -> void:
+	if _daily_rewards_window == null or player_node == null or not is_instance_valid(player_node):
+		return
+	if _daily_rewards_window.visible:
+		_daily_rewards_window.close_daily()
+	else:
+		var settings: GameSettings = GameSettings.get_instance()
+		if settings != null and settings.hud_hidden:
+			settings.toggle_hud_hidden()
+		if _side_menu_drawer != null and _side_menu_drawer.is_menu_open():
+			_side_menu_drawer.close_menu(true)
+		if windows != null and windows.visible:
+			toggle_inventory()
+		if _codex_window != null and _codex_window.visible:
+			_codex_window.close_codex()
+		if _quest_window != null and _quest_window.visible:
+			_quest_window.close_quests()
+		if _achievement_window != null and _achievement_window.visible:
+			_achievement_window.close_achievements()
+		close_npc_windows()
+		_daily_rewards_window.open_daily(player_node)
+		_sync_touch_controls_state()
+
+func _on_daily_rewards_closed() -> void:
+	_sync_touch_controls_state()
+
+func _on_daily_state_changed() -> void:
+	_refresh_daily_badge()
+	if _daily_rewards_window != null and _daily_rewards_window.visible:
+		_daily_rewards_window.refresh_all()
+
+## Невелика червоно-золота крапка-індикатор на іконці подарунка, коли є незабрані щоденні нагороди
+func _setup_daily_badge_dot() -> void:
+	if _btn_daily_open == null:
+		return
+	_daily_badge_dot = Panel.new()
+	_daily_badge_dot.name = "DailyBadgeDot"
+	_daily_badge_dot.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_daily_badge_dot.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	_daily_badge_dot.offset_left = -12.0
+	_daily_badge_dot.offset_right = -2.0
+	_daily_badge_dot.offset_top = 2.0
+	_daily_badge_dot.offset_bottom = 12.0
+	var dot_st: StyleBoxFlat = StyleBoxFlat.new()
+	dot_st.bg_color = Color(0.92, 0.24, 0.20, 1.0)
+	dot_st.border_color = UIPalette.GOLD_BRIGHT
+	dot_st.border_width_left = 1
+	dot_st.border_width_top = 1
+	dot_st.border_width_right = 1
+	dot_st.border_width_bottom = 1
+	dot_st.corner_radius_top_left = 6
+	dot_st.corner_radius_top_right = 6
+	dot_st.corner_radius_bottom_right = 6
+	dot_st.corner_radius_bottom_left = 6
+	_daily_badge_dot.add_theme_stylebox_override("panel", dot_st)
+	_daily_badge_dot.visible = false
+	_btn_daily_open.add_child(_daily_badge_dot)
+
+func _refresh_daily_badge() -> void:
+	if _daily_badge_dot == null:
+		return
+	var has_unclaimed: bool = (
+		player_node != null
+		and is_instance_valid(player_node)
+		and player_node.daily_rewards != null
+		and player_node.daily_rewards.has_unclaimed_rewards()
+	)
+	_daily_badge_dot.visible = has_unclaimed
 
 func _on_achievements_stats_updated() -> void:
 	if _achievement_window != null and _achievement_window.visible:
@@ -1732,6 +1822,7 @@ func _apply_inventory_dock_layout() -> void:
 func _refresh_all_ui() -> void:
 	update_inventory_visuals()
 	_refresh_hud_info()
+	_refresh_daily_badge()
 	_refresh_all_npc_quest_markers()
 	if hud_hotbar != null:
 		hud_hotbar.refresh_slots()
@@ -1954,6 +2045,10 @@ func _input(event: InputEvent) -> void:
 			_achievement_window.close_achievements()
 			get_viewport().set_input_as_handled()
 			return
+		if _daily_rewards_window != null and _daily_rewards_window.visible:
+			_daily_rewards_window.close_daily()
+			get_viewport().set_input_as_handled()
+			return
 		if _blacksmith_window != null and _blacksmith_window.visible and _blacksmith_window.handle_cancel_input():
 			get_viewport().set_input_as_handled()
 			return
@@ -2009,6 +2104,7 @@ func _input(event: InputEvent) -> void:
 				or (_codex_window != null and _codex_window.visible)
 				or (_quest_window != null and _quest_window.visible)
 				or (_achievement_window != null and _achievement_window.visible)
+				or (_daily_rewards_window != null and _daily_rewards_window.visible)
 				or _is_any_npc_window_open()
 			)
 			if not modal_blocking and hud_hotbar != null:
@@ -2031,6 +2127,7 @@ func _input(event: InputEvent) -> void:
 			(_codex_window != null and _codex_window.visible)
 			or (_quest_window != null and _quest_window.visible)
 			or (_achievement_window != null and _achievement_window.visible)
+			or (_daily_rewards_window != null and _daily_rewards_window.visible)
 		)
 		if not game_paused and not _is_any_npc_window_open() and not overlay_open and (_settings_window == null or not _settings_window.visible):
 			toggle_inventory()
@@ -2053,6 +2150,8 @@ func toggle_inventory() -> void:
 			_quest_window.close_quests()
 		if _achievement_window != null and _achievement_window.visible:
 			_achievement_window.close_achievements()
+		if _daily_rewards_window != null and _daily_rewards_window.visible:
+			_daily_rewards_window.close_daily()
 		_refresh_all_ui()
 	else:
 		selected_slot_index = -1
@@ -2118,6 +2217,8 @@ func _on_player_died() -> void:
 		_quest_window.close_quests()
 	if _achievement_window != null and _achievement_window.visible:
 		_achievement_window.close_achievements()
+	if _daily_rewards_window != null and _daily_rewards_window.visible:
+		_daily_rewards_window.close_daily()
 	if _item_action_card != null:
 		_item_action_card.close_card()
 	if _settings_window != null:
@@ -2152,6 +2253,8 @@ func toggle_side_menu() -> void:
 		_quest_window.close_quests()
 	if _achievement_window != null and _achievement_window.visible:
 		_achievement_window.close_achievements()
+	if _daily_rewards_window != null and _daily_rewards_window.visible:
+		_daily_rewards_window.close_daily()
 	if _is_any_npc_window_open():
 		close_npc_windows()
 
@@ -2189,6 +2292,11 @@ func _on_side_menu_achievements_requested() -> void:
 	if _side_menu_drawer != null:
 		_side_menu_drawer.close_menu(true)
 	toggle_achievements()
+
+func _on_side_menu_daily_requested() -> void:
+	if _side_menu_drawer != null:
+		_side_menu_drawer.close_menu(true)
+	toggle_daily_rewards()
 
 ## Виклик або відкликання супутника-лутера (клавіша P або плитка в Боковому меню)
 func toggle_pet() -> void:
@@ -2270,6 +2378,8 @@ func _on_menu_button_pressed() -> void:
 		_quest_window.close_quests()
 	if _achievement_window != null and _achievement_window.visible:
 		_achievement_window.close_achievements()
+	if _daily_rewards_window != null and _daily_rewards_window.visible:
+		_daily_rewards_window.close_daily()
 	if _is_any_npc_window_open():
 		close_npc_windows()
 	toggle_pause()
