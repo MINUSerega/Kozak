@@ -8,6 +8,16 @@ class_name MonsterData
 @export var is_aggressive: bool = false
 @export var xp_reward: int = 10
 
+@export_category("Соціальність та Пачка (Lineage 2)")
+## Радіус виклику союзників на допомогу (0 = одинак, >0 = соціальний моб)
+@export var social_radius: float = 0.0
+## Група соціальності (якщо порожня — збігається з id моба)
+@export var social_group: String = ""
+## ID мобів-охоронців (Minions) для пачки «Лідер + Охорона»
+@export var minion_id: String = ""
+## Кількість охоронців у пачці (0 = без охорони)
+@export var minion_count: int = 0
+
 @export_category("Характеристики")
 @export var strength: float = 10.0
 @export var dexterity: float = 0.0

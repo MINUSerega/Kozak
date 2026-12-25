@@ -33,6 +33,10 @@
 [ext_resource type="Texture2D" uid="uid://dop47w7mt44pv" path="res://ui/sprites/hud_target_hp_fill.png" id="31_target_hp_fill"]
 [ext_resource type="Texture2D" uid="uid://bwdrd6icw0mwu" path="res://ui/sprites/icons/icon_close_ink.png" id="32_icon_close"]
 [ext_resource type="Texture2D" uid="uid://bkec5w0p8gvi5" path="res://ui/sprites/icons/icon_drop_info_gold.png" id="33_icon_drop_info"]
+[ext_resource type="Script" path="res://scripts/ui/hotbar_panel.gd" id="34_hotbar_panel"]
+[ext_resource type="Script" path="res://scripts/ui/hotbar_slot_ui.gd" id="35_hotbar_slot"]
+[ext_resource type="Texture2D" path="res://ui/sprites/subpanel_ink.png" id="36_subpanel_ink"]
+[ext_resource type="Texture2D" path="res://ui/sprites/slot_ink.png" id="37_slot_ink"]
 
 [sub_resource type="StyleBoxTexture" id="StyleBoxTexture_hud_icon_normal"]
 content_margin_left = 10.0
@@ -75,6 +79,18 @@ bg_color = Color(0.11, 0.055, 0.055, 0.9)
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_pause_bg"]
 bg_color = Color(0.071, 0.067, 0.063, 0.91)
+
+[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_hotbar_bg"]
+content_margin_left = 10.0
+content_margin_top = 6.0
+content_margin_right = 10.0
+content_margin_bottom = 6.0
+texture = ExtResource("36_subpanel_ink")
+texture_margin_left = 14.0
+texture_margin_top = 10.0
+texture_margin_right = 14.0
+texture_margin_bottom = 10.0
+modulate_color = Color(0.92, 0.89, 0.84, 0.9)
 
 [node name="GameUI" type="CanvasLayer" unique_id=748996299]
 process_mode = 3
@@ -747,6 +763,73 @@ layout_mode = 2
 
 [node name="InventoryWindow" parent="Windows/InventoryDock" unique_id=1960126900 instance=ExtResource("19_inv_win")]
 layout_mode = 2
+
+[node name="HUDHotbar" type="PanelContainer" parent="." unique_id=1982041300]
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -181.0
+offset_top = -74.0
+offset_right = 181.0
+offset_bottom = -10.0
+grow_horizontal = 2
+grow_vertical = 0
+theme_override_styles/panel = SubResource("StyleBoxTexture_hotbar_bg")
+script = ExtResource("34_hotbar_panel")
+
+[node name="HotbarSlots" type="HBoxContainer" parent="HUDHotbar" unique_id=1982041301]
+layout_mode = 2
+theme_override_constants/separation = 6
+alignment = 1
+
+[node name="HotbarSlot1" type="TextureRect" parent="HUDHotbar/HotbarSlots" unique_id=1982041311]
+custom_minimum_size = Vector2(52, 52)
+layout_mode = 2
+texture = ExtResource("37_slot_ink")
+expand_mode = 1
+script = ExtResource("35_hotbar_slot")
+
+[node name="HotbarSlot2" type="TextureRect" parent="HUDHotbar/HotbarSlots" unique_id=1982041312]
+custom_minimum_size = Vector2(52, 52)
+layout_mode = 2
+texture = ExtResource("37_slot_ink")
+expand_mode = 1
+script = ExtResource("35_hotbar_slot")
+slot_index = 1
+
+[node name="HotbarSlot3" type="TextureRect" parent="HUDHotbar/HotbarSlots" unique_id=1982041313]
+custom_minimum_size = Vector2(52, 52)
+layout_mode = 2
+texture = ExtResource("37_slot_ink")
+expand_mode = 1
+script = ExtResource("35_hotbar_slot")
+slot_index = 2
+
+[node name="HotbarSlot4" type="TextureRect" parent="HUDHotbar/HotbarSlots" unique_id=1982041314]
+custom_minimum_size = Vector2(52, 52)
+layout_mode = 2
+texture = ExtResource("37_slot_ink")
+expand_mode = 1
+script = ExtResource("35_hotbar_slot")
+slot_index = 3
+
+[node name="HotbarSlot5" type="TextureRect" parent="HUDHotbar/HotbarSlots" unique_id=1982041315]
+custom_minimum_size = Vector2(52, 52)
+layout_mode = 2
+texture = ExtResource("37_slot_ink")
+expand_mode = 1
+script = ExtResource("35_hotbar_slot")
+slot_index = 4
+
+[node name="HotbarSlot6" type="TextureRect" parent="HUDHotbar/HotbarSlots" unique_id=1982041316]
+custom_minimum_size = Vector2(52, 52)
+layout_mode = 2
+texture = ExtResource("37_slot_ink")
+expand_mode = 1
+script = ExtResource("35_hotbar_slot")
+slot_index = 5
 
 [node name="DeathScreen" type="Control" parent="." unique_id=936126744]
 visible = false

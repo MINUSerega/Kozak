@@ -1,0 +1,19 @@
+[remap]
+
+importer="csv_translation"
+type="Translation"
+uid="uid://bbhhco8jiqnkv"
+
+[deps]
+
+files=["res://data/source/quests.title.translation", "res://data/source/quests.description.translation", "res://data/source/quests.giver.translation", "res://data/source/quests.turnin.translation", "res://data/source/quests.objective.translation", "res://data/source/quests.target.translation", "res://data/source/quests.target.translation", "res://data/source/quests.consume.translation", "res://data/source/quests.reward.translation", "res://data/source/quests.reward.translation", "res://data/source/quests.reward.translation", "res://data/source/quests.offer.translation", "res://data/source/quests.progress.translation", "res://data/source/quests.complete.translation"]
+
+source_file="res://data/source/quests.csv"
+dest_files=["res://data/source/quests.title.translation", "res://data/source/quests.description.translation", "res://data/source/quests.giver.translation", "res://data/source/quests.turnin.translation", "res://data/source/quests.objective.translation", "res://data/source/quests.target.translation", "res://data/source/quests.target.translation", "res://data/source/quests.consume.translation", "res://data/source/quests.reward.translation", "res://data/source/quests.reward.translation", "res://data/source/quests.reward.translation", "res://data/source/quests.offer.translation", "res://data/source/quests.progress.translation", "res://data/source/quests.complete.translation"]
+
+[params]
+
+compress=1
+delimiter=0
+unescape_keys=false
+unescape_translations=true

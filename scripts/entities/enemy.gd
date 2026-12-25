@@ -12,6 +12,14 @@ class_name Enemy
 ## Частка від максимального ХП, що відновлюється за кожен тік (0.08 = 8% раз на 2 сек)
 @export_range(0.01, 0.50, 0.01) var regen_percent_per_tick: float = 0.08
 
+@export_category("Соціальність та Пачка (Lineage 2 — опціональне перевизначення)")
+## Якщо >= 0 — перевизначає social_radius із monsters.csv для цього конкретного ворога
+@export var social_radius_override: float = -1.0
+## Якщо не порожнє — перевизначає ID охоронців (Minions) для пачки «Лідер + Охорона»
+@export var pack_minion_id_override: String = ""
+## Якщо >= 0 — перевизначає кількість охоронців у пачці (0 = без охорони)
+@export var pack_minion_count_override: int = -1
+
 enum State { IDLE, WANDER, CHASE, ATTACK, RETURN }
 var current_state: State = State.IDLE
 
@@ -40,6 +48,22 @@ var mob_raw_name: String = "Monster"
 var is_aggressive: bool = false
 var xp_reward: int = 0
 
+# --- СОЦІАЛЬНІСТЬ, ПАЧКА (ЛІДЕР + ОХОРОНА) ТА ЖИВА ПАМ'ЯТЬ ЧАНКІВ ---
+var social_radius: float = 0.0
+var social_group: String = ""
+var minion_id: String = ""
+var minion_count: int = 0
+var is_pack_minion: bool = false
+var pack_leader: Enemy = null
+var pack_formation_offset_x: float = 0.0
+var _pack_minions: Array[Enemy] = []
+var _minions_spawned: bool = false
+var _social_alert_cooldown: float = 0.0
+
+var _respawn_remaining: float = 0.0
+var _is_chunk_hibernated: bool = false
+var _hibernated_at_sec: float = 0.0
+
 var wander_timer: float = 0.0
 var current_attack_cooldown: float = 0.0
 var wander_target_x: float = 0.0
@@ -49,6 +73,8 @@ var _time_since_last_combat: float = 0.0
 var _regen_tick_timer: float = 0.0
 
 const DEFAULT_ENEMY_SCALE: Vector2 = Vector2(4.5, 4.5)
+const ENEMY_SCENE_PATH: String = "res://scenes/entities/enemy.tscn"
+const MINION_FORMATION_OFFSETS: Array[float] = [-86.0, 86.0, -152.0, 152.0, -210.0, 210.0]
 
 func _ready() -> void:
 	add_to_group("Enemy")
@@ -76,9 +102,17 @@ func _ready() -> void:
 	_setup_monster_from_db()
 	_pick_new_wander_target()
 	_bind_ui_settings()
+	if not is_pack_minion and minion_count > 0 and not minion_id.is_empty():
+		call_deferred("_spawn_pack_minions")
 
 func _physics_process(delta: float) -> void:
-	if is_dead: 
+	if _is_chunk_hibernated:
+		return
+
+	if is_dead:
+		_respawn_remaining -= delta
+		if _respawn_remaining <= 0.0:
+			_respawn()
 		return
 
 	if not is_on_floor():
@@ -86,6 +120,8 @@ func _physics_process(delta: float) -> void:
 
 	if current_attack_cooldown > 0.0:
 		current_attack_cooldown -= delta
+	if _social_alert_cooldown > 0.0:
+		_social_alert_cooldown -= delta
 
 	# Якщо гравця не знайдено на старті — шукаємо його один раз, доки не з'явиться
 	if player == null or not is_instance_valid(player):
@@ -102,14 +138,23 @@ func _physics_process(delta: float) -> void:
 		State.IDLE:
 			velocity.x = 0.0
 			_check_aggro_logic()
-			wander_timer -= delta
-			if wander_timer <= 0.0:
-				current_state = State.WANDER
+			# Охоронець пачки тримається поруч із Лідером, коли той рухається
+			if is_pack_minion and pack_leader != null and is_instance_valid(pack_leader) and not pack_leader.is_dead:
+				var desired_x: float = pack_leader.global_position.x + pack_formation_offset_x
+				if absf(global_position.x - desired_x) > 34.0:
+					wander_target_x = desired_x
+					current_state = State.WANDER
+			else:
+				wander_timer -= delta
+				if wander_timer <= 0.0:
+					current_state = State.WANDER
 		
 		State.WANDER:
 			_check_aggro_logic()
+			if is_pack_minion and pack_leader != null and is_instance_valid(pack_leader) and not pack_leader.is_dead:
+				wander_target_x = pack_leader.global_position.x + pack_formation_offset_x
 			_move_to_x(wander_target_x)
-			if absf(global_position.x - wander_target_x) < 10.0:
+			if absf(global_position.x - wander_target_x) < 12.0:
 				current_state = State.IDLE
 				wander_timer = randf_range(2.0, 5.0)
 				_pick_new_wander_target()
@@ -117,12 +162,14 @@ func _physics_process(delta: float) -> void:
 		State.CHASE:
 			if not _is_player_untargetable():
 				_move_to_x(player.global_position.x)
-				var dist: float = global_position.distance_to(player.global_position)
-				# Якщо гравець втік за межі ліміту переслідування
-				if dist > chase_limit:
+				var anchor_x: float = _get_home_anchor_x()
+				var dist_to_player: float = global_position.distance_to(player.global_position)
+				var dist_from_home: float = absf(global_position.x - anchor_x)
+				# Якщо гравець втік за межі ліміту переслідування або відтягнув надто далеко від поста
+				if dist_to_player > chase_limit or dist_from_home > chase_limit * 1.6:
 					current_state = State.RETURN
 				# Якщо гравець підійшов на радіус удару
-				elif dist <= attack_range:
+				elif dist_to_player <= attack_range:
 					current_state = State.ATTACK
 			else:
 				current_state = State.RETURN
@@ -139,9 +186,10 @@ func _physics_process(delta: float) -> void:
 				current_state = State.RETURN
 		
 		State.RETURN:
-			_move_to_x(spawn_position.x)
+			var home_x: float = _get_home_anchor_x()
+			_move_to_x(home_x)
 			# Повернення на місце спавну без миттєвого відхілу — ХП відновлюється поступово поза боєм
-			if absf(global_position.x - spawn_position.x) < 10.0:
+			if absf(global_position.x - home_x) < 14.0:
 				current_state = State.IDLE
 	
 	_process_out_of_combat_regen(delta)
@@ -206,6 +254,8 @@ func take_damage(data: DamageData) -> void:
 			ui_node.call("set_target_enemy", self)
 	if not _killed_by_npc and not _is_player_untargetable():
 		current_state = State.CHASE
+		_alert_pack_members()
+		_alert_social_allies()
 		
 	if health != null:
 		health.take_damage(data)
@@ -234,6 +284,79 @@ func _check_aggro_logic() -> void:
 		var dist: float = global_position.distance_to(player.global_position)
 		if dist <= detection_radius:
 			current_state = State.CHASE
+			_alert_pack_members()
+			_alert_social_allies()
+
+## Виклик сусідніх соціальних мобів тієї ж групи на допомогу (Lineage 2 Social Aggro)
+func _alert_social_allies() -> void:
+	if social_radius <= 0.0 or _social_alert_cooldown > 0.0 or _is_player_untargetable():
+		return
+	if get_tree() == null:
+		return
+	_social_alert_cooldown = 1.5
+	var my_group: String = social_group if not social_group.is_empty() else monster_id
+	for node: Node in get_tree().get_nodes_in_group("Enemy"):
+		if node == self or not (node is Enemy):
+			continue
+		var ally: Enemy = node as Enemy
+		if not is_instance_valid(ally) or ally.is_dead or ally._is_chunk_hibernated:
+			continue
+		if ally.current_state == State.CHASE or ally.current_state == State.ATTACK:
+			continue
+		var ally_group: String = ally.social_group if not ally.social_group.is_empty() else ally.monster_id
+		if ally_group != my_group:
+			continue
+		if absf(ally.global_position.x - global_position.x) <= social_radius:
+			ally.receive_assist_call()
+
+## Миттєвий спільний агр усієї пачки «Лідер + Охорона (Minions)»
+func _alert_pack_members() -> void:
+	if _is_player_untargetable():
+		return
+	var leader: Enemy = pack_leader if (is_pack_minion and pack_leader != null and is_instance_valid(pack_leader)) else self
+	if leader != self and not leader.is_dead and not leader._is_chunk_hibernated:
+		leader.receive_assist_call()
+	for m: Enemy in leader._pack_minions:
+		if is_instance_valid(m) and m != self and not m.is_dead and not m._is_chunk_hibernated:
+			m.receive_assist_call()
+
+## Відгук на заклик союзника або лідера пачки
+func receive_assist_call() -> void:
+	if is_dead or _is_chunk_hibernated or _is_player_untargetable():
+		return
+	if current_state != State.CHASE and current_state != State.ATTACK:
+		current_state = State.CHASE
+
+## Спавн охоронців пачки «Лідер + Охорона» навколо лідера
+func _spawn_pack_minions() -> void:
+	if _minions_spawned or is_pack_minion or minion_count <= 0 or minion_id.is_empty():
+		return
+	if get_parent() == null or not ResourceLoader.exists(ENEMY_SCENE_PATH):
+		return
+	var packed: PackedScene = load(ENEMY_SCENE_PATH) as PackedScene
+	if packed == null:
+		return
+	_minions_spawned = true
+	for i: int in range(minion_count):
+		var offset_x: float = MINION_FORMATION_OFFSETS[i % MINION_FORMATION_OFFSETS.size()]
+		var minion: Enemy = packed.instantiate() as Enemy
+		if minion == null:
+			continue
+		minion.name = "%s_Minion_%d" % [name, i + 1]
+		minion.monster_id = minion_id
+		minion.is_pack_minion = true
+		minion.pack_leader = self
+		minion.pack_formation_offset_x = offset_x
+		minion.pack_minion_count_override = 0
+		minion.global_position = Vector2(maxf(80.0, spawn_position.x + offset_x), spawn_position.y)
+		minion.scale = scale * 0.86
+		get_parent().add_child(minion)
+		_pack_minions.append(minion)
+
+func _get_home_anchor_x() -> float:
+	if is_pack_minion and pack_leader != null and is_instance_valid(pack_leader) and not pack_leader.is_dead:
+		return pack_leader.global_position.x + pack_formation_offset_x
+	return spawn_position.x
 
 # --- ІНІЦІАЛІЗАЦІЯ З БАЗИ ДАНИХ ---
 func _setup_monster_from_db() -> void:
@@ -247,6 +370,12 @@ func _setup_monster_from_db() -> void:
 	mob_raw_name = mob_data.monster_name
 	is_aggressive = mob_data.is_aggressive
 	xp_reward = mob_data.xp_reward
+	social_radius = social_radius_override if social_radius_override >= 0.0 else mob_data.social_radius
+	social_group = mob_data.social_group
+	minion_id = pack_minion_id_override if not pack_minion_id_override.is_empty() else mob_data.minion_id
+	minion_count = pack_minion_count_override if pack_minion_count_override >= 0 else mob_data.minion_count
+	if is_pack_minion:
+		minion_count = 0
 	
 	if stats != null:
 		stats.base_attributes = mob_data.create_attributes()
@@ -290,9 +419,12 @@ func _refresh_localized_name() -> void:
 		return
 	var loc_name: String = LocalizationManager.mob_name(monster_id, mob_raw_name)
 	var lv_prefix: String = LocalizationManager.tf("HUD_LV_SHORT", [mob_level], "Lv.%d")
+	var leader_prefix: String = "♛ " if (not is_pack_minion and minion_count > 0) else ""
 	name_label.modulate = Color.WHITE
-	name_label.add_theme_color_override("font_color", UIPalette.WORLD_ENEMY_NAME)
-	name_label.text = "%s %s" % [lv_prefix, loc_name]
+	# Легкий червоно-теплий відтінок імені для агресивних мобів (як у L2), чистий білий — для нейтральних
+	var name_col: Color = Color(1.0, 0.80, 0.74, 1.0) if is_aggressive else UIPalette.WORLD_ENEMY_NAME
+	name_label.add_theme_color_override("font_color", name_col)
+	name_label.text = "%s%s %s" % [leader_prefix, lv_prefix, loc_name]
 
 func _on_language_changed(_locale: String) -> void:
 	_refresh_localized_name()
@@ -369,6 +501,8 @@ func _on_death() -> void:
 				player.call("add_experience", xp_reward)
 			elif player.has_node("ExperienceComponent"):
 				player.get_node("ExperienceComponent").call("add_experience", xp_reward)
+			if player is Player and (player as Player).quests != null:
+				(player as Player).quests.notify_enemy_killed(monster_id)
 			
 		var drops: Array[ItemData] = GameDB.monsters.calculate_loot(monster_id) if GameDB.monsters != null else []
 		if drops.size() > 0 and get_tree().current_scene != null:
@@ -381,22 +515,95 @@ func _on_death() -> void:
 		name_label.hide()
 	if hp_bar != null:
 		hp_bar.hide()
-		
-	await get_tree().create_timer(respawn_time).timeout
-	if is_instance_valid(self):
-		_respawn()
+
+	_respawn_remaining = maxf(1.0, respawn_time)
 
 func _respawn() -> void:
-	global_position = spawn_position
+	global_position = Vector2(_get_home_anchor_x(), spawn_position.y)
 	is_dead = false
+	_respawn_remaining = 0.0
 	_killed_by_npc = false
 	_time_since_last_combat = 0.0
 	_regen_tick_timer = 0.0
 	if health != null:
 		health.heal(99999.0) 
 	current_state = State.IDLE
+	if not _is_chunk_hibernated:
+		show()
+		_apply_enemy_ui_settings()
+		if collision != null:
+			collision.set_deferred("disabled", false)
+
+	# Якщо відродився Лідер пачки — підтягуємо мертвих охоронців поруч із ним
+	if not is_pack_minion and not _pack_minions.is_empty():
+		for m: Enemy in _pack_minions:
+			if is_instance_valid(m) and m.is_dead:
+				m._respawn()
+
+# ==============================================================================
+# ЖИВА ПАМ'ЯТЬ ЧАНКІВ (Гібернація поза активними 3 чанками + реальний перерахунок HP/респавну)
+# ==============================================================================
+func get_home_world_x() -> float:
+	if is_pack_minion and pack_leader != null and is_instance_valid(pack_leader):
+		return pack_leader.spawn_position.x
+	return spawn_position.x
+
+func is_chunk_hibernated() -> bool:
+	return _is_chunk_hibernated
+
+## Присипляє ворога при виході гравця за межі 3 активних чанків (економія CPU/GPU зі збереженням стану)
+func enter_chunk_hibernation(now_sec: float) -> void:
+	if _is_chunk_hibernated:
+		return
+	_is_chunk_hibernated = true
+	_hibernated_at_sec = now_sec
+	velocity = Vector2.ZERO
+	if not is_dead and (current_state == State.CHASE or current_state == State.ATTACK):
+		current_state = State.IDLE
+		global_position = Vector2(_get_home_anchor_x(), spawn_position.y)
+	hide()
+	if collision != null:
+		collision.set_deferred("disabled", true)
+	set_physics_process(false)
+
+## Пробуджує ворога при поверненні гравця в чанк і чесно дораховує регенерацію HP або респавн за минулий час
+func wake_from_chunk_hibernation(now_sec: float) -> void:
+	if not _is_chunk_hibernated:
+		return
+	_is_chunk_hibernated = false
+	var elapsed: float = maxf(0.0, now_sec - _hibernated_at_sec)
+	set_physics_process(true)
+
+	if is_dead:
+		_respawn_remaining -= elapsed
+		if _respawn_remaining <= 0.0:
+			_respawn()
+		else:
+			hide()
+			if collision != null:
+				collision.set_deferred("disabled", true)
+		return
+
+	# Живий поранений моб відновлює рівно стільки ХП, скільки минуло тіків позабойової регенерації
+	if health != null and stats != null and elapsed > 0.0:
+		var max_hp: float = maxf(1.0, stats.get_stat("max_health"))
+		if health.current_health < max_hp:
+			var delay_left: float = maxf(0.0, out_of_combat_regen_delay - _time_since_last_combat)
+			var regen_time: float = maxf(0.0, elapsed - delay_left)
+			_time_since_last_combat += elapsed
+			if regen_time > 0.0:
+				var safe_interval: float = maxf(0.25, regen_tick_interval)
+				var total_time: float = _regen_tick_timer + regen_time
+				var ticks: int = int(floor(total_time / safe_interval))
+				_regen_tick_timer = fmod(total_time, safe_interval)
+				if ticks > 0:
+					var per_tick: float = maxf(1.0, max_hp * clampf(regen_percent_per_tick, 0.01, 0.50))
+					health.heal(per_tick * float(ticks))
+
 	show()
 	_apply_enemy_ui_settings()
+	if health != null and stats != null:
+		_on_health_updated(health.current_health, maxf(1.0, stats.get_stat("max_health")))
 	if collision != null:
 		collision.set_deferred("disabled", false)
 
@@ -405,7 +612,8 @@ func _move_to_x(target_x: float) -> void:
 	velocity.x = direction * move_speed
 
 func _pick_new_wander_target() -> void:
-	wander_target_x = spawn_position.x + randf_range(-wander_radius, wander_radius)
+	var anchor_x: float = _get_home_anchor_x()
+	wander_target_x = anchor_x + randf_range(-wander_radius, wander_radius)
 
 ## Перевіряє, чи потрапив світовий клік миші (зокрема здалеку) у зону вибору цього ворога
 func contains_world_point(world_pos: Vector2) -> bool:

@@ -4,6 +4,7 @@ class_name ItemActionCard
 ## Сигнали дій гравця з вибраним предметом (універсальні для ПК та сенсорних екранів)
 signal equip_requested(slot_index: int)
 signal use_requested(slot_index: int)
+signal hotbar_assign_requested(slot_index: int)
 signal drop_requested(slot_index: int)
 signal card_closed
 
@@ -52,6 +53,7 @@ var _desc_label: Label = null
 var _touch_actions_sep: HSeparator = null
 var _touch_actions_box: VBoxContainer = null
 var _btn_primary: Button = null
+var _btn_hotbar: Button = null
 var _btn_drop: Button = null
 var _btn_corner_close: Button = null
 
@@ -129,6 +131,7 @@ func _bind_scene_nodes() -> bool:
 
 	if _btn_primary != null and not _btn_primary.pressed.is_connected(_on_primary_pressed):
 		_btn_primary.pressed.connect(_on_primary_pressed)
+	_ensure_hotbar_button()
 	if _btn_drop != null and not _btn_drop.pressed.is_connected(_on_drop_pressed):
 		_btn_drop.pressed.connect(_on_drop_pressed)
 	if _btn_corner_close != null and not _btn_corner_close.pressed.is_connected(_on_close_pressed):
@@ -449,18 +452,28 @@ func show_item(slot_index: int, item: ItemData, compared_equipped: EquipmentData
 		is_touch_ui = true
 
 	if _touch_actions_sep != null:
-		_touch_actions_sep.visible = is_touch_ui
+		_touch_actions_sep.visible = is_touch_ui or item.type == ItemData.ItemType.CONSUMABLE
 	if _touch_actions_box != null:
-		_touch_actions_box.visible = is_touch_ui
+		_touch_actions_box.visible = is_touch_ui or item.type == ItemData.ItemType.CONSUMABLE
 
 	if eq_item != null:
 		_btn_primary.text = LocalizationManager.t("CARD_BTN_REPLACE") if has_compare else LocalizationManager.t("CARD_BTN_EQUIP")
-		_btn_primary.show()
+		_btn_primary.visible = is_touch_ui
 	elif item.type == ItemData.ItemType.CONSUMABLE:
 		_btn_primary.text = LocalizationManager.t("CARD_BTN_USE")
-		_btn_primary.show()
+		_btn_primary.visible = is_touch_ui
 	else:
 		_btn_primary.hide()
+
+	if _btn_drop != null:
+		_btn_drop.visible = is_touch_ui
+	_ensure_hotbar_button()
+	if _btn_hotbar != null:
+		if item.type == ItemData.ItemType.CONSUMABLE:
+			_btn_hotbar.text = LocalizationManager.t("CARD_BTN_HOTBAR")
+			_btn_hotbar.show()
+		else:
+			_btn_hotbar.hide()
 
 	# 2. Заповнення статів + парне порівняння з одягненою річчю (ховаємо зайві розділювачі автоматично)
 	if has_compare:
@@ -679,6 +692,23 @@ func _on_primary_pressed() -> void:
 		equip_requested.emit(_current_slot_index)
 	elif _current_item.type == ItemData.ItemType.CONSUMABLE:
 		use_requested.emit(_current_slot_index)
+
+func _ensure_hotbar_button() -> void:
+	if _btn_hotbar != null or _touch_actions_box == null:
+		return
+	_btn_hotbar = Button.new()
+	_btn_hotbar.name = "BtnAssignHotbar"
+	_btn_hotbar.custom_minimum_size = Vector2(0.0, 40.0)
+	_btn_hotbar.focus_mode = Control.FOCUS_NONE
+	_btn_hotbar.pressed.connect(_on_hotbar_assign_pressed)
+	_btn_hotbar.hide()
+	_touch_actions_box.add_child(_btn_hotbar)
+	if _btn_drop != null and _btn_drop.get_parent() == _touch_actions_box:
+		_touch_actions_box.move_child(_btn_hotbar, _btn_drop.get_index())
+
+func _on_hotbar_assign_pressed() -> void:
+	if _current_slot_index >= 0 and _current_item != null and _current_item.type == ItemData.ItemType.CONSUMABLE:
+		hotbar_assign_requested.emit(_current_slot_index)
 
 func _on_drop_pressed() -> void:
 	if _current_slot_index >= 0:

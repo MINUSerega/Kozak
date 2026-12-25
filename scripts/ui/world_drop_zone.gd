@@ -22,8 +22,8 @@ func _build_hint() -> void:
 	_hint_panel.anchor_bottom = 1.0
 	_hint_panel.offset_left = -230.0
 	_hint_panel.offset_right = 230.0
-	_hint_panel.offset_top = -76.0
-	_hint_panel.offset_bottom = -28.0
+	_hint_panel.offset_top = -132.0
+	_hint_panel.offset_bottom = -84.0
 	_hint_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 	var style: StyleBoxTexture = StyleBoxTexture.new()

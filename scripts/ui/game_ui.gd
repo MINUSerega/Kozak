@@ -18,6 +18,7 @@ extends CanvasLayer
 @onready var hud_buff_bar: HBoxContainer = get_node_or_null("GameplayHUD/PlayerUnitFrame/HeroNameRow/HUDBuffBar") as HBoxContainer
 @onready var xp_bar_bottom: ProgressBar = get_node_or_null("GameplayHUD/HUDExperienceBar") as ProgressBar
 @onready var hud_loot_feed: VBoxContainer = get_node_or_null("GameplayHUD/HUDLootFeed") as VBoxContainer
+@onready var hud_hotbar: HotbarPanel = get_node_or_null("HUDHotbar") as HotbarPanel
 @onready var hud_icon_bar: Control = get_node_or_null("GameplayHUD/HUDIconBar") as Control
 @onready var target_unit_frame: Control = get_node_or_null("GameplayHUD/TargetUnitFrame") as Control
 @onready var target_level_label: Label = get_node_or_null("GameplayHUD/TargetUnitFrame/TargetHeaderRow/TargetLevelLabel") as Label
@@ -88,6 +89,7 @@ var _dialogue_window: NpcDialogueWindow = null
 var _shop_window: ShopWindow = null
 var _blacksmith_window: BlacksmithWindow = null
 var _codex_window: CodexWindow = null
+var _quest_window: QuestWindow = null
 var _side_menu_drawer: SideMenuDrawer = null
 var _confirm_dialog: ConfirmDialog = null
 var _delete_confirm_overlay: Control = null
@@ -158,7 +160,7 @@ func _ready() -> void:
 	if _btn_skills_open != null:
 		_btn_skills_open.pressed.connect(func() -> void: _show_coming_soon_toast("SM_SKILLS_TITLE"))
 	if _btn_quests_open != null:
-		_btn_quests_open.pressed.connect(func() -> void: _show_coming_soon_toast("SM_QUESTS_TITLE"))
+		_btn_quests_open.pressed.connect(toggle_quests)
 	if btn_target_close != null:
 		btn_target_close.pressed.connect(func() -> void: set_target_enemy(null))
 	if btn_target_drop_info != null:
@@ -232,6 +234,8 @@ func bind_player(target_player: Player) -> void:
 		player_node.experience.stat_points_changed.connect(_on_player_meta_changed)
 	if player_node.codex != null and not player_node.codex.codex_updated.is_connected(_on_inventory_or_equipment_changed):
 		player_node.codex.codex_updated.connect(_on_inventory_or_equipment_changed)
+	if player_node.quests != null and not player_node.quests.quests_updated.is_connected(_on_quests_updated):
+		player_node.quests.quests_updated.connect(_on_quests_updated)
 
 	if player_node.stats != null and player_node.health != null and health_bar != null:
 		var max_hp_init: float = player_node.stats.get_stat("max_health")
@@ -245,6 +249,10 @@ func bind_player(target_player: Player) -> void:
 		mana_bar.value = player_node.current_mana
 		_update_mp_label(player_node.current_mana, max_mp_init)
 
+	if hud_hotbar != null:
+		hud_hotbar.bind_player(player_node)
+
+	_refresh_all_npc_quest_markers()
 	_refresh_all_ui()
 
 func _process(delta: float) -> void:
@@ -273,6 +281,7 @@ func _update_adaptive_hud(delta: float) -> void:
 		game_paused
 		or (windows != null and windows.visible)
 		or (_codex_window != null and _codex_window.visible)
+		or (_quest_window != null and _quest_window.visible)
 		or (_side_menu_drawer != null and _side_menu_drawer.is_menu_open())
 		or (_settings_window != null and _settings_window.visible)
 		or _is_any_npc_window_open()
@@ -307,7 +316,10 @@ func _set_adaptive_hud_dimmed(dim: bool) -> void:
 	var dur: float = 0.55 if dim else 0.18
 	_adaptive_hud_tween = create_tween()
 	_adaptive_hud_tween.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+	_adaptive_hud_tween.set_parallel(true)
 	_adaptive_hud_tween.tween_property(gameplay_hud, "modulate:a", target_a, dur)
+	if hud_hotbar != null:
+		_adaptive_hud_tween.tween_property(hud_hotbar, "modulate:a", target_a, dur)
 
 ## Коротке повідомлення для розділів-заглушок (Квести, Навички, Щоденні нагороди)
 func _show_coming_soon_toast(feature_title_key: String) -> void:
@@ -519,6 +531,7 @@ func _setup_dynamic_ui_panels() -> void:
 			_inventory_dock.add_child(_item_action_card)
 		_item_action_card.equip_requested.connect(_on_equip_requested)
 		_item_action_card.use_requested.connect(_on_use_requested)
+		_item_action_card.hotbar_assign_requested.connect(_on_hotbar_assign_requested)
 		_item_action_card.drop_requested.connect(_on_drop_requested)
 		_item_action_card.card_closed.connect(_on_item_card_closed)
 
@@ -640,6 +653,7 @@ func _setup_dynamic_ui_panels() -> void:
 	_dialogue_window.trade_requested.connect(_on_npc_trade_requested)
 	_dialogue_window.workshop_requested.connect(_on_npc_workshop_requested)
 	_dialogue_window.closed.connect(_on_npc_dialogue_closed)
+	_dialogue_window.quests_changed.connect(_on_quests_updated)
 
 	_shop_window = get_node_or_null("ShopWindow") as ShopWindow
 	if _shop_window == null:
@@ -658,6 +672,12 @@ func _setup_dynamic_ui_panels() -> void:
 		_codex_window = CodexWindow.instantiate_scene()
 		add_child(_codex_window)
 	_codex_window.closed.connect(_on_codex_closed)
+
+	_quest_window = get_node_or_null("QuestWindow") as QuestWindow
+	if _quest_window == null:
+		_quest_window = QuestWindow.instantiate_scene()
+		add_child(_quest_window)
+	_quest_window.closed.connect(_on_quests_closed)
 
 	_side_menu_drawer = get_node_or_null("SideMenuDrawer") as SideMenuDrawer
 	if _side_menu_drawer == null:
@@ -856,6 +876,8 @@ func _apply_ui_settings() -> void:
 	var hide_all: bool = settings.hud_hidden
 	if gameplay_hud != null:
 		gameplay_hud.visible = not hide_all
+	if hud_hotbar != null:
+		hud_hotbar.visible = not hide_all
 	if hide_all and windows != null:
 		windows.hide()
 	if hide_all and _side_menu_drawer != null and _side_menu_drawer.is_menu_open():
@@ -1288,8 +1310,9 @@ func _sync_touch_controls_state() -> void:
 	var settings_open: bool = _settings_window != null and _settings_window.visible
 	var npc_ui_open: bool = _is_any_npc_window_open()
 	var codex_open: bool = _codex_window != null and _codex_window.visible
+	var quests_open: bool = _quest_window != null and _quest_window.visible
 	var side_menu_open: bool = _side_menu_drawer != null and _side_menu_drawer.is_menu_open()
-	_touch_controls.set_gameplay_active(not hide_all and not inv_open and not game_paused and not dead_open and not settings_open and not npc_ui_open and not codex_open and not side_menu_open)
+	_touch_controls.set_gameplay_active(not hide_all and not inv_open and not game_paused and not dead_open and not settings_open and not npc_ui_open and not codex_open and not quests_open and not side_menu_open)
 
 func _is_any_npc_window_open() -> bool:
 	return (
@@ -1308,7 +1331,7 @@ func open_npc_dialogue(npc: NpcBase) -> void:
 		toggle_inventory()
 	_active_npc = npc
 	if _dialogue_window != null:
-		_dialogue_window.open_dialogue(npc)
+		_dialogue_window.open_dialogue(npc, player_node)
 	_sync_touch_controls_state()
 
 ## Закриття діалогу, крамниці та кузні NPC із завершенням стану взаємодії
@@ -1364,12 +1387,50 @@ func toggle_codex() -> void:
 			_side_menu_drawer.close_menu(true)
 		if windows != null and windows.visible:
 			toggle_inventory()
+		if _quest_window != null and _quest_window.visible:
+			_quest_window.close_quests()
 		close_npc_windows()
 		_codex_window.open_codex(player_node)
 		_sync_touch_controls_state()
 
 func _on_codex_closed() -> void:
 	_sync_touch_controls_state()
+
+## Відкриття або закриття Журналу квестів (клавіша J, кнопка на HUD або у Боковому меню)
+func toggle_quests() -> void:
+	if _quest_window == null or player_node == null or not is_instance_valid(player_node):
+		return
+	if _quest_window.visible:
+		_quest_window.close_quests()
+	else:
+		var settings: GameSettings = GameSettings.get_instance()
+		if settings != null and settings.hud_hidden:
+			settings.toggle_hud_hidden()
+		if _side_menu_drawer != null and _side_menu_drawer.is_menu_open():
+			_side_menu_drawer.close_menu(true)
+		if windows != null and windows.visible:
+			toggle_inventory()
+		if _codex_window != null and _codex_window.visible:
+			_codex_window.close_codex()
+		close_npc_windows()
+		_quest_window.open_quests(player_node)
+		_sync_touch_controls_state()
+
+func _on_quests_closed() -> void:
+	_sync_touch_controls_state()
+
+func _on_quests_updated() -> void:
+	_refresh_all_npc_quest_markers()
+	if _quest_window != null and _quest_window.visible:
+		_quest_window.refresh_quests()
+	_refresh_all_ui()
+
+func _refresh_all_npc_quest_markers() -> void:
+	if player_node == null or not is_instance_valid(player_node) or get_tree() == null:
+		return
+	for node: Node in get_tree().get_nodes_in_group("NPC"):
+		if node is NpcBase and is_instance_valid(node):
+			(node as NpcBase).refresh_quest_marker_from_player(player_node)
 
 ## Вибір слота інвентарю з відкриттям touch-friendly картки дій
 func _select_inventory_slot(slot_index: int) -> void:
@@ -1482,6 +1543,11 @@ func _apply_inventory_dock_layout() -> void:
 func _refresh_all_ui() -> void:
 	update_inventory_visuals()
 	_refresh_hud_info()
+	_refresh_all_npc_quest_markers()
+	if hud_hotbar != null:
+		hud_hotbar.refresh_slots()
+	if _quest_window != null and _quest_window.visible:
+		_quest_window.refresh_quests()
 	if _character_window != null and player_node != null:
 		_character_window.refresh_from_player(player_node)
 	if _side_menu_drawer != null and _side_menu_drawer.is_menu_open() and player_node != null:
@@ -1513,6 +1579,18 @@ func _on_use_requested(slot_index: int) -> void:
 	if player_node != null and is_instance_valid(player_node):
 		player_node.use_consumable_from_inventory(slot_index)
 		_refresh_all_ui()
+
+func _on_hotbar_assign_requested(slot_index: int) -> void:
+	if player_node == null or not is_instance_valid(player_node):
+		return
+	if slot_index < 0 or slot_index >= player_node.inventory.size():
+		return
+	var item: ItemData = player_node.inventory[slot_index]
+	if item == null or item.type != ItemData.ItemType.CONSUMABLE:
+		return
+	var assigned_slot: int = player_node.assign_item_to_first_free_hotbar_slot(item.id)
+	if assigned_slot >= 0 and hud_hotbar != null:
+		hud_hotbar.refresh_slots()
 
 func _on_drop_requested(slot_index: int) -> void:
 	if player_node != null and is_instance_valid(player_node):
@@ -1679,6 +1757,10 @@ func _input(event: InputEvent) -> void:
 				_codex_window.close_codex()
 			get_viewport().set_input_as_handled()
 			return
+		if _quest_window != null and _quest_window.visible:
+			_quest_window.close_quests()
+			get_viewport().set_input_as_handled()
+			return
 		if _blacksmith_window != null and _blacksmith_window.visible and _blacksmith_window.handle_cancel_input():
 			get_viewport().set_input_as_handled()
 			return
@@ -1708,6 +1790,37 @@ func _input(event: InputEvent) -> void:
 			toggle_codex()
 			get_viewport().set_input_as_handled()
 			return
+
+	# Гарячі клавіші 1–6 панелі швидкого доступу (банки HP/MP + майбутні скіли) та J для Журналу квестів
+	if event is InputEventKey:
+		var kev: InputEventKey = event as InputEventKey
+		if kev.pressed and not kev.echo and not kev.ctrl_pressed and not kev.alt_pressed:
+			if kev.physical_keycode == KEY_J:
+				if not game_paused and (_settings_window == null or not _settings_window.visible):
+					toggle_quests()
+					get_viewport().set_input_as_handled()
+					return
+			var modal_blocking: bool = (
+				game_paused
+				or (_settings_window != null and _settings_window.visible)
+				or (_codex_window != null and _codex_window.visible)
+				or (_quest_window != null and _quest_window.visible)
+				or _is_any_npc_window_open()
+			)
+			if not modal_blocking and hud_hotbar != null:
+				var hb_idx: int = -1
+				match kev.physical_keycode:
+					KEY_1, KEY_KP_1: hb_idx = 0
+					KEY_2, KEY_KP_2: hb_idx = 1
+					KEY_3, KEY_KP_3: hb_idx = 2
+					KEY_4, KEY_KP_4: hb_idx = 3
+					KEY_5, KEY_KP_5: hb_idx = 4
+					KEY_6, KEY_KP_6: hb_idx = 5
+				if hb_idx >= 0:
+					hud_hotbar.trigger_slot(hb_idx)
+					_wake_adaptive_hud()
+					get_viewport().set_input_as_handled()
+					return
 
 	if event.is_action_pressed("inventory"):
 		var codex_open: bool = _codex_window != null and _codex_window.visible
@@ -1848,6 +1961,9 @@ func _on_side_menu_codex_requested() -> void:
 func _on_side_menu_coming_soon_requested(feature_title_key: String) -> void:
 	if _side_menu_drawer != null:
 		_side_menu_drawer.close_menu(true)
+	if feature_title_key == "SM_QUESTS_TITLE":
+		toggle_quests()
+		return
 	_show_coming_soon_toast(feature_title_key)
 
 func _on_side_menu_settings_requested() -> void:

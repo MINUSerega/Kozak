@@ -26,8 +26,8 @@ enum QuestMarkerState {
 	READY_TO_TURN_IN  # Золотий ? + м'яке золоте сяйво (плавно гойдається)
 }
 
-## Тимчасовий тестовий пресет маркерів над 3 NPC хутора (вимкнути, коли підключимо QuestManager)
-const ENABLE_QUEST_MARKER_TEST_PREVIEW: bool = true
+## Тестовий пресет вимкнено — маркери ! та ? тепер керуються живою системою квестів (QuestComponent)
+const ENABLE_QUEST_MARKER_TEST_PREVIEW: bool = false
 const TEX_QUEST_AVAILABLE_PATH: String = "res://ui/sprites/icons/icon_quest_available.png"
 const TEX_QUEST_PROGRESS_PATH: String = "res://ui/sprites/icons/icon_quest_progress.png"
 const TEX_QUEST_TURNIN_PATH: String = "res://ui/sprites/icons/icon_quest_turnin.png"
@@ -119,6 +119,7 @@ func _ready() -> void:
 	_apply_test_quest_marker_preview()
 	_bind_managers()
 	_apply_schedule_for_current_time(true)
+	call_deferred("_sync_quest_marker_with_player")
 
 func _exit_tree() -> void:
 	var tm: TimeManager = TimeManager.get_instance()
@@ -781,6 +782,22 @@ func _apply_test_quest_marker_preview() -> void:
 			quest_marker_state = QuestMarkerState.IN_PROGRESS
 		_:
 			pass
+
+## Оновлює іконку ! / ? над головою цього NPC за реальним станом квестів гравця
+func refresh_quest_marker_from_player(target_player: Player) -> void:
+	if ENABLE_QUEST_MARKER_TEST_PREVIEW:
+		return
+	if target_player == null or not is_instance_valid(target_player) or target_player.quests == null:
+		quest_marker_state = QuestMarkerState.NONE
+		return
+	quest_marker_state = target_player.quests.get_npc_marker_state(npc_id, target_player)
+
+func _sync_quest_marker_with_player() -> void:
+	if get_tree() == null:
+		return
+	var found: Node = get_tree().get_first_node_in_group("Player")
+	if found is Player:
+		refresh_quest_marker_from_player(found as Player)
 
 func _ensure_quest_marker_nodes() -> void:
 	_quest_bob_phase = randf() * TAU

@@ -8,6 +8,8 @@ signal player_died
 signal inventory_updated
 ## Гравець намагався підняти/отримати предмет, але вільних слотів немає (для HUD-повідомлення та майбутнього звуку)
 signal inventory_full
+## Оновилися прив'язки або кулдаун панелі швидкого доступу 1–6
+signal hotbar_updated
 signal equipment_changed
 signal gold_changed(new_gold: int)
 signal premium_currency_changed(new_amount: int)
@@ -27,11 +29,18 @@ const TOTAL_DISPLAY_SLOTS: int = 80
 const INVENTORY_COLUMNS: int = 8
 ## Мінімальна пауза між повідомленнями «Сумка повна» (захист від спаму при утриманні E)
 const INVENTORY_FULL_NOTICE_COOLDOWN_MSEC: int = 700
+const HOTBAR_SLOT_COUNT: int = 6
+const POTION_COOLDOWN_SECONDS: float = 3.0
 
 # --- ІНВЕНТАР, ВАЛЮТА ТА ЕКІПІРУВАННЯ ---
 var inventory: Array[ItemData] = []
 # Словник одягнених речей: { EquipmentData.EquipmentSlot: EquipmentData }
 var equipped_items: Dictionary = {}
+# Прив'язки панелі швидкого доступу 1–6: кожен елемент {} або {"kind": "item"|"skill", "id": String}
+var hotbar_slots: Array[Dictionary] = []
+# Активні кулдауни витратних предметів за ID: { item_id: remaining_seconds }
+var _item_cooldowns: Dictionary = {}
+var _item_cooldown_totals: Dictionary = {}
 var gold: int = 0
 ## Тимчасова преміум-валюта (Save-Ready)
 var premium_currency: int = 0
@@ -44,6 +53,7 @@ var current_mana: float = 100.0
 var experience: ExperienceComponent = null
 var equipment_visuals: EquipmentVisuals = null
 var codex: CodexComponent = null
+var quests: QuestComponent = null
 
 # --- ВУЗЛИ ГРАВЦЯ (Збережено структуру player.tscn) ---
 @onready var visuals: Node2D = $Visuals as Node2D
@@ -101,7 +111,9 @@ func _ready() -> void:
 	_setup_experience_component()
 	_setup_equipment_visuals()
 	_setup_codex_component()
+	_setup_quest_component()
 	_bind_ui_settings()
+	_ensure_hotbar_initialized()
 	
 	spawn_point = global_position
 	
@@ -184,6 +196,13 @@ func _setup_codex_component() -> void:
 	elif codex.stats_component == null:
 		codex.stats_component = stats
 	codex.collection_completed.connect(_on_codex_collection_completed)
+
+func _setup_quest_component() -> void:
+	quests = get_node_or_null("QuestComponent") as QuestComponent
+	if quests == null:
+		quests = QuestComponent.new()
+		quests.name = "QuestComponent"
+		add_child(quests)
 
 func _on_codex_collection_completed(_codex_id: String, _title: String, bonus_label: String) -> void:
 	var settings: GameSettings = GameSettings.get_instance()
@@ -337,8 +356,10 @@ func to_dict() -> Dictionary:
 		"premium_currency": premium_currency,
 		"experience": experience.to_dict() if experience != null else {},
 		"codex": codex.to_dict() if codex != null else {},
+		"quests": quests.to_dict() if quests != null else {},
 		"inventory": inv_array,
-		"equipped_items": equip_dict
+		"equipped_items": equip_dict,
+		"hotbar_slots": hotbar_slots.duplicate(true)
 	}
 
 ## Відновлення стану гравця зі збереження
@@ -360,6 +381,10 @@ func from_dict(data: Dictionary) -> void:
 	var codex_data: Variant = data.get("codex", {})
 	if codex != null and codex_data is Dictionary:
 		codex.from_dict(codex_data as Dictionary)
+
+	var quests_data: Variant = data.get("quests", {})
+	if quests != null and quests_data is Dictionary:
+		quests.from_dict(quests_data as Dictionary)
 
 	var item_db: ItemDB = GameDB.items
 	inventory.clear()
@@ -398,6 +423,23 @@ func from_dict(data: Dictionary) -> void:
 				var eq_inst: EquipmentData = created_item as EquipmentData
 				eq_inst.enchant_level = ench_lvl
 				equip_item(eq_inst, int(slot_key))
+
+	_ensure_hotbar_initialized()
+	var saved_hotbar: Variant = data.get("hotbar_slots", [])
+	if saved_hotbar is Array:
+		var raw_hb: Array = saved_hotbar as Array
+		for i: int in range(HOTBAR_SLOT_COUNT):
+			if i < raw_hb.size() and raw_hb[i] is Dictionary:
+				var slot_d: Dictionary = raw_hb[i] as Dictionary
+				var k: String = str(slot_d.get("kind", ""))
+				var target_id: String = str(slot_d.get("id", ""))
+				if (k == "item" or k == "skill") and not target_id.is_empty():
+					hotbar_slots[i] = {"kind": k, "id": target_id}
+				else:
+					hotbar_slots[i] = {}
+			else:
+				hotbar_slots[i] = {}
+	hotbar_updated.emit()
 
 ## Програмна прив'язка клавіш A та D до стандартних дій руху вліво/вправо
 func _ensure_movement_inputs() -> void:
@@ -819,7 +861,7 @@ func unequip_to_inventory(slot: int) -> bool:
 		inventory_updated.emit()
 	return true
 
-## Використання витратного предмета з інвентарю (зілля здоров'я, їжа тощо)
+## Використання витратного предмета з інвентарю (зілля здоров'я, зілля мани, їжа тощо)
 func use_consumable_from_inventory(inventory_index: int) -> bool:
 	if inventory_index < 0 or inventory_index >= inventory.size():
 		return false
@@ -831,20 +873,166 @@ func use_consumable_from_inventory(inventory_index: int) -> bool:
 	if health == null or stats == null or is_dead:
 		return false
 
-	var max_hp: float = maxf(1.0, stats.get_stat("max_health"))
-	if health.current_health >= max_hp:
+	if get_item_cooldown_remaining(item.id) > 0.0:
 		return false
 
-	# Базове лікування для зілля (35% макс. ХП, мінімум 50 ХП)
-	var heal_amount: float = maxf(50.0, max_hp * 0.35)
-	health.heal(heal_amount)
+	var is_mana_potion: bool = item.id == "con_0004" or item.id.to_lower().contains("mana") or item.id.to_lower().contains("_mp")
+	if is_mana_potion:
+		var max_mp: float = maxf(1.0, stats.get_stat("max_mana"))
+		if current_mana >= max_mp - 0.5:
+			return false
+		var mana_amount: float = maxf(35.0, max_mp * 0.35)
+		var prev_mp: float = current_mana
+		restore_mana(mana_amount)
+		var gained_mp: int = int(roundf(current_mana - prev_mp))
+		var settings: GameSettings = GameSettings.get_instance()
+		if gained_mp > 0 and (settings == null or (not settings.hud_hidden and settings.show_heal_numbers)) and get_tree() != null and get_tree().current_scene != null:
+			DamageNumber.spawn(get_tree().current_scene, global_position + Vector2(0.0, -225.0), "+%d MP" % gained_mp, Color(0.45, 0.76, 1.0), false)
+	else:
+		var max_hp: float = maxf(1.0, stats.get_stat("max_health"))
+		if health.current_health >= max_hp:
+			return false
+		# Базове лікування для зілля (35% макс. ХП, мінімум 50 ХП)
+		var heal_amount: float = maxf(50.0, max_hp * 0.35)
+		health.heal(heal_amount)
 
 	item.quantity -= 1
 	if item.quantity <= 0:
 		inventory.remove_at(inventory_index)
 
+	_start_item_cooldown(item.id, POTION_COOLDOWN_SECONDS)
 	inventory_updated.emit()
+	hotbar_updated.emit()
 	return true
+
+# ==============================================================================
+# ПАНЕЛЬ ШВИДКОГО ДОСТУПУ (HOTBAR 1–6: ЗІЛЛЯ HP/MP ТА МАЙБУТНІ СКІЛИ)
+# ==============================================================================
+func _ensure_hotbar_initialized() -> void:
+	while hotbar_slots.size() < HOTBAR_SLOT_COUNT:
+		hotbar_slots.append({})
+	if hotbar_slots.size() > HOTBAR_SLOT_COUNT:
+		hotbar_slots.resize(HOTBAR_SLOT_COUNT)
+
+func get_hotbar_slot(slot_idx: int) -> Dictionary:
+	_ensure_hotbar_initialized()
+	if slot_idx < 0 or slot_idx >= HOTBAR_SLOT_COUNT:
+		return {}
+	return hotbar_slots[slot_idx]
+
+func set_hotbar_item(slot_idx: int, item_id: String) -> bool:
+	_ensure_hotbar_initialized()
+	if slot_idx < 0 or slot_idx >= HOTBAR_SLOT_COUNT or item_id.is_empty():
+		return false
+	var item_db: ItemDB = GameDB.items
+	if item_db != null:
+		var probe: ItemData = item_db.create_item(item_id, 1)
+		if probe == null or probe.type != ItemData.ItemType.CONSUMABLE:
+			return false
+
+	# Прибираємо дубль того самого предмета з іншого слота панелі
+	for i: int in range(HOTBAR_SLOT_COUNT):
+		if i != slot_idx and str(hotbar_slots[i].get("kind", "")) == "item" and str(hotbar_slots[i].get("id", "")) == item_id:
+			hotbar_slots[i] = {}
+
+	hotbar_slots[slot_idx] = {"kind": "item", "id": item_id}
+	hotbar_updated.emit()
+	var save_mgr: SaveManager = SaveManager.get_instance()
+	if save_mgr != null:
+		save_mgr.request_autosave()
+	return true
+
+func assign_item_to_first_free_hotbar_slot(item_id: String) -> int:
+	_ensure_hotbar_initialized()
+	if item_id.is_empty():
+		return -1
+	# Якщо вже є на панелі — повертаємо його слот
+	for i: int in range(HOTBAR_SLOT_COUNT):
+		if str(hotbar_slots[i].get("kind", "")) == "item" and str(hotbar_slots[i].get("id", "")) == item_id:
+			return i
+	# Шукаємо перший вільний слот
+	for i: int in range(HOTBAR_SLOT_COUNT):
+		if hotbar_slots[i].is_empty():
+			if set_hotbar_item(i, item_id):
+				return i
+			return -1
+	# Якщо всі 6 зайняті — перезаписуємо слот 1
+	if set_hotbar_item(0, item_id):
+		return 0
+	return -1
+
+func swap_hotbar_slots(from_idx: int, to_idx: int) -> void:
+	_ensure_hotbar_initialized()
+	if from_idx < 0 or from_idx >= HOTBAR_SLOT_COUNT or to_idx < 0 or to_idx >= HOTBAR_SLOT_COUNT or from_idx == to_idx:
+		return
+	var tmp: Dictionary = hotbar_slots[from_idx]
+	hotbar_slots[from_idx] = hotbar_slots[to_idx]
+	hotbar_slots[to_idx] = tmp
+	hotbar_updated.emit()
+	var save_mgr: SaveManager = SaveManager.get_instance()
+	if save_mgr != null:
+		save_mgr.request_autosave()
+
+func clear_hotbar_slot(slot_idx: int) -> void:
+	_ensure_hotbar_initialized()
+	if slot_idx < 0 or slot_idx >= HOTBAR_SLOT_COUNT:
+		return
+	if hotbar_slots[slot_idx].is_empty():
+		return
+	hotbar_slots[slot_idx] = {}
+	hotbar_updated.emit()
+	var save_mgr: SaveManager = SaveManager.get_instance()
+	if save_mgr != null:
+		save_mgr.request_autosave()
+
+func use_hotbar_slot(slot_idx: int) -> bool:
+	_ensure_hotbar_initialized()
+	if slot_idx < 0 or slot_idx >= HOTBAR_SLOT_COUNT or is_dead:
+		return false
+	var entry: Dictionary = hotbar_slots[slot_idx]
+	var kind: String = str(entry.get("kind", ""))
+	var target_id: String = str(entry.get("id", ""))
+	if kind != "item" or target_id.is_empty():
+		return false
+	if get_item_cooldown_remaining(target_id) > 0.0:
+		return false
+
+	for i: int in range(inventory.size()):
+		var inv_item: ItemData = inventory[i]
+		if inv_item != null and inv_item.id == target_id:
+			return use_consumable_from_inventory(i)
+	return false
+
+func _start_item_cooldown(item_id: String, duration: float) -> void:
+	if item_id.is_empty() or duration <= 0.0:
+		return
+	_item_cooldowns[item_id] = duration
+	_item_cooldown_totals[item_id] = duration
+
+func get_item_cooldown_remaining(item_id: String) -> float:
+	return maxf(0.0, float(_item_cooldowns.get(item_id, 0.0)))
+
+func get_item_cooldown_duration(item_id: String) -> float:
+	return maxf(0.01, float(_item_cooldown_totals.get(item_id, POTION_COOLDOWN_SECONDS)))
+
+func has_active_hotbar_cooldowns() -> bool:
+	return not _item_cooldowns.is_empty()
+
+func _tick_item_cooldowns(delta: float) -> void:
+	if _item_cooldowns.is_empty():
+		return
+	var finished_ids: Array[String] = []
+	for key: Variant in _item_cooldowns.keys():
+		var item_id: String = str(key)
+		var rem: float = float(_item_cooldowns[item_id]) - delta
+		if rem <= 0.0:
+			finished_ids.append(item_id)
+		else:
+			_item_cooldowns[item_id] = rem
+	if not finished_ids.is_empty():
+		for item_id: String in finished_ids:
+			_item_cooldowns.erase(item_id)
+		hotbar_updated.emit()
 
 ## Викидання предмета з інвентарю на землю як окремого фізичного дропу
 func drop_from_inventory(inventory_index: int) -> bool:
@@ -971,7 +1159,8 @@ func _physics_process(delta: float) -> void:
 	else:
 		_footstep_dust_timer = 0.06
 
-	# Пасивна регенерація мани
+	# Пасивна регенерація мани та відлік кулдаунів зілля
+	_tick_item_cooldowns(delta)
 	if stats != null:
 		var max_mp: float = maxf(1.0, stats.get_stat("max_mana"))
 		if current_mana < max_mp:

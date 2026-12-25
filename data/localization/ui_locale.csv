@@ -439,3 +439,31 @@ TARGET_DROP_EMPTY,З цього ворога нічого не випадає.,T
 INV_FULL_NOTICE,Сумка повна — звільніть місце,Bag is full — free up some space,Plecak pełny — zrób miejsce,Geanta este plină — fă loc,Tasche voll — schaffe Platz,Sac plein — libère de la place
 SET_HIT_SPARKS,Іскри при влучанні,Hit Sparks,Iskry przy trafieniu,Scântei la lovitură,Trefferfunken,Étincelles d'impact
 SET_DESC_HIT_SPARKS,"Показувати іскри при влучанні ударів у бою. Можна вимкнути для чистішого кадру або вищої продуктивності.","Show spark particles on combat hits. Disable for a cleaner screen or better performance.","Pokazuj iskry przy trafieniach w walce. Możesz wyłączyć dla czystszego ekranu lub lepszej wydajności.","Afișează scântei la loviturile din luptă. Poți dezactiva pentru un ecran mai curat sau performanță mai bună.","Zeigt Funken bei Kampftreffern. Für ein ruhigeres Bild oder höhere Leistung deaktivierbar.","Affiche des étincelles lors des coups en combat. Désactivez pour un écran plus épuré ou de meilleures performances."
+HOTBAR_EMPTY_TIP,"Слот [%d] — порожній\nПеретягніть сюди зілля з інвентарю","Slot [%d] — empty\nDrag a potion from inventory here","Slot [%d] — pusty\nPrzeciągnij tu miksturę z ekwipunku","Slot [%d] — gol\nTrage o poțiune din inventar aici","Slot [%d] — leer\nTrank aus dem Inventar hierher ziehen","Emplacement [%d] — vide\nGlissez une potion depuis l'inventaire"
+HOTBAR_ITEM_TIP,"%s ×%d\n[%d] або клік — використати • ПКМ — очистити","%s ×%d\n[%d] or click — use • RMB — clear","%s ×%d\n[%d] lub klik — użyj • PPM — wyczyść","%s ×%d\n[%d] sau click — folosește • Click dr. — șterge","%s ×%d\n[%d] oder Klick — benutzen • RMT — leeren","%s ×%d\n[%d] ou clic — utiliser • Clic dr. — vider"
+HOTBAR_EMPTY_COUNT_TIP,"%s (закінчилось)\n[%d] • ПКМ — очистити слот","%s (out of stock)\n[%d] • RMB — clear slot","%s (brak w plecaku)\n[%d] • PPM — wyczyść slot","%s (epuizat)\n[%d] • Click dr. — șterge slotul","%s (aufgebraucht)\n[%d] • RMT — Slot leeren","%s (épuisé)\n[%d] • Clic dr. — vider l'emplacement"
+CARD_BTN_HOTBAR,На панель (1–6),Add to Hotbar (1–6),Na pasek (1–6),Pe bară (1–6),Auf Leiste (1–6),Barre rapide (1–6)
+
+# --- ЖУРНАЛ КВЕСТІВ ---
+QST_JOURNAL_TITLE,ЖУРНАЛ КВЕСТІВ,QUEST JOURNAL,DZIENNIK ZADAŃ,JURNAL DE MISIUNI,QUEST-TAGEBUCH,JOURNAL DES QUÊTES
+QST_TAB_ACTIVE,Активні,Active,Aktywne,Active,Aktiv,Actives
+QST_TAB_COMPLETED,Завершені,Completed,Ukończone,Finalizate,Abgeschlossen,Terminées
+QST_JOURNAL_COUNTER,Активних: %d  |  Виконано: %d,Active: %d  |  Done: %d,Aktywne: %d  |  Ukończone: %d,Active: %d  |  Finalizate: %d,Aktiv: %d  |  Erledigt: %d,Actives : %d  |  Terminées : %d
+QST_EMPTY_ACTIVE,Поки немає активних квестів. Поговоріть із мешканцями хутора зі знаком «!» над головою.,No active quests yet. Talk to villagers with a «!» marker overhead.,Brak aktywnych zadań. Porozmawiaj z mieszkańcami ze znakiem «!» nad głową.,Nu ai misiuni active. Vorbește cu sătenii care au semnul «!» deasupra capului.,Noch keine aktiven Quests. Sprich mit Dorfbewohnern mit «!» über dem Kopf.,Aucune quête active. Parlez aux villageois portant un « ! » au-dessus de la tête.
+QST_EMPTY_COMPLETED,Ви ще не завершили жодного квесту.,You haven't completed any quests yet.,Nie ukończyłeś jeszcze żadnego zadania.,Nu ai finalizat încă nicio misiune.,Du hast noch keine Quest abgeschlossen.,Vous n'avez encore terminé aucune quête.
+QST_STATUS_READY,Готово до здачі!,Ready to turn in!,Gotowe do oddania!,Gata de predat!,Abgabebereit!,Prêt à rendre !
+QST_STATUS_ACTIVE,У процесі,In progress,W trakcie,În desfășurare,In Arbeit,En cours
+QST_STATUS_DONE,Виконано,Completed,Ukończone,Finalizată,Abgeschlossen,Terminée
+QST_LABEL_OBJECTIVE,Ціль,Objective,Cel,Obiectiv,Ziel,Objectif
+QST_LABEL_REWARD,Нагорода,Reward,Nagroda,Recompensă,Belohnung,Récompense
+QST_BTN_ACCEPT,Прийняти квест,Accept Quest,Przyjmij zadanie,Acceptă misiunea,Quest annehmen,Accepter la quête
+QST_BTN_COMPLETE,Забрати нагороду,Claim Reward,Odbierz nagrodę,Revendică recompensa,Belohnung abholen,Récupérer la récompense
+QST_BTN_BACK,Назад,Back,Wstecz,Înapoi,Zurück,Retour
+QST_OBJ_KILL_FMT,Здолати %s: %d / %d,Defeat %s: %d / %d,Pokonaj %s: %d / %d,Învinge %s: %d / %d,Besiege %s: %d / %d,Vaincre %s : %d / %d
+QST_OBJ_COLLECT_FMT,Зібрати %s: %d / %d,Collect %s: %d / %d,Zbierz %s: %d / %d,Colectează %s: %d / %d,Sammle %s: %d / %d,Collecter %s : %d / %d
+QST_OBJ_TALK_FMT,Поговорити з: %s,Talk to: %s,Porozmawiaj z: %s,Vorbește cu: %s,Sprich mit: %s,Parler à : %s
+QST_TURNIN_TO_FMT,Здати: %s,Turn in to: %s,Oddaj: %s,Predă lui: %s,Abgeben bei: %s,Rendre à : %s
+QST_REW_GOLD_FMT,+%d золота,+%d gold,+%d złota,+%d aur,+%d Gold,+%d or
+QST_REW_XP_FMT,+%d досвіду,+%d XP,+%d PD,+%d XP,+%d EP,+%d EXP
+QST_ACCEPTED_MSG,Квест «%s» додано до журналу [J]!,Quest «%s» added to journal [J]!,Zadanie «%s» dodane do dziennika [J]!,Misiunea «%s» a fost adăugată în jurnal [J]!,Quest «%s» im Tagebuch [J] aufgenommen!,Quête « %s » ajoutée au journal [J] !
+QST_COMPLETED_MSG,Квест «%s» виконано!,Quest «%s» completed!,Zadanie «%s» ukończone!,Misiunea «%s» a fost finalizată!,Quest «%s» abgeschlossen!,Quête « %s » terminée !

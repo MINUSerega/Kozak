@@ -244,6 +244,7 @@ func _update_streaming(force_update: bool) -> void:
 	if world_chunk != _current_world_chunk or biome_idx != _current_biome_index or force_update:
 		_current_world_chunk = world_chunk
 		_current_biome_index = biome_idx
+		_update_enemy_chunk_memory(world_chunk)
 		chunk_and_biome_changed.emit(_current_world_chunk, _current_biome_index)
 		
 	var container: Node2D = get_node_or_null("ParallaxWorld") as Node2D
@@ -275,6 +276,24 @@ func _update_streaming(force_update: bool) -> void:
 			for item: CanvasItem in objects_in_chunk:
 				if is_instance_valid(item):
 					item.visible = is_visible_now
+
+## Жива пам'ять чанків: присипляє мобів поза 3 активними чанками й пробуджує їх із точним перерахунком HP/респавну
+func _update_enemy_chunk_memory(active_world_chunk: int) -> void:
+	if get_tree() == null:
+		return
+	var now_sec: float = float(Time.get_ticks_msec()) * 0.001
+	for node: Node in get_tree().get_nodes_in_group("Enemy"):
+		if not (node is Enemy) or not is_instance_valid(node):
+			continue
+		var enemy: Enemy = node as Enemy
+		var enemy_chunk: int = _pos_to_chunk(enemy.get_home_world_x())
+		var should_be_active: bool = abs(enemy_chunk - active_world_chunk) <= active_chunk_radius
+		if should_be_active:
+			if enemy.is_chunk_hibernated():
+				enemy.wake_from_chunk_hibernation(now_sec)
+		else:
+			if not enemy.is_chunk_hibernated():
+				enemy.enter_chunk_hibernation(now_sec)
 
 ## Переводить координату X у номер чанку (Чанк 0: від -2000 до +2000)
 func _pos_to_chunk(x_pos: float) -> int:

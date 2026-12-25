@@ -87,6 +87,8 @@ func validate(item_db: ItemDB) -> Array[String]:
 			issues.append("MonsterDB: Некоректне max_health (<= 0) у моба '%s'." % mob_id)
 		if mob.level < 1:
 			issues.append("MonsterDB: Некоректний рівень (< 1) у моба '%s'." % mob_id)
+		if mob.minion_count > 0 and not mob.minion_id.is_empty() and not _monsters.has(mob.minion_id):
+			issues.append("MonsterDB: У пачці лідера '%s' вказано неіснуючого охоронця '%s'." % [mob_id, mob.minion_id])
 
 		for drop: MonsterDropEntry in mob.drops:
 			if item_db != null and not item_db.has_item(drop.item_id):
@@ -128,6 +130,10 @@ func _load_from_csv() -> void:
 		mob.attack_range = maxf(10.0, CsvUtils.get_float(row, "attack_range", 40.0))
 		mob.attack_speed = maxf(0.1, CsvUtils.get_float(row, "attack_speed", 1.0))
 		mob.respawn_time = maxf(0.5, CsvUtils.get_float(row, "respawn_time", 15.0))
+		mob.social_radius = maxf(0.0, CsvUtils.get_float(row, "social_radius", 0.0))
+		mob.social_group = CsvUtils.get_str(row, "social_group", "")
+		mob.minion_id = CsvUtils.get_str(row, "minion_id", "")
+		mob.minion_count = maxi(0, CsvUtils.get_int(row, "minion_count", 0))
 
 		var drops_raw: String = CsvUtils.get_str(row, "drops")
 		mob.drops = CsvUtils.parse_drop_list(drops_raw)
