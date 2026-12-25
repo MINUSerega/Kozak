@@ -463,6 +463,8 @@ func _execute_salvage(slot_index: int) -> void:
 				received_parts.append("%s x%d" % [res_obj.get_localized_name(), y_qty])
 
 	_player.inventory_updated.emit()
+	if _player.achievements != null:
+		_player.achievements.add_stat("items_salvaged", 1.0, _player)
 	_set_status(LocalizationManager.tf("BS_SALVAGED_FMT", [eq_name, ", ".join(received_parts)]), UIPalette.GOLD_BRIGHT)
 	refresh_all_tabs()
 
@@ -675,6 +677,8 @@ func _execute_enchant(is_equipped: bool, ref_index: int) -> void:
 			save_mgr.request_autosave(true)
 
 		AudioManager.play_sfx("enchant_ok")
+		if _player.achievements != null:
+			_player.achievements.set_max_stat("max_enchant_level", float(eq.enchant_level), _player)
 		_set_status(LocalizationManager.tf("BS_ENCHANT_OK", [eq.get_display_name()]), UIPalette.STAT_POSITIVE)
 	else:
 		var broken_name: String = eq.get_display_name()

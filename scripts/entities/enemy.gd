@@ -503,8 +503,12 @@ func _on_death() -> void:
 				player.call("add_experience", xp_reward)
 			elif player.has_node("ExperienceComponent"):
 				player.get_node("ExperienceComponent").call("add_experience", xp_reward)
-			if player is Player and (player as Player).quests != null:
-				(player as Player).quests.notify_enemy_killed(monster_id)
+			if player is Player:
+				var p_ref: Player = player as Player
+				if p_ref.quests != null:
+					p_ref.quests.notify_enemy_killed(monster_id)
+				if p_ref.achievements != null:
+					p_ref.achievements.add_stat("enemies_killed", 1.0, p_ref)
 			
 		var drops: Array[ItemData] = GameDB.monsters.calculate_loot(monster_id) if GameDB.monsters != null else []
 		if drops.size() > 0 and get_tree().current_scene != null:

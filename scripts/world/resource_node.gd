@@ -265,6 +265,9 @@ func _complete_gathering() -> void:
 				false
 			)
 
+	if _player_in_range != null and qty > 0 and _player_in_range.achievements != null:
+		_player_in_range.achievements.add_stat("resources_gathered", float(qty), _player_in_range)
+
 	resource_gathered.emit(drop_item_id, qty)
 
 	# Візуальний стан виснаження (пеньок / порожня жила) до респавну

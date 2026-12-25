@@ -422,7 +422,7 @@ SET_PROMO_PLACEHOLDER,Введіть промокод...,Enter promo code...,Wpi
 SET_PROMO_BTN,Активувати,Redeem,Aktywuj,Activează,Einlösen,Activer
 SET_DESC_PROMO,"Введіть подарунковий або тестовий промокод, щоб отримати нагороду в активній грі.","Enter a gift or bonus promo code to claim rewards in your active game.","Wpisz kod podarunkowy lub bonusowy, aby odebrać nagrodę w aktywnej grze.","Introdu un cod cadou sau bonus pentru a primi recompense în jocul activ.","Gib einen Geschenk- oder Bonus-Code ein, um Belohnungen im aktiven Spiel zu erhalten.","Entrez un code cadeau ou bonus pour recevoir des récompenses dans la partie active."
 PROMO_ERR_EMPTY,Введіть промокод перед активацією.,Please enter a promo code first.,Najpierw wpisz kod promocyjny.,Introdu mai întâi un cod promoțional.,Bitte gib zuerst einen Promo-Code ein.,Veuillez d'abord saisir un code promo.
-PROMO_ERR_NO_GAME,Спочатку увійдіть у гру (завантажте або почніть світ), щоб активувати промокод.,Enter the game world first to redeem a promo code.,Najpierw wejdź do gry, aby aktywować kod promocyjny.,Intră mai întâi în joc pentru a activa un cod promoțional.,Betritt zuerst die Spielwelt, um einen Promo-Code einzulösen.,Entrez d'abord dans le jeu pour activer un code promo.
+PROMO_ERR_NO_GAME,"Спочатку увійдіть у гру (завантажте або почніть світ), щоб активувати промокод.",Enter the game world first to redeem a promo code.,"Najpierw wejdź do gry, aby aktywować kod promocyjny.",Intră mai întâi în joc pentru a activa un cod promoțional.,"Betritt zuerst die Spielwelt, um einen Promo-Code einzulösen.",Entrez d'abord dans le jeu pour activer un code promo.
 PROMO_ERR_INVALID,Невірний або неактивний промокод.,Invalid or inactive promo code.,Nieprawidłowy lub nieaktywny kod promocyjny.,Cod promoțional invalid sau inactiv.,Ungültiger oder inaktiver Promo-Code.,Code promo invalide ou inactif.
 PROMO_ERR_USED,Цей промокод уже активовано в цьому збереженні.,This promo code has already been redeemed in this save.,Ten kod promocyjny został już aktywowany w tym zapisie.,Acest cod promoțional a fost deja activat în această salvare.,Dieser Promo-Code wurde in diesem Spielstand bereits eingelöst.,Ce code promo a déjà été activé dans cette sauvegarde.
 PROMO_ERR_NOT_STARTED,Термін дії цього промокоду ще не настав.,This promo code is not active yet.,Ten kod promocyjny nie jest jeszcze aktywny.,Acest cod promoțional nu este încă activ.,Dieser Promo-Code ist noch nicht aktiv.,Ce code promo n'est pas encore actif.
@@ -467,3 +467,35 @@ QST_REW_GOLD_FMT,+%d золота,+%d gold,+%d złota,+%d aur,+%d Gold,+%d or
 QST_REW_XP_FMT,+%d досвіду,+%d XP,+%d PD,+%d XP,+%d EP,+%d EXP
 QST_ACCEPTED_MSG,Квест «%s» додано до журналу [J]!,Quest «%s» added to journal [J]!,Zadanie «%s» dodane do dziennika [J]!,Misiunea «%s» a fost adăugată în jurnal [J]!,Quest «%s» im Tagebuch [J] aufgenommen!,Quête « %s » ajoutée au journal [J] !
 QST_COMPLETED_MSG,Квест «%s» виконано!,Quest «%s» completed!,Zadanie «%s» ukończone!,Misiunea «%s» a fost finalizată!,Quest «%s» abgeschlossen!,Quête « %s » terminée !
+
+# --- СУПУТНИК (ПЕТ-ЛУТЕР) ---
+SM_QUESTS_SUB,Активні та виконані,Active & completed,Aktywne i ukończone,Active și finalizate,Aktiv & abgeschlossen,Actives et terminées
+SM_PET_TITLE,Супутник,Companion,Towarzysz,Companion,Begleiter,Compagnon
+SM_PET_SUB,Автозбір дропу,Auto-loot pet,Auto-zbieranie łupu,Pradă automată,Beute-Begleiter,Ramassage auto
+PET_DEFAULT_NAME,Сірко,Sirko,Sirko,Sirko,Sirko,Sirko
+PET_SUMMONED_MSG,✦ Супутник Сірко покликаний (автозбір луту),✦ Companion Sirko summoned (auto-loot),✦ Towarzysz Sirko przyzwany (auto-łup),✦ Companionul Sirko a fost chemat (pradă auto),✦ Begleiter Sirko gerufen (Auto-Beute),✦ Compagnon Sirko invoqué (ramassage auto)
+PET_DISMISSED_MSG,✦ Супутник Сірко відпочиває,✦ Companion Sirko dismissed,✦ Towarzysz Sirko odpoczywa,✦ Companionul Sirko se odihnește,✦ Begleiter Sirko ruht sich aus,✦ Compagnon Sirko se repose
+
+# --- ДОСЯГНЕННЯ ТА СТАТИСТИКА ---
+SM_ACH_TITLE,Досягнення,Achievements,Osiągnięcia,Realizări,Erfolge,Succès
+SM_ACH_SUB,Трофеї та статистика,Trophies & stats,Trofea i statystyki,Trofee și statistici,Trophäen & Statistik,Trophées et stats
+ACH_WINDOW_TITLE,ДОСЯГНЕННЯ ТА СТАТИСТИКА,ACHIEVEMENTS & STATISTICS,OSIĄGNIĘCIA I STATYSTYKI,REALIZĂRI ȘI STATISTICI,ERFOLGE & STATISTIK,SUCCÈS ET STATISTIQUES
+ACH_TAB_LIST,Досягнення,Achievements,Osiągnięcia,Realizări,Erfolge,Succès
+ACH_TAB_STATS,Статистика,Statistics,Statystyki,Statistici,Statistik,Statistiques
+ACH_PROGRESS_COUNTER,Відкрито: %d / %d,Unlocked: %d / %d,Odblokowano: %d / %d,Deblocate: %d / %d,Freigeschaltet: %d / %d,Débloqués : %d / %d
+ACH_EMPTY_LIST,Список досягнень порожній.,No achievements available.,Brak dostępnych osiągnięć.,Nu există realizări disponibile.,Keine Erfolge verfügbar.,Aucun succès disponible.
+ACH_STATUS_UNLOCKED,Розблоковано,Unlocked,Odblokowano,Deblocat,Freigeschaltet,Débloqué
+ACH_BANNER_HEADER,✦ ДОСЯГНЕННЯ РОЗБЛОКОВАНО!,✦ ACHIEVEMENT UNLOCKED!,✦ OSIĄGNIĘCIE ODBLOKOWANE!,✦ REALIZARE DEBLOCATĂ!,✦ ERFOLG FREIGESCHALTET!,✦ SUCCÈS DÉBLOQUÉ !
+ACH_REW_PREM_FMT,+%d самоцвітів,+%d gems,+%d klejnotów,+%d nestemate,+%d Edelsteine,+%d gemmes
+ACH_UNIT_M,м,m,m,m,m,m
+ACH_UNIT_KM,км,km,km,km,km,km
+ACH_STAT_KILLS,Здолано ворогів,Enemies defeated,Pokonani wrogowie,Inamici învinși,Besiegte Gegner,Ennemis vaincus
+ACH_STAT_DISTANCE,Пройдена відстань,Distance traveled,Przebyty dystans,Distanță parcursă,Zurückgelegte Strecke,Distance parcourue
+ACH_STAT_RESOURCES,Зібрано ресурсів,Resources gathered,Zebrane surowce,Resurse colectate,Gesammelte Rohstoffe,Ressources récoltées
+ACH_STAT_MAX_ENCHANT,Рекорд заточки,Highest enchant,Rekord ulepszenia,Record îmbunătățire,Höchste Verzauberung,Record d'enchantement
+ACH_STAT_GOLD,Зароблено золота,Total gold earned,Zarobione złoto,Aur total câștigat,Gesammeltes Gold,Or total gagné
+ACH_STAT_QUESTS,Виконано квестів,Quests completed,Ukończone zadania,Misiuni finalizate,Abgeschlossene Quests,Quêtes terminées
+ACH_STAT_CRAFTED,Створено предметів,Items crafted,Wytworzone przedmioty,Obiecte create,Hergestellte Gegenstände,Objets fabriqués
+ACH_STAT_SALVAGED,Розібрано спорядження,Gear salvaged,Rozłożony ekwipunek,Echipament demontat,Zerlegte Ausrüstung,Équipement recyclé
+ACH_STAT_PLAYTIME,Час у пригоді,Time played,Czas gry,Timp jucat,Spielzeit,Temps de jeu
+ACH_STAT_UNLOCKED,Відкрито досягнень,Achievements unlocked,Odblokowane osiągnięcia,Realizări deblocate,Freigeschaltete Erfolge,Succès débloqués

@@ -169,6 +169,8 @@ func turn_in_quest(quest_id: String, player: Player) -> Dictionary:
 
 	quest_completed.emit(quest_id)
 	AudioManager.play_sfx("quest_complete")
+	if player.achievements != null:
+		player.achievements.add_stat("quests_completed", 1.0, player)
 	quests_updated.emit()
 
 	var save_mgr: SaveManager = SaveManager.get_instance()

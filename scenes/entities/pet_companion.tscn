@@ -1,0 +1,17 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/entities/pet_companion.gd" id="1_script"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_pet"]
+size = Vector2(36, 34)
+
+[node name="PetCompanion" type="CharacterBody2D"]
+z_index = 4
+collision_layer = 0
+script = ExtResource("1_script")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+position = Vector2(0, -17)
+shape = SubResource("RectangleShape2D_pet")
+
+[node name="Visuals" type="Node2D" parent="."]

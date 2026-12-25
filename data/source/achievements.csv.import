@@ -1,0 +1,19 @@
+[remap]
+
+importer="csv_translation"
+type="Translation"
+uid="uid://dggme51us5wv8"
+
+[deps]
+
+files=["res://data/source/achievements.steam.translation", "res://data/source/achievements.title.translation", "res://data/source/achievements.description.translation", "res://data/source/achievements.stat.translation", "res://data/source/achievements.target.translation", "res://data/source/achievements.reward.translation", "res://data/source/achievements.reward.translation", "res://data/source/achievements.reward.translation"]
+
+source_file="res://data/source/achievements.csv"
+dest_files=["res://data/source/achievements.steam.translation", "res://data/source/achievements.title.translation", "res://data/source/achievements.description.translation", "res://data/source/achievements.stat.translation", "res://data/source/achievements.target.translation", "res://data/source/achievements.reward.translation", "res://data/source/achievements.reward.translation", "res://data/source/achievements.reward.translation"]
+
+[params]
+
+compress=1
+delimiter=0
+unescape_keys=false
+unescape_translations=true

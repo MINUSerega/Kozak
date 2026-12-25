@@ -30,9 +30,10 @@ const SFX_PROFILES: Dictionary = {
 	"enchant_fail":   {"pitch": 0.03, "cooldown": 0.20, "db": 0.0},
 	"craft_ok":       {"pitch": 0.04, "cooldown": 0.15, "db": -1.0},
 	"gold_coin":      {"pitch": 0.06, "cooldown": 0.08, "db": -2.0},
-	"quest_accept":   {"pitch": 0.00, "cooldown": 0.25, "db": -1.0},
-	"quest_complete": {"pitch": 0.00, "cooldown": 0.25, "db": 0.0},
-	"gather_hit":     {"pitch": 0.08, "cooldown": 0.10, "db": -2.5}
+	"quest_accept":      {"pitch": 0.00, "cooldown": 0.25, "db": -1.0},
+	"quest_complete":    {"pitch": 0.00, "cooldown": 0.25, "db": 0.0},
+	"achievement_unlock":{"pitch": 0.00, "cooldown": 0.30, "db": 0.5},
+	"gather_hit":        {"pitch": 0.08, "cooldown": 0.10, "db": -2.5}
 }
 
 static var _instance: AudioManager = null

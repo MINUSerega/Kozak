@@ -10,6 +10,7 @@ var npcs: NpcDB = null
 var recipes: RecipeDB = null
 var codex: CodexDB = null
 var quests: QuestDB = null
+var achievements: AchievementDB = null
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
@@ -38,6 +39,10 @@ func _ready() -> void:
 	quests.name = "QuestDB"
 	add_child(quests)
 
+	achievements = AchievementDB.new()
+	achievements.name = "AchievementDB"
+	add_child(achievements)
+
 	# У debug-режимі автоматично перевіряємо цілісність усіх таблиць та зв'язків при старті гри
 	if OS.is_debug_build():
 		validate_all(true)
@@ -57,6 +62,8 @@ func reload_all() -> Array[String]:
 		codex.reload_database()
 	if quests != null:
 		quests.reload_database()
+	if achievements != null:
+		achievements.reload_database()
 
 	var issues: Array[String] = validate_all(true)
 	databases_reloaded.emit()
@@ -78,6 +85,8 @@ func validate_all(log_warnings: bool = false) -> Array[String]:
 		issues.append_array(codex.validate(items))
 	if quests != null:
 		issues.append_array(quests.validate(items, monsters, npcs))
+	if achievements != null:
+		issues.append_array(achievements.validate())
 
 	# Додаткова перевірка предметів у реєстрі промокодів
 	if items != null:
@@ -108,4 +117,5 @@ func get_summary_text() -> String:
 	var r_cnt: int = recipes.get_count() if recipes != null else 0
 	var c_cnt: int = codex.get_count() if codex != null else 0
 	var q_cnt: int = quests.get_count() if quests != null else 0
-	return "Items: %d | Mobs: %d | NPCs: %d | Recipes: %d | Codex: %d | Quests: %d" % [i_cnt, m_cnt, n_cnt, r_cnt, c_cnt, q_cnt]
+	var a_cnt: int = achievements.get_count() if achievements != null else 0
+	return "Items: %d | Mobs: %d | NPCs: %d | Recipes: %d | Codex: %d | Quests: %d | Ach: %d" % [i_cnt, m_cnt, n_cnt, r_cnt, c_cnt, q_cnt, a_cnt]

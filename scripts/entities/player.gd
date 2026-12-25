@@ -10,6 +10,8 @@ signal inventory_updated
 signal inventory_full
 ## Оновилися прив'язки або кулдаун панелі швидкого доступу 1–6
 signal hotbar_updated
+## Виклик або відкликання супутника-лутера (пета)
+signal pet_state_changed(is_summoned: bool, pet_id: String)
 signal equipment_changed
 signal gold_changed(new_gold: int)
 signal premium_currency_changed(new_amount: int)
@@ -22,8 +24,11 @@ signal experience_changed(current_xp: int, xp_to_next: int)
 @export var hero_name: String = "Герой"
 ## Сцена мішечка луту при викиданні предмета з інвентарю (опціонально)
 @export var loot_bag_scene: PackedScene
+## Сцена супутника-лутера (пета)
+@export var pet_scene: PackedScene
 
 const FALLBACK_LOOT_BAG_PATH: String = "res://scenes/entities/loot_bag.tscn"
+const FALLBACK_PET_SCENE_PATH: String = "res://scenes/entities/pet_companion.tscn"
 const BASE_INVENTORY_SLOTS: int = 32
 const TOTAL_DISPLAY_SLOTS: int = 80
 const INVENTORY_COLUMNS: int = 8
@@ -41,6 +46,10 @@ var hotbar_slots: Array[Dictionary] = []
 # Активні кулдауни витратних предметів за ID: { item_id: remaining_seconds }
 var _item_cooldowns: Dictionary = {}
 var _item_cooldown_totals: Dictionary = {}
+# Супутник-лутер (Save-Ready)
+var active_pet_id: String = "pet_0001"
+var is_pet_summoned: bool = true
+var _pet_node: PetCompanion = null
 var gold: int = 0
 ## Тимчасова преміум-валюта (Save-Ready)
 var premium_currency: int = 0
@@ -54,6 +63,7 @@ var experience: ExperienceComponent = null
 var equipment_visuals: EquipmentVisuals = null
 var codex: CodexComponent = null
 var quests: QuestComponent = null
+var achievements: AchievementComponent = null
 
 # --- ВУЗЛИ ГРАВЦЯ (Збережено структуру player.tscn) ---
 @onready var visuals: Node2D = $Visuals as Node2D
@@ -74,6 +84,8 @@ const ENEMY_LAYER: int = 3
 const ANIMATION_BASE_SPEED: float = 200.0
 const LOOT_PICKUP_RANGE: float = 155.0
 const LOOT_CLICK_PICKUP_RANGE: float = 230.0
+const PIXELS_PER_METER: float = 64.0
+const STAT_FLUSH_INTERVAL_SEC: float = 1.0
 
 var is_attacking: bool = false
 var is_dead: bool = false
@@ -85,6 +97,9 @@ var _touch_move_axis: float = 0.0
 var _loot_hold_timer: float = 0.0
 var _last_inventory_full_notice_msec: int = -100000
 var _footstep_dust_timer: float = 0.06
+var _last_tracked_pos_x: float = 0.0
+var _pending_walk_px: float = 0.0
+var _stat_flush_timer: float = 0.0
 
 func _ready() -> void:
 	add_to_group("Player")
@@ -112,10 +127,13 @@ func _ready() -> void:
 	_setup_equipment_visuals()
 	_setup_codex_component()
 	_setup_quest_component()
+	_setup_achievement_component()
 	_bind_ui_settings()
 	_ensure_hotbar_initialized()
+	call_deferred("_sync_pet_companion")
 	
 	spawn_point = global_position
+	_last_tracked_pos_x = global_position.x
 	
 	if weapon_sprite != null:
 		_default_weapon_texture = weapon_sprite.texture
@@ -205,6 +223,13 @@ func _setup_quest_component() -> void:
 		quests.name = "QuestComponent"
 		add_child(quests)
 
+func _setup_achievement_component() -> void:
+	achievements = get_node_or_null("AchievementComponent") as AchievementComponent
+	if achievements == null:
+		achievements = AchievementComponent.new()
+		achievements.name = "AchievementComponent"
+		add_child(achievements)
+
 func _on_codex_collection_completed(_codex_id: String, _title: String, bonus_label: String) -> void:
 	var settings: GameSettings = GameSettings.get_instance()
 	if settings != null:
@@ -280,6 +305,8 @@ func add_gold(amount: int) -> void:
 		return
 	gold += amount
 	gold_changed.emit(gold)
+	if achievements != null:
+		achievements.add_stat("gold_earned", float(amount), self)
 
 ## Списання золота гравця (повертає false, якщо коштів недостатньо)
 func spend_gold(amount: int) -> bool:
@@ -360,9 +387,12 @@ func to_dict() -> Dictionary:
 		"experience": experience.to_dict() if experience != null else {},
 		"codex": codex.to_dict() if codex != null else {},
 		"quests": quests.to_dict() if quests != null else {},
+		"achievements": achievements.to_dict() if achievements != null else {},
 		"inventory": inv_array,
 		"equipped_items": equip_dict,
-		"hotbar_slots": hotbar_slots.duplicate(true)
+		"hotbar_slots": hotbar_slots.duplicate(true),
+		"pet_id": active_pet_id,
+		"pet_summoned": is_pet_summoned
 	}
 
 ## Відновлення стану гравця зі збереження
@@ -371,6 +401,8 @@ func from_dict(data: Dictionary) -> void:
 		float(data.get("position_x", spawn_point.x)),
 		float(data.get("position_y", spawn_point.y))
 	)
+	_last_tracked_pos_x = global_position.x
+	_pending_walk_px = 0.0
 	snap_camera_immediately()
 	gold = maxi(0, int(data.get("gold", 0)))
 	gold_changed.emit(gold)
@@ -388,6 +420,10 @@ func from_dict(data: Dictionary) -> void:
 	var quests_data: Variant = data.get("quests", {})
 	if quests != null and quests_data is Dictionary:
 		quests.from_dict(quests_data as Dictionary)
+
+	var ach_data: Variant = data.get("achievements", {})
+	if achievements != null and ach_data is Dictionary:
+		achievements.from_dict(ach_data as Dictionary)
 
 	var item_db: ItemDB = GameDB.items
 	inventory.clear()
@@ -443,6 +479,12 @@ func from_dict(data: Dictionary) -> void:
 			else:
 				hotbar_slots[i] = {}
 	hotbar_updated.emit()
+
+	active_pet_id = str(data.get("pet_id", "pet_0001"))
+	if active_pet_id.is_empty():
+		active_pet_id = "pet_0001"
+	is_pet_summoned = bool(data.get("pet_summoned", true))
+	call_deferred("_sync_pet_companion")
 
 ## Програмна прив'язка клавіш A та D до стандартних дій руху вліво/вправо
 func _ensure_movement_inputs() -> void:
@@ -1039,6 +1081,55 @@ func _tick_item_cooldowns(delta: float) -> void:
 			_item_cooldowns.erase(item_id)
 		hotbar_updated.emit()
 
+# ==============================================================================
+# СУПУТНИК-ЛУТЕР (ПЕТ: ВИКЛИК / ВІДКЛИКАННЯ ТА АВТОЗБІР ДРОПУ)
+# ==============================================================================
+func toggle_pet() -> bool:
+	set_pet_summoned(not is_pet_summoned)
+	return is_pet_summoned
+
+func set_pet_summoned(summoned: bool) -> void:
+	is_pet_summoned = summoned
+	_sync_pet_companion()
+	pet_state_changed.emit(is_pet_summoned, active_pet_id)
+	var save_mgr: SaveManager = SaveManager.get_instance()
+	if save_mgr != null:
+		save_mgr.request_autosave()
+
+func _sync_pet_companion() -> void:
+	if not is_inside_tree():
+		return
+	if not is_pet_summoned:
+		if _pet_node != null and is_instance_valid(_pet_node):
+			_pet_node.queue_free()
+		_pet_node = null
+		return
+
+	if _pet_node != null and is_instance_valid(_pet_node):
+		_pet_node.pet_id = active_pet_id
+		_pet_node.bind_owner(self)
+		return
+
+	var parent_node: Node = get_parent()
+	if parent_node == null:
+		return
+
+	var packed: PackedScene = pet_scene
+	if packed == null and ResourceLoader.exists(FALLBACK_PET_SCENE_PATH):
+		packed = load(FALLBACK_PET_SCENE_PATH) as PackedScene
+
+	var pet_inst: PetCompanion = null
+	if packed != null:
+		pet_inst = packed.instantiate() as PetCompanion
+	if pet_inst == null:
+		pet_inst = PetCompanion.new()
+
+	pet_inst.name = "PetCompanion"
+	pet_inst.pet_id = active_pet_id
+	parent_node.add_child(pet_inst)
+	pet_inst.bind_owner(self)
+	_pet_node = pet_inst
+
 ## Викидання предмета з інвентарю на землю як окремого фізичного дропу
 func drop_from_inventory(inventory_index: int) -> bool:
 	if inventory_index < 0 or inventory_index >= inventory.size():
@@ -1152,6 +1243,18 @@ func _physics_process(delta: float) -> void:
 
 	move_and_slide()
 	_update_animation_state()
+
+	# Пакетний підрахунок пройденої відстані та часу гри (ігноруємо телепорти > 400 px за кадр)
+	var step_dx: float = absf(global_position.x - _last_tracked_pos_x)
+	_last_tracked_pos_x = global_position.x
+	if step_dx > 0.01 and step_dx < 400.0:
+		_pending_walk_px += step_dx
+	_stat_flush_timer += delta
+	if _stat_flush_timer >= STAT_FLUSH_INTERVAL_SEC:
+		if achievements != null:
+			achievements.record_travel_and_time(_pending_walk_px / PIXELS_PER_METER, _stat_flush_timer, self)
+		_pending_walk_px = 0.0
+		_stat_flush_timer = 0.0
 
 	# М'який пил з-під ніг на лінії землі Y = 0 під час бігу
 	if is_on_floor() and absf(velocity.x) > 45.0:
@@ -1378,8 +1481,12 @@ func respawn() -> void:
 	if visuals != null:
 		visuals.modulate = Color(1.0, 1.0, 1.0, 0.45 if is_invisible else 1.0)
 	global_position = spawn_point
+	_last_tracked_pos_x = global_position.x
+	_pending_walk_px = 0.0
 	velocity = Vector2.ZERO
 	snap_camera_immediately()
+	if _pet_node != null and is_instance_valid(_pet_node):
+		_pet_node.snap_to_owner()
 	if health != null:
 		health.heal(99999.0)
 		health_changed.emit(health.current_health)

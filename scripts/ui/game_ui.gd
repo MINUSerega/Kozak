@@ -90,6 +90,14 @@ var _shop_window: ShopWindow = null
 var _blacksmith_window: BlacksmithWindow = null
 var _codex_window: CodexWindow = null
 var _quest_window: QuestWindow = null
+var _achievement_window: AchievementWindow = null
+var _ach_banner_panel: PanelContainer = null
+var _ach_banner_header: Label = null
+var _ach_banner_title: Label = null
+var _ach_banner_reward: Label = null
+var _ach_banner_queue: Array[AchievementData] = []
+var _ach_banner_playing: bool = false
+var _ach_banner_tween: Tween = null
 var _side_menu_drawer: SideMenuDrawer = null
 var _confirm_dialog: ConfirmDialog = null
 var _delete_confirm_overlay: Control = null
@@ -236,6 +244,11 @@ func bind_player(target_player: Player) -> void:
 		player_node.codex.codex_updated.connect(_on_inventory_or_equipment_changed)
 	if player_node.quests != null and not player_node.quests.quests_updated.is_connected(_on_quests_updated):
 		player_node.quests.quests_updated.connect(_on_quests_updated)
+	if player_node.achievements != null:
+		if not player_node.achievements.achievement_unlocked.is_connected(_on_achievement_unlocked):
+			player_node.achievements.achievement_unlocked.connect(_on_achievement_unlocked)
+		if not player_node.achievements.stats_updated.is_connected(_on_achievements_stats_updated):
+			player_node.achievements.stats_updated.connect(_on_achievements_stats_updated)
 
 	if player_node.stats != null and player_node.health != null and health_bar != null:
 		var max_hp_init: float = player_node.stats.get_stat("max_health")
@@ -282,6 +295,7 @@ func _update_adaptive_hud(delta: float) -> void:
 		or (windows != null and windows.visible)
 		or (_codex_window != null and _codex_window.visible)
 		or (_quest_window != null and _quest_window.visible)
+		or (_achievement_window != null and _achievement_window.visible)
 		or (_side_menu_drawer != null and _side_menu_drawer.is_menu_open())
 		or (_settings_window != null and _settings_window.visible)
 		or _is_any_npc_window_open()
@@ -679,6 +693,14 @@ func _setup_dynamic_ui_panels() -> void:
 		add_child(_quest_window)
 	_quest_window.closed.connect(_on_quests_closed)
 
+	_achievement_window = get_node_or_null("AchievementWindow") as AchievementWindow
+	if _achievement_window == null:
+		_achievement_window = AchievementWindow.instantiate_scene()
+		add_child(_achievement_window)
+	_achievement_window.closed.connect(_on_achievements_closed)
+
+	_build_achievement_banner()
+
 	_side_menu_drawer = get_node_or_null("SideMenuDrawer") as SideMenuDrawer
 	if _side_menu_drawer == null:
 		_side_menu_drawer = SideMenuDrawer.instantiate_scene()
@@ -686,6 +708,8 @@ func _setup_dynamic_ui_panels() -> void:
 	_side_menu_drawer.inventory_requested.connect(_on_side_menu_inventory_requested)
 	_side_menu_drawer.character_requested.connect(_on_side_menu_character_requested)
 	_side_menu_drawer.codex_requested.connect(_on_side_menu_codex_requested)
+	_side_menu_drawer.pet_requested.connect(_on_side_menu_pet_requested)
+	_side_menu_drawer.achievements_requested.connect(_on_side_menu_achievements_requested)
 	_side_menu_drawer.coming_soon_requested.connect(_on_side_menu_coming_soon_requested)
 	_side_menu_drawer.settings_requested.connect(_on_side_menu_settings_requested)
 	_side_menu_drawer.main_menu_requested.connect(_on_quit_pressed)
@@ -1311,8 +1335,9 @@ func _sync_touch_controls_state() -> void:
 	var npc_ui_open: bool = _is_any_npc_window_open()
 	var codex_open: bool = _codex_window != null and _codex_window.visible
 	var quests_open: bool = _quest_window != null and _quest_window.visible
+	var ach_open: bool = _achievement_window != null and _achievement_window.visible
 	var side_menu_open: bool = _side_menu_drawer != null and _side_menu_drawer.is_menu_open()
-	_touch_controls.set_gameplay_active(not hide_all and not inv_open and not game_paused and not dead_open and not settings_open and not npc_ui_open and not codex_open and not quests_open and not side_menu_open)
+	_touch_controls.set_gameplay_active(not hide_all and not inv_open and not game_paused and not dead_open and not settings_open and not npc_ui_open and not codex_open and not quests_open and not ach_open and not side_menu_open)
 
 func _is_any_npc_window_open() -> bool:
 	return (
@@ -1389,6 +1414,8 @@ func toggle_codex() -> void:
 			toggle_inventory()
 		if _quest_window != null and _quest_window.visible:
 			_quest_window.close_quests()
+		if _achievement_window != null and _achievement_window.visible:
+			_achievement_window.close_achievements()
 		close_npc_windows()
 		_codex_window.open_codex(player_node)
 		_sync_touch_controls_state()
@@ -1412,12 +1439,174 @@ func toggle_quests() -> void:
 			toggle_inventory()
 		if _codex_window != null and _codex_window.visible:
 			_codex_window.close_codex()
+		if _achievement_window != null and _achievement_window.visible:
+			_achievement_window.close_achievements()
 		close_npc_windows()
 		_quest_window.open_quests(player_node)
 		_sync_touch_controls_state()
 
 func _on_quests_closed() -> void:
 	_sync_touch_controls_state()
+
+## Відкриття або закриття вікна Досягнень та Статистики (клавіша Y або плитка Бокового меню)
+func toggle_achievements() -> void:
+	if _achievement_window == null or player_node == null or not is_instance_valid(player_node):
+		return
+	if _achievement_window.visible:
+		_achievement_window.close_achievements()
+	else:
+		var settings: GameSettings = GameSettings.get_instance()
+		if settings != null and settings.hud_hidden:
+			settings.toggle_hud_hidden()
+		if _side_menu_drawer != null and _side_menu_drawer.is_menu_open():
+			_side_menu_drawer.close_menu(true)
+		if windows != null and windows.visible:
+			toggle_inventory()
+		if _codex_window != null and _codex_window.visible:
+			_codex_window.close_codex()
+		if _quest_window != null and _quest_window.visible:
+			_quest_window.close_quests()
+		close_npc_windows()
+		_achievement_window.open_achievements(player_node)
+		_sync_touch_controls_state()
+
+func _on_achievements_closed() -> void:
+	_sync_touch_controls_state()
+
+func _on_achievements_stats_updated() -> void:
+	if _achievement_window != null and _achievement_window.visible:
+		_achievement_window.refresh_all()
+
+func _on_achievement_unlocked(ach: AchievementData) -> void:
+	if ach == null:
+		return
+	_ach_banner_queue.append(ach)
+	if not _ach_banner_playing:
+		_play_next_achievement_banner()
+	if _achievement_window != null and _achievement_window.visible:
+		_achievement_window.refresh_all()
+
+## Створює святковий Ink-Wash банер «✦ Досягнення розблоковано!» поверх HUD
+func _build_achievement_banner() -> void:
+	if gameplay_hud == null:
+		return
+	_ach_banner_panel = PanelContainer.new()
+	_ach_banner_panel.name = "HUDAchievementBanner"
+	_ach_banner_panel.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	_ach_banner_panel.anchor_left = 0.5
+	_ach_banner_panel.anchor_right = 0.5
+	_ach_banner_panel.offset_left = -225.0
+	_ach_banner_panel.offset_right = 225.0
+	_ach_banner_panel.offset_top = -96.0
+	_ach_banner_panel.offset_bottom = -8.0
+	_ach_banner_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_ach_banner_panel.hide()
+
+	var st: StyleBoxTexture = StyleBoxTexture.new()
+	const SUBPANEL_TEX: String = "res://ui/sprites/subpanel_ink.png"
+	if ResourceLoader.exists(SUBPANEL_TEX):
+		st.texture = load(SUBPANEL_TEX) as Texture2D
+	st.texture_margin_left = 18.0
+	st.texture_margin_right = 18.0
+	st.texture_margin_top = 14.0
+	st.texture_margin_bottom = 14.0
+	st.content_margin_left = 16.0
+	st.content_margin_right = 18.0
+	st.content_margin_top = 10.0
+	st.content_margin_bottom = 10.0
+	st.modulate_color = Color(1.08, 1.00, 0.86, 0.96)
+	_ach_banner_panel.add_theme_stylebox_override("panel", st)
+
+	var hbox: HBoxContainer = HBoxContainer.new()
+	hbox.add_theme_constant_override("separation", 12)
+	hbox.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_ach_banner_panel.add_child(hbox)
+
+	var icon_box: TextureRect = TextureRect.new()
+	icon_box.custom_minimum_size = Vector2(42.0, 42.0)
+	icon_box.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	icon_box.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	icon_box.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	icon_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	const ACH_ICON: String = "res://ui/sprites/icons/icon_medal_gold.png"
+	if ResourceLoader.exists(ACH_ICON):
+		icon_box.texture = load(ACH_ICON) as Texture2D
+	hbox.add_child(icon_box)
+
+	var text_col: VBoxContainer = VBoxContainer.new()
+	text_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	text_col.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	text_col.add_theme_constant_override("separation", 2)
+	text_col.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hbox.add_child(text_col)
+
+	_ach_banner_header = Label.new()
+	_ach_banner_header.text = LocalizationManager.t("ACH_BANNER_HEADER")
+	_ach_banner_header.add_theme_font_size_override("font_size", 13)
+	_ach_banner_header.add_theme_color_override("font_color", UIPalette.GOLD_ANTIQUE)
+	_ach_banner_header.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	text_col.add_child(_ach_banner_header)
+
+	_ach_banner_title = Label.new()
+	_ach_banner_title.add_theme_font_size_override("font_size", 18)
+	_ach_banner_title.add_theme_color_override("font_color", UIPalette.GOLD_BRIGHT)
+	_ach_banner_title.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	text_col.add_child(_ach_banner_title)
+
+	_ach_banner_reward = Label.new()
+	_ach_banner_reward.add_theme_font_size_override("font_size", 13)
+	_ach_banner_reward.add_theme_color_override("font_color", UIPalette.STAT_POSITIVE)
+	_ach_banner_reward.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	text_col.add_child(_ach_banner_reward)
+
+	gameplay_hud.add_child(_ach_banner_panel)
+
+func _play_next_achievement_banner() -> void:
+	if _ach_banner_queue.is_empty() or _ach_banner_panel == null:
+		_ach_banner_playing = false
+		return
+	var settings: GameSettings = GameSettings.get_instance()
+	if settings != null and settings.hud_hidden:
+		_ach_banner_queue.clear()
+		_ach_banner_playing = false
+		return
+
+	_ach_banner_playing = true
+	var ach: AchievementData = _ach_banner_queue.pop_front() as AchievementData
+	if _ach_banner_header != null:
+		_ach_banner_header.text = LocalizationManager.t("ACH_BANNER_HEADER")
+	if _ach_banner_title != null:
+		_ach_banner_title.text = ach.title
+	if _ach_banner_reward != null:
+		var rew_str: String = ach.get_reward_summary()
+		_ach_banner_reward.visible = not rew_str.is_empty()
+		_ach_banner_reward.text = rew_str
+
+	var target_top: float = 114.0 if (target_unit_frame != null and target_unit_frame.visible) else 22.0
+	var banner_h: float = 84.0
+	_ach_banner_panel.offset_top = target_top - 44.0
+	_ach_banner_panel.offset_bottom = target_top - 44.0 + banner_h
+	_ach_banner_panel.modulate.a = 0.0
+	_ach_banner_panel.show()
+	UIPalette.apply_current_text_scale(_ach_banner_panel)
+	_wake_adaptive_hud()
+
+	if _ach_banner_tween != null and _ach_banner_tween.is_valid():
+		_ach_banner_tween.kill()
+
+	_ach_banner_tween = create_tween()
+	_ach_banner_tween.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+	_ach_banner_tween.set_parallel(true)
+	_ach_banner_tween.tween_property(_ach_banner_panel, "offset_top", target_top, 0.34).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	_ach_banner_tween.tween_property(_ach_banner_panel, "offset_bottom", target_top + banner_h, 0.34).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	_ach_banner_tween.tween_property(_ach_banner_panel, "modulate:a", 1.0, 0.24)
+	_ach_banner_tween.chain().tween_interval(3.4)
+	_ach_banner_tween.chain().tween_property(_ach_banner_panel, "modulate:a", 0.0, 0.45).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+	_ach_banner_tween.chain().tween_callback(func() -> void:
+		if is_instance_valid(_ach_banner_panel):
+			_ach_banner_panel.hide()
+		_play_next_achievement_banner()
+	)
 
 func _on_quests_updated() -> void:
 	_refresh_all_npc_quest_markers()
@@ -1761,6 +1950,10 @@ func _input(event: InputEvent) -> void:
 			_quest_window.close_quests()
 			get_viewport().set_input_as_handled()
 			return
+		if _achievement_window != null and _achievement_window.visible:
+			_achievement_window.close_achievements()
+			get_viewport().set_input_as_handled()
+			return
 		if _blacksmith_window != null and _blacksmith_window.visible and _blacksmith_window.handle_cancel_input():
 			get_viewport().set_input_as_handled()
 			return
@@ -1791,7 +1984,7 @@ func _input(event: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 			return
 
-	# Гарячі клавіші 1–6 панелі швидкого доступу (банки HP/MP + майбутні скіли) та J для Журналу квестів
+	# Гарячі клавіші 1–6 панелі швидкого доступу, J (Журнал квестів) та P (Виклик/відкликання пета-лутера)
 	if event is InputEventKey:
 		var kev: InputEventKey = event as InputEventKey
 		if kev.pressed and not kev.echo and not kev.ctrl_pressed and not kev.alt_pressed:
@@ -1800,11 +1993,22 @@ func _input(event: InputEvent) -> void:
 					toggle_quests()
 					get_viewport().set_input_as_handled()
 					return
+			if kev.physical_keycode == KEY_P:
+				if not game_paused and (_settings_window == null or not _settings_window.visible) and not _is_any_npc_window_open():
+					toggle_pet()
+					get_viewport().set_input_as_handled()
+					return
+			if kev.physical_keycode == KEY_Y:
+				if not game_paused and (_settings_window == null or not _settings_window.visible):
+					toggle_achievements()
+					get_viewport().set_input_as_handled()
+					return
 			var modal_blocking: bool = (
 				game_paused
 				or (_settings_window != null and _settings_window.visible)
 				or (_codex_window != null and _codex_window.visible)
 				or (_quest_window != null and _quest_window.visible)
+				or (_achievement_window != null and _achievement_window.visible)
 				or _is_any_npc_window_open()
 			)
 			if not modal_blocking and hud_hotbar != null:
@@ -1823,8 +2027,12 @@ func _input(event: InputEvent) -> void:
 					return
 
 	if event.is_action_pressed("inventory"):
-		var codex_open: bool = _codex_window != null and _codex_window.visible
-		if not game_paused and not _is_any_npc_window_open() and not codex_open and (_settings_window == null or not _settings_window.visible):
+		var overlay_open: bool = (
+			(_codex_window != null and _codex_window.visible)
+			or (_quest_window != null and _quest_window.visible)
+			or (_achievement_window != null and _achievement_window.visible)
+		)
+		if not game_paused and not _is_any_npc_window_open() and not overlay_open and (_settings_window == null or not _settings_window.visible):
 			toggle_inventory()
 			get_viewport().set_input_as_handled()
 
@@ -1839,6 +2047,12 @@ func toggle_inventory() -> void:
 	if windows.visible:
 		if _side_menu_drawer != null and _side_menu_drawer.is_menu_open():
 			_side_menu_drawer.close_menu(true)
+		if _codex_window != null and _codex_window.visible:
+			_codex_window.close_codex()
+		if _quest_window != null and _quest_window.visible:
+			_quest_window.close_quests()
+		if _achievement_window != null and _achievement_window.visible:
+			_achievement_window.close_achievements()
 		_refresh_all_ui()
 	else:
 		selected_slot_index = -1
@@ -1900,6 +2114,10 @@ func _on_player_died() -> void:
 	close_npc_windows()
 	if _codex_window != null and _codex_window.visible:
 		_codex_window.close_codex()
+	if _quest_window != null and _quest_window.visible:
+		_quest_window.close_quests()
+	if _achievement_window != null and _achievement_window.visible:
+		_achievement_window.close_achievements()
 	if _item_action_card != null:
 		_item_action_card.close_card()
 	if _settings_window != null:
@@ -1930,6 +2148,10 @@ func toggle_side_menu() -> void:
 		toggle_inventory()
 	if _codex_window != null and _codex_window.visible:
 		_codex_window.close_codex()
+	if _quest_window != null and _quest_window.visible:
+		_quest_window.close_quests()
+	if _achievement_window != null and _achievement_window.visible:
+		_achievement_window.close_achievements()
 	if _is_any_npc_window_open():
 		close_npc_windows()
 
@@ -1958,6 +2180,69 @@ func _on_side_menu_codex_requested() -> void:
 		_side_menu_drawer.close_menu(true)
 	toggle_codex()
 
+func _on_side_menu_pet_requested() -> void:
+	if _side_menu_drawer != null:
+		_side_menu_drawer.close_menu(true)
+	toggle_pet()
+
+func _on_side_menu_achievements_requested() -> void:
+	if _side_menu_drawer != null:
+		_side_menu_drawer.close_menu(true)
+	toggle_achievements()
+
+## Виклик або відкликання супутника-лутера (клавіша P або плитка в Боковому меню)
+func toggle_pet() -> void:
+	if player_node == null or not is_instance_valid(player_node) or player_node.is_dead:
+		return
+	var summoned: bool = player_node.toggle_pet()
+	var msg: String = LocalizationManager.t("PET_SUMMONED_MSG") if summoned else LocalizationManager.t("PET_DISMISSED_MSG")
+	show_feed_notice(msg, UIPalette.GOLD_BRIGHT if summoned else UIPalette.TEXT_SECONDARY)
+
+## Коротке безрамкове повідомлення у нижньому лівому фіді (3 сек)
+func show_feed_notice(text_msg: String, text_color: Color = UIPalette.GOLD_BRIGHT) -> void:
+	if hud_loot_feed == null or text_msg.is_empty():
+		return
+	var settings: GameSettings = GameSettings.get_instance()
+	if settings != null and settings.hud_hidden:
+		return
+	_dim_previous_feed_pills()
+	var pill: PanelContainer = PanelContainer.new()
+	pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	pill.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	var empty_st: StyleBoxEmpty = StyleBoxEmpty.new()
+	empty_st.content_margin_left = 2.0
+	empty_st.content_margin_top = 2.0
+	empty_st.content_margin_right = 4.0
+	empty_st.content_margin_bottom = 2.0
+	pill.add_theme_stylebox_override("panel", empty_st)
+
+	var lbl: Label = Label.new()
+	lbl.text = text_msg
+	lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	lbl.add_theme_font_size_override("font_size", 15)
+	lbl.add_theme_color_override("font_color", text_color)
+	lbl.add_theme_color_override("font_outline_color", UIPalette.TEXT_OUTLINE)
+	lbl.add_theme_color_override("font_shadow_color", Color(0.0, 0.0, 0.0, 0.78))
+	lbl.add_theme_constant_override("outline_size", 4)
+	lbl.add_theme_constant_override("shadow_offset_y", 1)
+	pill.add_child(lbl)
+
+	pill.modulate.a = 0.0
+	hud_loot_feed.add_child(pill)
+	UIPalette.apply_current_text_scale(pill)
+	_wake_adaptive_hud()
+
+	var life_tw: Tween = pill.create_tween()
+	life_tw.tween_property(pill, "modulate:a", 1.0, 0.14).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	life_tw.tween_interval(2.6)
+	life_tw.tween_callback(func() -> void:
+		if is_instance_valid(pill):
+			pill.set_meta("fading_out", true)
+	)
+	life_tw.tween_property(pill, "modulate:a", 0.0, 0.35).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+	life_tw.tween_callback(pill.queue_free)
+
 func _on_side_menu_coming_soon_requested(feature_title_key: String) -> void:
 	if _side_menu_drawer != null:
 		_side_menu_drawer.close_menu(true)
@@ -1981,6 +2266,10 @@ func _on_menu_button_pressed() -> void:
 	# Закриваємо поверхневі вікна, щоб класичне меню паузи відкривалось чисто поверх гри
 	if _codex_window != null and _codex_window.visible:
 		_codex_window.close_codex()
+	if _quest_window != null and _quest_window.visible:
+		_quest_window.close_quests()
+	if _achievement_window != null and _achievement_window.visible:
+		_achievement_window.close_achievements()
 	if _is_any_npc_window_open():
 		close_npc_windows()
 	toggle_pause()

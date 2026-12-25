@@ -79,4 +79,7 @@ static func craft_recipe(recipe_id: String, player: Player) -> ItemData:
 	if recipe.xp_reward > 0:
 		player.add_experience(recipe.xp_reward)
 
+	if player.achievements != null:
+		player.achievements.add_stat("items_crafted", 1.0, player)
+
 	return crafted_item

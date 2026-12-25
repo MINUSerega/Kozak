@@ -5,6 +5,8 @@ class_name SideMenuDrawer
 signal inventory_requested
 signal character_requested
 signal codex_requested
+signal pet_requested
+signal achievements_requested
 signal coming_soon_requested(feature_title_key: String)
 signal settings_requested
 signal main_menu_requested
@@ -31,6 +33,8 @@ const ICON_BAG: String = "res://ui/sprites/icons/icon_inventory_gold.png"
 const ICON_CHARACTER: String = "res://ui/sprites/icons/icon_helmet_gold.png"
 const ICON_CODEX: String = "res://ui/sprites/icons/icon_codex_gold.png"
 const ICON_QUEST: String = "res://ui/sprites/icons/icon_quest_gold.png"
+const ICON_PET: String = "res://ui/sprites/icons/icon_pet_gold.png"
+const ICON_ACHIEVEMENTS: String = "res://ui/sprites/icons/icon_achievements_gold.png"
 const ICON_SKILLS: String = "res://ui/sprites/icons/icon_skills_gold.png"
 const ICON_DAILY: String = "res://ui/sprites/icons/icon_daily_gold.png"
 const ICON_SETTINGS: String = "res://ui/sprites/icons/icon_settings_gold.png"
@@ -116,7 +120,9 @@ func _bind_scene_nodes() -> bool:
 		sections_grid.add_child(_create_compact_tile("SM_INVENTORY", "SM_INV_SUB", "I", ICON_BAG, false, func() -> void: inventory_requested.emit())["button"] as Button)
 		sections_grid.add_child(_create_compact_tile("SM_EQUIP_TITLE", "SM_EQUIP_SUB", "", ICON_CHARACTER, false, func() -> void: character_requested.emit())["button"] as Button)
 		sections_grid.add_child(_create_compact_tile("SM_CODEX", "SM_CODEX_SUB", "K", ICON_CODEX, false, func() -> void: codex_requested.emit())["button"] as Button)
-		sections_grid.add_child(_create_compact_tile("SM_QUESTS_TITLE", "UI_COMING_SOON", "", ICON_QUEST, false, func() -> void: coming_soon_requested.emit("SM_QUESTS_TITLE"))["button"] as Button)
+		sections_grid.add_child(_create_compact_tile("SM_QUESTS_TITLE", "SM_QUESTS_SUB", "J", ICON_QUEST, false, func() -> void: coming_soon_requested.emit("SM_QUESTS_TITLE"))["button"] as Button)
+		sections_grid.add_child(_create_compact_tile("SM_PET_TITLE", "SM_PET_SUB", "P", ICON_PET, false, func() -> void: pet_requested.emit())["button"] as Button)
+		sections_grid.add_child(_create_compact_tile("SM_ACH_TITLE", "SM_ACH_SUB", "Y", ICON_ACHIEVEMENTS, false, func() -> void: achievements_requested.emit())["button"] as Button)
 		sections_grid.add_child(_create_compact_tile("SM_SKILLS_TITLE", "UI_COMING_SOON", "", ICON_SKILLS, false, func() -> void: coming_soon_requested.emit("SM_SKILLS_TITLE"))["button"] as Button)
 		sections_grid.add_child(_create_compact_tile("SM_DAILY_TITLE", "UI_COMING_SOON", "", ICON_DAILY, false, func() -> void: coming_soon_requested.emit("SM_DAILY_TITLE"))["button"] as Button)
 
@@ -390,8 +396,13 @@ func _build_ui() -> void:
 	var codex_row_tile: Dictionary = _create_compact_tile("SM_CODEX", "SM_CODEX_SUB", "K", ICON_CODEX, false, func() -> void: codex_requested.emit())
 	sections_grid.add_child(codex_row_tile["button"] as Button)
 
-	var quests_row_tile: Dictionary = _create_compact_tile("SM_QUESTS_TITLE", "UI_COMING_SOON", "", ICON_QUEST, false, func() -> void: coming_soon_requested.emit("SM_QUESTS_TITLE"))
+	var quests_row_tile: Dictionary = _create_compact_tile("SM_QUESTS_TITLE", "SM_QUESTS_SUB", "J", ICON_QUEST, false, func() -> void: coming_soon_requested.emit("SM_QUESTS_TITLE"))
 	sections_grid.add_child(quests_row_tile["button"] as Button)
+	var pet_row_tile: Dictionary = _create_compact_tile("SM_PET_TITLE", "SM_PET_SUB", "P", ICON_PET, false, func() -> void: pet_requested.emit())
+	sections_grid.add_child(pet_row_tile["button"] as Button)
+
+	var ach_row_tile: Dictionary = _create_compact_tile("SM_ACH_TITLE", "SM_ACH_SUB", "Y", ICON_ACHIEVEMENTS, false, func() -> void: achievements_requested.emit())
+	sections_grid.add_child(ach_row_tile["button"] as Button)
 
 	var skills_row_tile: Dictionary = _create_compact_tile("SM_SKILLS_TITLE", "UI_COMING_SOON", "", ICON_SKILLS, false, func() -> void: coming_soon_requested.emit("SM_SKILLS_TITLE"))
 	sections_grid.add_child(skills_row_tile["button"] as Button)
