@@ -27,6 +27,8 @@ signal experience_changed(current_xp: int, xp_to_next: int)
 @export var loot_bag_scene: PackedScene
 ## Сцена супутника-лутера (пета)
 @export var pet_scene: PackedScene
+## Горизонтальне випередження камери у бік руху (0 = вимкнено; ААА look-ahead)
+@export var camera_look_ahead_px: float = 115.0
 
 const FALLBACK_LOOT_BAG_PATH: String = "res://scenes/entities/loot_bag.tscn"
 const FALLBACK_PET_SCENE_PATH: String = "res://scenes/entities/pet_companion.tscn"
@@ -44,9 +46,6 @@ var inventory: Array[ItemData] = []
 var equipped_items: Dictionary = {}
 # Прив'язки панелі швидкого доступу 1–6: кожен елемент {} або {"kind": "item"|"skill", "id": String}
 var hotbar_slots: Array[Dictionary] = []
-# Активні кулдауни витратних предметів за ID: { item_id: remaining_seconds }
-var _item_cooldowns: Dictionary = {}
-var _item_cooldown_totals: Dictionary = {}
 # Супутник-лутер (Save-Ready)
 var active_pet_id: String = "pet_0001"
 var is_pet_summoned: bool = true
@@ -60,6 +59,7 @@ var current_mana: float = 100.0
 # --- КОМПОНЕНТИ ---
 @onready var stats: StatsComponent = $StatsComponent as StatsComponent
 @onready var health: HealthComponent = $HealthComponent as HealthComponent
+var inventory_comp: InventoryComponent = null
 var experience: ExperienceComponent = null
 var equipment_visuals: EquipmentVisuals = null
 var codex: CodexComponent = null
@@ -90,6 +90,8 @@ const LOOT_PICKUP_RANGE: float = 155.0
 const LOOT_CLICK_PICKUP_RANGE: float = 230.0
 const PIXELS_PER_METER: float = 64.0
 const STAT_FLUSH_INTERVAL_SEC: float = 1.0
+const INPUT_BUFFER_WINDOW_SEC: float = 0.16
+const TURNAROUND_ACCEL_MULTIPLIER: float = 2.2
 
 var is_attacking: bool = false
 var is_gathering: bool = false
@@ -101,12 +103,21 @@ var _default_weapon_texture: Texture2D = null
 var _touch_move_axis: float = 0.0
 var _loot_hold_timer: float = 0.0
 var _pickup_action_lock_timer: float = 0.0
+var _buffered_attack_timer: float = 0.0
+var _buffered_attack_face_dir: float = 0.0
+var _buffered_hotbar_slot: int = -1
+var _buffered_hotbar_timer: float = 0.0
 var _active_gather_node: Node = null
 var _last_inventory_full_notice_msec: int = -100000
 var _footstep_dust_timer: float = 0.06
 var _last_tracked_pos_x: float = 0.0
 var _pending_walk_px: float = 0.0
 var _stat_flush_timer: float = 0.0
+var _overhead_hp_trail: TrailingBarOverlay = null
+var _camera_look_offset_x: float = 0.0
+var _respawn_invuln_timer: float = 0.0
+var _hp_regen_emit_accum: float = 0.0
+var _mp_regen_emit_accum: float = 0.0
 
 func _ready() -> void:
 	add_to_group("Player")
@@ -130,6 +141,7 @@ func _ready() -> void:
 	if stats != null:
 		stats.stats_recalculated.connect(_on_stats_recalculated)
 
+	_setup_inventory_component()
 	_setup_experience_component()
 	_setup_equipment_visuals()
 	_setup_codex_component()
@@ -156,6 +168,7 @@ func _ready() -> void:
 		UIPalette.style_overhead_hp_bar(overhead_health_bar, scale, -312.0)
 		overhead_health_bar.max_value = stats.get_stat("max_health")
 		overhead_health_bar.value = health.current_health
+		_overhead_hp_trail = TrailingBarOverlay.attach(overhead_health_bar, Vector4(1.0, 1.0, 1.0, 1.0), Color(0.98, 0.84, 0.48, 0.92))
 
 	if stats != null:
 		current_mana = maxf(1.0, stats.get_stat("max_mana"))
@@ -167,10 +180,33 @@ func _ready() -> void:
 func snap_camera_immediately() -> void:
 	if camera == null or not is_instance_valid(camera):
 		return
+	_camera_look_offset_x = 0.0
+	camera.offset.x = 0.0
 	camera.make_current()
 	camera.align()
 	camera.reset_smoothing()
 	camera.force_update_scroll()
+
+## Плавний ААА look-ahead камери в бік руху героя, щоб завчасно бачити ворогів і босів попереду
+func _update_camera_look_ahead(delta: float) -> void:
+	if camera == null or not is_instance_valid(camera):
+		return
+	if camera_look_ahead_px <= 0.5:
+		if not is_zero_approx(_camera_look_offset_x):
+			_camera_look_offset_x = 0.0
+			camera.offset.x = 0.0
+		return
+
+	var target_x: float = _camera_look_offset_x
+	if absf(velocity.x) > 35.0:
+		target_x = signf(velocity.x) * camera_look_ahead_px
+	else:
+		# У спокої камера м'яко лишається з легким зміщенням у бік погляду героя
+		target_x = _get_facing_dir() * (camera_look_ahead_px * 0.42)
+
+	var smooth_speed: float = 2.8 if absf(velocity.x) > 35.0 else 1.5
+	_camera_look_offset_x = lerpf(_camera_look_offset_x, target_x, 1.0 - exp(-smooth_speed * delta))
+	camera.offset.x = _camera_look_offset_x
 
 ## Підключення або автоматичне створення компонента досвіду та рівнів
 func _setup_experience_component() -> void:
@@ -300,14 +336,32 @@ func _on_skill_unlocked(skill: SkillData) -> void:
 	if ui_node != null and ui_node.has_method("show_feed_notice"):
 		ui_node.call("show_feed_notice", LocalizationManager.tf("SKILL_UNLOCKED_MSG", [skill.get_localized_title()]), UIPalette.STAT_POSITIVE)
 
+func _setup_inventory_component() -> void:
+	inventory_comp = get_node_or_null("InventoryComponent") as InventoryComponent
+	if inventory_comp == null:
+		inventory_comp = InventoryComponent.new()
+		inventory_comp.name = "InventoryComponent"
+		add_child(inventory_comp)
+	inventory_comp.set_bonus_slots_provider(get_bonus_inventory_slots)
+	# Зберігаємо спільне посилання на масиви для 100% зворотної сумісності всіх UI-вікон
+	inventory = inventory_comp.items
+	hotbar_slots = inventory_comp.hotbar_slots
+	if not inventory_comp.inventory_updated.is_connected(_forward_inventory_updated):
+		inventory_comp.inventory_updated.connect(_forward_inventory_updated)
+	if not inventory_comp.inventory_full.is_connected(notify_inventory_full):
+		inventory_comp.inventory_full.connect(notify_inventory_full)
+	if not inventory_comp.hotbar_updated.is_connected(_forward_hotbar_updated):
+		inventory_comp.hotbar_updated.connect(_forward_hotbar_updated)
+
+func _forward_inventory_updated() -> void:
+	inventory_updated.emit()
+
+func _forward_hotbar_updated() -> void:
+	hotbar_updated.emit()
+
 func _bind_default_starter_skill_if_hotbar_empty() -> void:
-	_ensure_hotbar_initialized()
-	for slot_d: Dictionary in hotbar_slots:
-		if not slot_d.is_empty():
-			return
-	if skills != null and skills.is_skill_unlocked("skl_0001"):
-		hotbar_slots[0] = {"kind": "skill", "id": "skl_0001"}
-		hotbar_updated.emit()
+	if inventory_comp != null:
+		inventory_comp.bind_default_starter_skill_if_empty(skills)
 
 func _on_codex_collection_completed(_codex_id: String, _title: String, bonus_label: String) -> void:
 	var settings: GameSettings = GameSettings.get_instance()
@@ -317,7 +371,7 @@ func _on_codex_collection_completed(_codex_id: String, _title: String, bonus_lab
 		DamageNumber.spawn(
 			get_tree().current_scene,
 			global_position + Vector2(0.0, -240.0),
-			"КОДЕКС: " + bonus_label,
+			LocalizationManager.t("CODEX_PREFIX", "КОДЕКС") + ": " + bonus_label,
 			Color(1.0, 0.86, 0.28),
 			true
 		)
@@ -397,57 +451,15 @@ func spend_gold(amount: int) -> bool:
 
 ## Підрахунок загальної кількості предмета в інвентарі за його ID
 func count_item_by_id(item_id: String) -> int:
-	var total: int = 0
-	for item: ItemData in inventory:
-		if item != null and item.id == item_id:
-			total += maxi(1, item.quantity)
-	return total
+	return inventory_comp.count_item_by_id(item_id) if inventory_comp != null else 0
 
 ## Видалення заданої кількості предмета з інвентарю за його ID
 func remove_item_by_id(item_id: String, quantity: int = 1) -> bool:
-	if item_id.is_empty() or quantity <= 0:
-		return false
-
-	var available: int = 0
-	for item: ItemData in inventory:
-		if item.id == item_id:
-			available += item.quantity
-
-	if available < quantity:
-		return false
-
-	var remaining: int = quantity
-	for i: int in range(inventory.size() - 1, -1, -1):
-		var item: ItemData = inventory[i]
-		if item.id != item_id:
-			continue
-		if item.quantity > remaining:
-			item.quantity -= remaining
-			remaining = 0
-			break
-		else:
-			remaining -= item.quantity
-			inventory.remove_at(i)
-			if remaining <= 0:
-				break
-
-	inventory_updated.emit()
-	return true
+	return inventory_comp.remove_item_by_id(item_id, quantity) if inventory_comp != null else false
 
 ## Серіалізація стану гравця для SaveManager та Steam Cloud
 func to_dict() -> Dictionary:
-	var inv_array: Array[Dictionary] = []
-	for item: ItemData in inventory:
-		if item != null:
-			var item_entry: Dictionary = {
-				"id": item.id,
-				"quantity": item.quantity
-			}
-			if item is EquipmentData:
-				var eq_item: EquipmentData = item as EquipmentData
-				if eq_item.enchant_level > 0:
-					item_entry["enchant_level"] = eq_item.enchant_level
-			inv_array.append(item_entry)
+	var inv_array: Array[Dictionary] = inventory_comp.serialize_items() if inventory_comp != null else []
 
 	var equip_dict: Dictionary = {}
 	for slot_key: Variant in equipped_items.keys():
@@ -472,7 +484,7 @@ func to_dict() -> Dictionary:
 		"buffs": buffs.to_dict() if buffs != null else {},
 		"inventory": inv_array,
 		"equipped_items": equip_dict,
-		"hotbar_slots": hotbar_slots.duplicate(true),
+		"hotbar_slots": inventory_comp.serialize_hotbar() if inventory_comp != null else [],
 		"pet_id": active_pet_id,
 		"pet_summoned": is_pet_summoned
 	}
@@ -520,20 +532,8 @@ func from_dict(data: Dictionary) -> void:
 		buffs.from_dict(buffs_data as Dictionary)
 
 	var item_db: ItemDB = GameDB.items
-	inventory.clear()
-	var saved_inv: Variant = data.get("inventory", [])
-	if saved_inv is Array and item_db != null:
-		for entry: Variant in saved_inv as Array:
-			if entry is Dictionary:
-				var entry_dict: Dictionary = entry as Dictionary
-				var item_id: String = str(entry_dict.get("id", ""))
-				var qty: int = maxi(1, int(entry_dict.get("quantity", 1)))
-				var item_obj: ItemData = item_db.create_item(item_id, qty)
-				if item_obj != null:
-					if item_obj is EquipmentData:
-						(item_obj as EquipmentData).enchant_level = clampi(int(entry_dict.get("enchant_level", 0)), 0, EquipmentData.MAX_ENCHANT_LEVEL)
-					inventory.append(item_obj)
-	inventory_updated.emit()
+	if inventory_comp != null:
+		inventory_comp.deserialize_items(data.get("inventory", []))
 
 	for slot_key: Variant in equipped_items.keys().duplicate():
 		unequip_slot(int(slot_key))
@@ -557,22 +557,8 @@ func from_dict(data: Dictionary) -> void:
 				eq_inst.enchant_level = ench_lvl
 				equip_item(eq_inst, int(slot_key))
 
-	_ensure_hotbar_initialized()
-	var saved_hotbar: Variant = data.get("hotbar_slots", [])
-	if saved_hotbar is Array:
-		var raw_hb: Array = saved_hotbar as Array
-		for i: int in range(HOTBAR_SLOT_COUNT):
-			if i < raw_hb.size() and raw_hb[i] is Dictionary:
-				var slot_d: Dictionary = raw_hb[i] as Dictionary
-				var k: String = str(slot_d.get("kind", ""))
-				var target_id: String = str(slot_d.get("id", ""))
-				if (k == "item" or k == "skill") and not target_id.is_empty():
-					hotbar_slots[i] = {"kind": k, "id": target_id}
-				else:
-					hotbar_slots[i] = {}
-			else:
-				hotbar_slots[i] = {}
-	hotbar_updated.emit()
+	if inventory_comp != null:
+		inventory_comp.deserialize_hotbar(data.get("hotbar_slots", []))
 
 	active_pet_id = str(data.get("pet_id", "pet_0001"))
 	if active_pet_id.is_empty():
@@ -647,109 +633,25 @@ func has_nearby_loot() -> bool:
 			return true
 	return false
 
-## Додавання предмета в інвентар з урахуванням ліміту стаків і кількості відкритих слотів.
-## Повертає, скільки штук реально додано (0 — сумка повна). Передаваний предмет НЕ змінюється.
+## Додавання предмета в інвентар (делегує в InventoryComponent)
 func add_item(new_item: ItemData) -> int:
-	if new_item == null or new_item.quantity <= 0:
-		return 0
-
-	var to_place: int = mini(new_item.quantity, get_addable_quantity(new_item))
-	if to_place <= 0:
-		notify_inventory_full()
-		return 0
-
-	var remaining: int = to_place
-	if new_item.is_stackable:
-		var max_limit: int = maxi(1, new_item.max_stack_size)
-		# 1. Спочатку дозаповнюємо існуючі неповні стаки
-		for existing_item: ItemData in inventory:
-			if remaining <= 0:
-				break
-			if existing_item != null and existing_item.id == new_item.id and existing_item.quantity < max_limit:
-				var to_add: int = mini(max_limit - existing_item.quantity, remaining)
-				existing_item.quantity += to_add
-				remaining -= to_add
-		# 2. Залишок розкладаємо по нових стаках (кожен займає 1 вільний слот)
-		while remaining > 0:
-			var chunk: int = mini(max_limit, remaining)
-			var stack_copy: ItemData = new_item.duplicate() as ItemData
-			stack_copy.quantity = chunk
-			inventory.append(stack_copy)
-			remaining -= chunk
-	else:
-		var item_copy: ItemData = new_item.duplicate() as ItemData
-		item_copy.quantity = maxi(1, to_place)
-		inventory.append(item_copy)
-
-	inventory_updated.emit()
-	if to_place < new_item.quantity:
-		notify_inventory_full()
-	return to_place
+	return inventory_comp.add_item(new_item) if inventory_comp != null else 0
 
 ## Кількість вільних слотів сумки (база 32 + бонуси спорядження − зайняті)
 func get_free_inventory_slots() -> int:
-	return maxi(0, get_max_inventory_slots() - inventory.size())
+	return inventory_comp.get_free_slots() if inventory_comp != null else 0
 
-## Скільки штук цього предмета можна додати зараз (з урахуванням неповних стаків і вільних слотів).
-## extra_free_slots — слоти, що гарантовано звільняться перед додаванням (напр. розбирана річ).
+## Скільки штук цього предмета можна додати зараз (з урахуванням неповних стаків і вільних слотів)
 func get_addable_quantity(item: ItemData, extra_free_slots: int = 0) -> int:
-	if item == null or item.quantity <= 0:
-		return 0
-	var free_slots: int = get_free_inventory_slots() + maxi(0, extra_free_slots)
-	if not item.is_stackable:
-		return item.quantity if free_slots > 0 else 0
+	return inventory_comp.get_addable_quantity(item, extra_free_slots) if inventory_comp != null else 0
 
-	var max_limit: int = maxi(1, item.max_stack_size)
-	var room: int = free_slots * max_limit
-	for existing_item: ItemData in inventory:
-		if existing_item != null and existing_item.id == item.id and existing_item.quantity < max_limit:
-			room += max_limit - existing_item.quantity
-	return mini(item.quantity, room)
-
-## Перевіряє, чи ПОВНІСТЮ помістяться всі вказані предмети разом (крафт, розбирання, нагороди, покупка).
-## extra_free_slots — слоти, що звільняться до видачі (витрачені інгредієнти, розібрана річ).
+## Перевіряє, чи ПОВНІСТЮ помістяться всі вказані предмети разом (крафт, розбирання, нагороди, покупка)
 func can_fit_items(items: Array[ItemData], extra_free_slots: int = 0) -> bool:
-	var free_slots: int = get_free_inventory_slots() + maxi(0, extra_free_slots)
-	var partial_room: Dictionary = {}
-	for existing_item: ItemData in inventory:
-		if existing_item == null or not existing_item.is_stackable:
-			continue
-		var existing_limit: int = maxi(1, existing_item.max_stack_size)
-		if existing_item.quantity < existing_limit:
-			partial_room[existing_item.id] = int(partial_room.get(existing_item.id, 0)) + existing_limit - existing_item.quantity
-
-	for item: ItemData in items:
-		if item == null or item.quantity <= 0:
-			continue
-		if not item.is_stackable:
-			if free_slots <= 0:
-				return false
-			free_slots -= 1
-			continue
-
-		var remaining: int = item.quantity
-		var room: int = int(partial_room.get(item.id, 0))
-		var used: int = mini(room, remaining)
-		partial_room[item.id] = room - used
-		remaining -= used
-		if remaining > 0:
-			var limit: int = maxi(1, item.max_stack_size)
-			var needed_slots: int = int(ceil(float(remaining) / float(limit)))
-			if needed_slots > free_slots:
-				return false
-			free_slots -= needed_slots
-			var leftover: int = needed_slots * limit - remaining
-			if leftover > 0:
-				partial_room[item.id] = int(partial_room.get(item.id, 0)) + leftover
-	return true
+	return inventory_comp.can_fit_items(items, extra_free_slots) if inventory_comp != null else false
 
 ## Кількість окремих стаків (слотів) предмета з цим ID у сумці
 func count_item_stacks_by_id(item_id: String) -> int:
-	var stacks: int = 0
-	for item: ItemData in inventory:
-		if item != null and item.id == item_id:
-			stacks += 1
-	return stacks
+	return inventory_comp.count_item_stacks_by_id(item_id) if inventory_comp != null else 0
 
 ## Показує на HUD повідомлення «Сумка повна» (з паузою між повторами) та сповіщає сигналом
 func notify_inventory_full() -> void:
@@ -819,41 +721,11 @@ func spend_premium_currency(amount: int) -> bool:
 
 ## Назавжди видаляє обрані предмети з інвентарю (кошик) і повертає кількість видалених слотів
 func delete_inventory_items(indices: Array[int]) -> int:
-	if indices.is_empty():
-		return 0
-	var unique_valid: Array[int] = []
-	for idx: int in indices:
-		if idx >= 0 and idx < inventory.size() and not unique_valid.has(idx):
-			unique_valid.append(idx)
-	if unique_valid.is_empty():
-		return 0
-	unique_valid.sort()
-	unique_valid.reverse()
-	for idx: int in unique_valid:
-		inventory.remove_at(idx)
-	inventory_updated.emit()
-	var save_mgr: SaveManager = SaveManager.get_instance()
-	if save_mgr != null:
-		save_mgr.request_autosave()
-	return unique_valid.size()
+	return inventory_comp.delete_items(indices) if inventory_comp != null else 0
 
 ## Видаляє задану кількість штук із конкретного стаку інвентарю (або весь слот, якщо qty >= quantity)
 func delete_inventory_item_quantity(inventory_index: int, qty_to_delete: int) -> int:
-	if inventory_index < 0 or inventory_index >= inventory.size() or qty_to_delete <= 0:
-		return 0
-	var item: ItemData = inventory[inventory_index]
-	if item == null:
-		return 0
-	var removed: int = mini(qty_to_delete, maxi(1, item.quantity))
-	if removed >= item.quantity:
-		inventory.remove_at(inventory_index)
-	else:
-		item.quantity -= removed
-	inventory_updated.emit()
-	var save_mgr: SaveManager = SaveManager.get_instance()
-	if save_mgr != null:
-		save_mgr.request_autosave()
-	return removed
+	return inventory_comp.delete_item_quantity(inventory_index, qty_to_delete) if inventory_comp != null else 0
 
 ## Повертає одягнений предмет у сумісному слоті для картки порівняння
 func get_equipped_for_comparison(eq: EquipmentData) -> EquipmentData:
@@ -864,6 +736,12 @@ func get_equipped_for_comparison(eq: EquipmentData) -> EquipmentData:
 			return equipped_items[EquipmentData.EquipmentSlot.ACCESSORY] as EquipmentData
 		if equipped_items.has(EquipmentData.EquipmentSlot.RING_2):
 			return equipped_items[EquipmentData.EquipmentSlot.RING_2] as EquipmentData
+		return null
+	if EquipmentData.is_earring_slot(eq.slot_type):
+		if equipped_items.has(EquipmentData.EquipmentSlot.EARRING_1):
+			return equipped_items[EquipmentData.EquipmentSlot.EARRING_1] as EquipmentData
+		if equipped_items.has(EquipmentData.EquipmentSlot.EARRING_2):
+			return equipped_items[EquipmentData.EquipmentSlot.EARRING_2] as EquipmentData
 		return null
 	if EquipmentData.is_rune_slot(eq.slot_type):
 		var rune_slots: Array[int] = [
@@ -877,6 +755,14 @@ func get_equipped_for_comparison(eq: EquipmentData) -> EquipmentData:
 				return equipped_items[r_slot] as EquipmentData
 		return null
 	return equipped_items.get(eq.slot_type) as EquipmentData
+
+## Повертає одягнену дворучну зброю (якщо вона займає обидві руки), інакше null
+func get_two_handed_weapon() -> EquipmentData:
+	if equipped_items.has(EquipmentData.EquipmentSlot.WEAPON):
+		var wpn: EquipmentData = equipped_items[EquipmentData.EquipmentSlot.WEAPON] as EquipmentData
+		if wpn != null and wpn.is_two_handed:
+			return wpn
+	return null
 
 ## Повертає кількість додаткових слотів інвентарю від поточного спорядження
 func get_bonus_inventory_slots() -> int:
@@ -897,24 +783,7 @@ func get_total_display_inventory_slots() -> int:
 
 ## Переставляння або обмін двох предметів у сумці (Drag & Drop)
 func swap_inventory_items(from_index: int, to_index: int) -> bool:
-	if from_index < 0 or from_index >= inventory.size():
-		return false
-	if from_index == to_index or to_index < 0:
-		return false
-
-	# Якщо перетягнули на інший зайнятий слот — міняємо місцями
-	if to_index < inventory.size():
-		var temp: ItemData = inventory[from_index]
-		inventory[from_index] = inventory[to_index]
-		inventory[to_index] = temp
-	else:
-		# Якщо перетягнули у порожній слот — переносимо в кінець заповнених слотів
-		var moved: ItemData = inventory[from_index]
-		inventory.remove_at(from_index)
-		inventory.append(moved)
-
-	inventory_updated.emit()
-	return true
+	return inventory_comp.swap_items(from_index, to_index) if inventory_comp != null else false
 
 ## Одягання предмета на конкретний слот екіпірування (або автоматично у вільний сумісний слот, якщо target_slot == -1)
 func equip_from_inventory_to_slot(inventory_index: int, target_slot: int = -1) -> bool:
@@ -928,8 +797,10 @@ func equip_from_inventory_to_slot(inventory_index: int, target_slot: int = -1) -
 		return false
 	return _equip_from_inventory_internal(inventory_index, target_slot)
 
-## Визначає цільовий слот (для перснів і рун автоматично шукає перший вільний слот)
+## Визначає цільовий слот (для перснів, сережок і рун автоматично шукає перший вільний слот; дворучна зброя завжди йде в WEAPON)
 func _resolve_equip_slot(eq: EquipmentData, preferred_slot: int = -1) -> int:
+	if eq.is_two_handed and eq.slot_type == EquipmentData.EquipmentSlot.WEAPON:
+		return EquipmentData.EquipmentSlot.WEAPON
 	if preferred_slot >= 0 and eq.can_fit_in_slot(preferred_slot):
 		return preferred_slot
 	if EquipmentData.is_ring_slot(eq.slot_type):
@@ -938,6 +809,12 @@ func _resolve_equip_slot(eq: EquipmentData, preferred_slot: int = -1) -> int:
 		if not equipped_items.has(EquipmentData.EquipmentSlot.RING_2):
 			return EquipmentData.EquipmentSlot.RING_2
 		return EquipmentData.EquipmentSlot.ACCESSORY
+	if EquipmentData.is_earring_slot(eq.slot_type):
+		if not equipped_items.has(EquipmentData.EquipmentSlot.EARRING_1):
+			return EquipmentData.EquipmentSlot.EARRING_1
+		if not equipped_items.has(EquipmentData.EquipmentSlot.EARRING_2):
+			return EquipmentData.EquipmentSlot.EARRING_2
+		return EquipmentData.EquipmentSlot.EARRING_1
 	if EquipmentData.is_rune_slot(eq.slot_type):
 		var rune_slots: Array[int] = [
 			EquipmentData.EquipmentSlot.RUNE_1,
@@ -953,53 +830,8 @@ func _resolve_equip_slot(eq: EquipmentData, preferred_slot: int = -1) -> int:
 
 ## Ущільнення стаків і двостороннє сортування інвентарю (0=Рідкість, 1=Тип, 2=Назва, 3=Ціна, 4=Кількість)
 func sort_inventory(sort_mode: int, descending: bool = true) -> void:
-	# 1. Спочатку об'єднуємо неповні стаки однакових предметів
-	var merged: Array[ItemData] = []
-	for item: ItemData in inventory:
-		if item == null:
-			continue
-		if item.is_stackable:
-			var remaining: int = item.quantity
-			for existing: ItemData in merged:
-				if existing.id == item.id and existing.quantity < existing.max_stack_size:
-					var can_add: int = mini(existing.max_stack_size - existing.quantity, remaining)
-					existing.quantity += can_add
-					remaining -= can_add
-					if remaining <= 0:
-						break
-			if remaining > 0:
-				item.quantity = remaining
-				merged.append(item)
-		else:
-			merged.append(item)
-
-	inventory = merged
-
-	# 2. Сортування за обраним критерієм із підтримкою напрямку (↓ спадання / ↑ зростання)
-	inventory.sort_custom(func(a: ItemData, b: ItemData) -> bool:
-		var cmp: int = 0
-		match sort_mode:
-			0: # За рідкістю
-				cmp = int(a.rarity) - int(b.rarity)
-			1: # За типом предмета
-				cmp = int(a.type) - int(b.type)
-				if cmp == 0:
-					cmp = int(a.rarity) - int(b.rarity)
-			2: # За назвою
-				cmp = b.get_localized_name().naturalnocasecmp_to(a.get_localized_name())
-			3: # За загальною ціною стаку
-				cmp = (a.price * a.quantity) - (b.price * b.quantity)
-			4: # За кількістю в стаку
-				cmp = a.quantity - b.quantity
-			_:
-				cmp = b.get_localized_name().naturalnocasecmp_to(a.get_localized_name())
-
-		if cmp != 0:
-			return (cmp > 0) if descending else (cmp < 0)
-		var name_cmp: int = a.get_localized_name().naturalnocasecmp_to(b.get_localized_name())
-		return (name_cmp < 0) if descending else (name_cmp > 0)
-	)
-	inventory_updated.emit()
+	if inventory_comp != null:
+		inventory_comp.sort_items(sort_mode, descending)
 
 ## Одягання предмета з інвентарю зі зворотним перенесенням попереднього у сумку
 func equip_from_inventory(inventory_index: int) -> bool:
@@ -1019,38 +851,59 @@ func _equip_from_inventory_internal(inventory_index: int, preferred_slot: int) -
 	if equipped_items.has(slot) and equipped_items[slot] is EquipmentData:
 		previous_equip = equipped_items[slot] as EquipmentData
 
-	# Якщо стара річ давала більше слотів, ніж нова — перевіряємо, щоб сумка не переповнилась
-	var prev_bonus: int = maxi(0, previous_equip.bonus_inventory_slots) if previous_equip != null else 0
+	# Дворучна зброя додатково знімає щит із Лівої руки; щит у Ліву руку знімає дворучну зброю з Правої руки
+	var extra_unequip_slot: int = -1
+	var extra_previous: EquipmentData = null
+	if equip_data.is_two_handed and slot == EquipmentData.EquipmentSlot.WEAPON:
+		if equipped_items.has(EquipmentData.EquipmentSlot.OFFHAND) and equipped_items[EquipmentData.EquipmentSlot.OFFHAND] is EquipmentData:
+			extra_unequip_slot = EquipmentData.EquipmentSlot.OFFHAND
+			extra_previous = equipped_items[extra_unequip_slot] as EquipmentData
+	elif slot == EquipmentData.EquipmentSlot.OFFHAND:
+		var two_h: EquipmentData = get_two_handed_weapon()
+		if two_h != null:
+			extra_unequip_slot = EquipmentData.EquipmentSlot.WEAPON
+			extra_previous = two_h
+
+	# Перевіряємо, щоб після заміни (включно зі зняттям другої руки та зміною бонусних слотів) сумка не переповнилась
+	var prev_bonus: int = (maxi(0, previous_equip.bonus_inventory_slots) if previous_equip != null else 0) + (maxi(0, extra_previous.bonus_inventory_slots) if extra_previous != null else 0)
 	var next_bonus: int = maxi(0, equip_data.bonus_inventory_slots)
-	if next_bonus < prev_bonus:
-		var capacity_after: int = mini(TOTAL_DISPLAY_SLOTS, BASE_INVENTORY_SLOTS + get_bonus_inventory_slots() - prev_bonus + next_bonus)
-		var size_after: int = inventory.size() if previous_equip != null else (inventory.size() - 1)
-		if size_after > capacity_after:
-			notify_inventory_full()
-			return false
+	var returned_count: int = (1 if previous_equip != null else 0) + (1 if extra_previous != null else 0)
+	var capacity_after: int = mini(TOTAL_DISPLAY_SLOTS, BASE_INVENTORY_SLOTS + get_bonus_inventory_slots() - prev_bonus + next_bonus)
+	var size_after: int = inventory.size() - 1 + returned_count
+	if size_after > capacity_after:
+		notify_inventory_full()
+		return false
 
 	inventory.remove_at(inventory_index)
+	if extra_unequip_slot >= 0:
+		unequip_slot(extra_unequip_slot)
 	equip_item(equip_data, slot)
 
 	if previous_equip != null:
 		inventory.append(previous_equip)
+	if extra_previous != null:
+		inventory.append(extra_previous)
 
 	inventory_updated.emit()
 	return true
 
 ## Зняття одягненого предмета зі слота назад у інвентар
 func unequip_to_inventory(slot: int) -> bool:
-	if not equipped_items.has(slot):
+	var target_slot: int = slot
+	# Клік по Лівій руці, коли вона зайнята дворучною зброєю, знімає цю дворучну зброю
+	if target_slot == EquipmentData.EquipmentSlot.OFFHAND and not equipped_items.has(target_slot) and get_two_handed_weapon() != null:
+		target_slot = EquipmentData.EquipmentSlot.WEAPON
+	if not equipped_items.has(target_slot):
 		return false
 
-	var removed_equip: EquipmentData = equipped_items[slot] as EquipmentData
+	var removed_equip: EquipmentData = equipped_items[target_slot] as EquipmentData
 	if removed_equip != null:
 		# Місткість після зняття (якщо річ сама розширювала сумку — вона зменшиться)
 		var capacity_after: int = BASE_INVENTORY_SLOTS + get_bonus_inventory_slots() - maxi(0, removed_equip.bonus_inventory_slots)
 		if inventory.size() + 1 > capacity_after:
 			notify_inventory_full()
 			return false
-	unequip_slot(slot)
+	unequip_slot(target_slot)
 	if removed_equip != null:
 		inventory.append(removed_equip)
 		inventory_updated.emit()
@@ -1090,7 +943,7 @@ func use_consumable_from_inventory(inventory_index: int) -> bool:
 			var gained_mp: int = int(roundf(current_mana - prev_mp))
 			var settings: GameSettings = GameSettings.get_instance()
 			if gained_mp > 0 and (settings == null or (not settings.hud_hidden and settings.show_heal_numbers)) and get_tree() != null and get_tree().current_scene != null:
-				DamageNumber.spawn(get_tree().current_scene, global_position + Vector2(0.0, -225.0), "+%d MP" % gained_mp, Color(0.45, 0.76, 1.0), false)
+				DamageNumber.spawn_mana(get_tree().current_scene, global_position + Vector2(0.0, -225.0), gained_mp)
 		else:
 			var max_hp: float = maxf(1.0, stats.get_stat("max_health"))
 			if health.current_health >= max_hp:
@@ -1110,122 +963,36 @@ func use_consumable_from_inventory(inventory_index: int) -> bool:
 	return true
 
 # ==============================================================================
-# ПАНЕЛЬ ШВИДКОГО ДОСТУПУ (HOTBAR 1–6: ЗІЛЛЯ HP/MP ТА МАЙБУТНІ СКІЛИ)
+# ПАНЕЛЬ ШВИДКОГО ДОСТУПУ (HOTBAR 1–6: делегує керування в InventoryComponent)
 # ==============================================================================
 func _ensure_hotbar_initialized() -> void:
-	while hotbar_slots.size() < HOTBAR_SLOT_COUNT:
-		hotbar_slots.append({})
-	if hotbar_slots.size() > HOTBAR_SLOT_COUNT:
-		hotbar_slots.resize(HOTBAR_SLOT_COUNT)
+	if inventory_comp != null:
+		inventory_comp.ensure_hotbar_initialized()
 
 func get_hotbar_slot(slot_idx: int) -> Dictionary:
-	_ensure_hotbar_initialized()
-	if slot_idx < 0 or slot_idx >= HOTBAR_SLOT_COUNT:
-		return {}
-	return hotbar_slots[slot_idx]
+	return inventory_comp.get_hotbar_slot(slot_idx) if inventory_comp != null else {}
 
 func set_hotbar_item(slot_idx: int, item_id: String) -> bool:
-	_ensure_hotbar_initialized()
-	if slot_idx < 0 or slot_idx >= HOTBAR_SLOT_COUNT or item_id.is_empty():
-		return false
-	var item_db: ItemDB = GameDB.items
-	if item_db != null:
-		var probe: ItemData = item_db.create_item(item_id, 1)
-		if probe == null or probe.type != ItemData.ItemType.CONSUMABLE:
-			return false
+	return inventory_comp.set_hotbar_item(slot_idx, item_id) if inventory_comp != null else false
 
-	# Прибираємо дубль того самого предмета з іншого слота панелі
-	for i: int in range(HOTBAR_SLOT_COUNT):
-		if i != slot_idx and str(hotbar_slots[i].get("kind", "")) == "item" and str(hotbar_slots[i].get("id", "")) == item_id:
-			hotbar_slots[i] = {}
-
-	hotbar_slots[slot_idx] = {"kind": "item", "id": item_id}
-	hotbar_updated.emit()
-	var save_mgr: SaveManager = SaveManager.get_instance()
-	if save_mgr != null:
-		save_mgr.request_autosave()
-	return true
-
-## Прив'язка відкритої активної навички на конкретний слот панелі 1–6
 func set_hotbar_skill(slot_idx: int, skill_id: String) -> bool:
-	_ensure_hotbar_initialized()
-	if slot_idx < 0 or slot_idx >= HOTBAR_SLOT_COUNT or skill_id.is_empty():
-		return false
-	if skills == null or not skills.is_skill_unlocked(skill_id):
-		return false
+	return inventory_comp.set_hotbar_skill(slot_idx, skill_id, skills) if inventory_comp != null else false
 
-	for i: int in range(HOTBAR_SLOT_COUNT):
-		if i != slot_idx and str(hotbar_slots[i].get("kind", "")) == "skill" and str(hotbar_slots[i].get("id", "")) == skill_id:
-			hotbar_slots[i] = {}
-
-	hotbar_slots[slot_idx] = {"kind": "skill", "id": skill_id}
-	hotbar_updated.emit()
-	var save_mgr: SaveManager = SaveManager.get_instance()
-	if save_mgr != null:
-		save_mgr.request_autosave()
-	return true
-
-## Призначає відкриту навичку в перший вільний слот панелі 1–6
 func assign_skill_to_first_free_hotbar_slot(skill_id: String) -> int:
-	_ensure_hotbar_initialized()
-	if skill_id.is_empty() or skills == null or not skills.is_skill_unlocked(skill_id):
-		return -1
-	for i: int in range(HOTBAR_SLOT_COUNT):
-		if str(hotbar_slots[i].get("kind", "")) == "skill" and str(hotbar_slots[i].get("id", "")) == skill_id:
-			return i
-	for i: int in range(HOTBAR_SLOT_COUNT):
-		if hotbar_slots[i].is_empty():
-			if set_hotbar_skill(i, skill_id):
-				return i
-			return -1
-	if set_hotbar_skill(0, skill_id):
-		return 0
-	return -1
+	return inventory_comp.assign_skill_to_first_free_slot(skill_id, skills) if inventory_comp != null else -1
 
 func assign_item_to_first_free_hotbar_slot(item_id: String) -> int:
-	_ensure_hotbar_initialized()
-	if item_id.is_empty():
-		return -1
-	# Якщо вже є на панелі — повертаємо його слот
-	for i: int in range(HOTBAR_SLOT_COUNT):
-		if str(hotbar_slots[i].get("kind", "")) == "item" and str(hotbar_slots[i].get("id", "")) == item_id:
-			return i
-	# Шукаємо перший вільний слот
-	for i: int in range(HOTBAR_SLOT_COUNT):
-		if hotbar_slots[i].is_empty():
-			if set_hotbar_item(i, item_id):
-				return i
-			return -1
-	# Якщо всі 6 зайняті — перезаписуємо слот 1
-	if set_hotbar_item(0, item_id):
-		return 0
-	return -1
+	return inventory_comp.assign_item_to_first_free_slot(item_id) if inventory_comp != null else -1
 
 func swap_hotbar_slots(from_idx: int, to_idx: int) -> void:
-	_ensure_hotbar_initialized()
-	if from_idx < 0 or from_idx >= HOTBAR_SLOT_COUNT or to_idx < 0 or to_idx >= HOTBAR_SLOT_COUNT or from_idx == to_idx:
-		return
-	var tmp: Dictionary = hotbar_slots[from_idx]
-	hotbar_slots[from_idx] = hotbar_slots[to_idx]
-	hotbar_slots[to_idx] = tmp
-	hotbar_updated.emit()
-	var save_mgr: SaveManager = SaveManager.get_instance()
-	if save_mgr != null:
-		save_mgr.request_autosave()
+	if inventory_comp != null:
+		inventory_comp.swap_hotbar_slots(from_idx, to_idx)
 
 func clear_hotbar_slot(slot_idx: int) -> void:
-	_ensure_hotbar_initialized()
-	if slot_idx < 0 or slot_idx >= HOTBAR_SLOT_COUNT:
-		return
-	if hotbar_slots[slot_idx].is_empty():
-		return
-	hotbar_slots[slot_idx] = {}
-	hotbar_updated.emit()
-	var save_mgr: SaveManager = SaveManager.get_instance()
-	if save_mgr != null:
-		save_mgr.request_autosave()
+	if inventory_comp != null:
+		inventory_comp.clear_hotbar_slot(slot_idx)
 
-func use_hotbar_slot(slot_idx: int) -> bool:
+func use_hotbar_slot(slot_idx: int, allow_buffer: bool = true) -> bool:
 	_ensure_hotbar_initialized()
 	if slot_idx < 0 or slot_idx >= HOTBAR_SLOT_COUNT or is_dead:
 		return false
@@ -1236,7 +1003,19 @@ func use_hotbar_slot(slot_idx: int) -> bool:
 		return false
 
 	if kind == "skill":
-		return cast_skill(target_id)
+		if cast_skill(target_id):
+			return true
+		if allow_buffer and not is_gathering and skills != null and GameDB.skills != null and skills.is_skill_unlocked(target_id):
+			var sk: SkillData = GameDB.skills.get_skill(target_id)
+			if sk != null and current_mana >= sk.mana_cost:
+				var rem_cd: float = skills.get_cooldown_remaining(target_id)
+				if (is_attacking or _pickup_action_lock_timer > 0.0) and rem_cd <= INPUT_BUFFER_WINDOW_SEC:
+					_buffered_hotbar_slot = slot_idx
+					_buffered_hotbar_timer = INPUT_BUFFER_WINDOW_SEC
+				elif not is_busy_with_action() and rem_cd > 0.0 and rem_cd <= INPUT_BUFFER_WINDOW_SEC:
+					_buffered_hotbar_slot = slot_idx
+					_buffered_hotbar_timer = INPUT_BUFFER_WINDOW_SEC
+		return false
 
 	if kind != "item":
 		return false
@@ -1292,6 +1071,27 @@ func _get_facing_dir() -> float:
 	if visuals != null and visuals.scale.x < 0.0:
 		return -1.0
 	return 1.0
+
+func _face_direction(dir_x: float) -> void:
+	if is_zero_approx(dir_x) or visuals == null:
+		return
+	var current_scale_y: float = absf(visuals.scale.y)
+	if dir_x > 0.0:
+		visuals.scale.x = current_scale_y
+		if sword_area != null:
+			sword_area.scale.x = 1.0
+		update_ik_flip(false)
+	else:
+		visuals.scale.x = -current_scale_y
+		if sword_area != null:
+			sword_area.scale.x = -1.0
+		update_ik_flip(false)
+
+func _clear_input_buffers() -> void:
+	_buffered_attack_timer = 0.0
+	_buffered_attack_face_dir = 0.0
+	_buffered_hotbar_slot = -1
+	_buffered_hotbar_timer = 0.0
 
 func _deal_skill_damage_to_enemy(enemy: Enemy, skill: SkillData, rank: int) -> void:
 	if enemy == null or not is_instance_valid(enemy) or enemy.is_dead:
@@ -1426,35 +1226,22 @@ func _execute_dash_strike_skill(skill: SkillData, rank: int) -> void:
 		is_attacking = false
 
 func _start_item_cooldown(item_id: String, duration: float) -> void:
-	if item_id.is_empty() or duration <= 0.0:
-		return
-	_item_cooldowns[item_id] = duration
-	_item_cooldown_totals[item_id] = duration
+	if inventory_comp != null:
+		inventory_comp.start_item_cooldown(item_id, duration)
 
 func get_item_cooldown_remaining(item_id: String) -> float:
-	return maxf(0.0, float(_item_cooldowns.get(item_id, 0.0)))
+	return inventory_comp.get_item_cooldown_remaining(item_id) if inventory_comp != null else 0.0
 
 func get_item_cooldown_duration(item_id: String) -> float:
-	return maxf(0.01, float(_item_cooldown_totals.get(item_id, POTION_COOLDOWN_SECONDS)))
+	return inventory_comp.get_item_cooldown_duration(item_id) if inventory_comp != null else POTION_COOLDOWN_SECONDS
 
 func has_active_hotbar_cooldowns() -> bool:
-	return (not _item_cooldowns.is_empty()) or (skills != null and skills.has_active_cooldowns())
+	var has_item_cd: bool = inventory_comp != null and inventory_comp.has_active_item_cooldowns()
+	return has_item_cd or (skills != null and skills.has_active_cooldowns())
 
 func _tick_item_cooldowns(delta: float) -> void:
-	if _item_cooldowns.is_empty():
-		return
-	var finished_ids: Array[String] = []
-	for key: Variant in _item_cooldowns.keys():
-		var item_id: String = str(key)
-		var rem: float = float(_item_cooldowns[item_id]) - delta
-		if rem <= 0.0:
-			finished_ids.append(item_id)
-		else:
-			_item_cooldowns[item_id] = rem
-	if not finished_ids.is_empty():
-		for item_id: String in finished_ids:
-			_item_cooldowns.erase(item_id)
-		hotbar_updated.emit()
+	if inventory_comp != null:
+		inventory_comp.tick_item_cooldowns(delta)
 
 # ==============================================================================
 # СУПУТНИК-ЛУТЕР (ПЕТ: ВИКЛИК / ВІДКЛИКАННЯ ТА АВТОЗБІР ДРОПУ)
@@ -1594,6 +1381,8 @@ func _physics_process(delta: float) -> void:
 	var direction: float = _touch_move_axis if not is_zero_approx(_touch_move_axis) else keyboard_axis
 	if _pickup_action_lock_timer > 0.0:
 		_pickup_action_lock_timer = maxf(0.0, _pickup_action_lock_timer - delta)
+	if _respawn_invuln_timer > 0.0:
+		_respawn_invuln_timer = maxf(0.0, _respawn_invuln_timer - delta)
 	# Якщо герой збирає ресурс і гравець натиснув рух — миттєво перериваємо збір
 	if is_gathering and not is_zero_approx(direction):
 		cancel_gathering()
@@ -1604,27 +1393,43 @@ func _physics_process(delta: float) -> void:
 	if direction != 0.0:
 		var rpg_speed: float = stats.get_stat("movement_speed") if stats != null else 200.0
 		target_speed = direction * rpg_speed
-		
-		if visuals != null:
-			var current_scale_y: float = absf(visuals.scale.y)
-			if direction > 0.0:
-				visuals.scale.x = current_scale_y
-				if sword_area != null:
-					sword_area.scale.x = 1.0
-				update_ik_flip(false)
-			elif direction < 0.0:
-				visuals.scale.x = -current_scale_y
-				if sword_area != null:
-					sword_area.scale.x = -1.0
-				update_ik_flip(false)
+		if not is_attacking:
+			_face_direction(direction)
 	
-	var accel: float = 1200.0
-	if player_data != null:
-		accel = player_data.acceleration if direction != 0.0 else player_data.friction
+	var base_accel: float = maxf(2100.0, player_data.acceleration if player_data != null else 2100.0)
+	var base_friction: float = maxf(2500.0, player_data.friction if player_data != null else 2500.0)
+	var accel: float = base_friction
+	if direction != 0.0:
+		var is_reversing: bool = not is_zero_approx(velocity.x) and signf(direction) != signf(velocity.x)
+		accel = base_accel * TURNAROUND_ACCEL_MULTIPLIER if is_reversing else base_accel
 	velocity.x = move_toward(velocity.x, target_speed, accel * delta)
 
 	move_and_slide()
 	_update_animation_state()
+	_update_camera_look_ahead(delta)
+
+	# Input Buffering: обробка буферизованих скілів та ударів у перший доступний кадр
+	if _buffered_hotbar_timer > 0.0:
+		_buffered_hotbar_timer = maxf(0.0, _buffered_hotbar_timer - delta)
+		if _buffered_hotbar_timer <= 0.0:
+			_buffered_hotbar_slot = -1
+	if _buffered_attack_timer > 0.0:
+		_buffered_attack_timer = maxf(0.0, _buffered_attack_timer - delta)
+		if _buffered_attack_timer <= 0.0:
+			_buffered_attack_face_dir = 0.0
+
+	if not is_busy_with_action():
+		if _buffered_hotbar_timer > 0.0 and _buffered_hotbar_slot >= 0:
+			var queued_slot: int = _buffered_hotbar_slot
+			if use_hotbar_slot(queued_slot, false):
+				_clear_input_buffers()
+		elif _buffered_attack_timer > 0.0:
+			var queued_face: float = _buffered_attack_face_dir
+			_buffered_attack_timer = 0.0
+			_buffered_attack_face_dir = 0.0
+			if not is_zero_approx(queued_face):
+				_face_direction(queued_face)
+			perform_attack()
 
 	# Пакетний підрахунок пройденої відстані та часу гри (ігноруємо телепорти > 400 px за кадр)
 	var step_dx: float = absf(global_position.x - _last_tracked_pos_x)
@@ -1662,14 +1467,26 @@ func _physics_process(delta: float) -> void:
 			if health.current_health > 0.0 and health.current_health < max_hp_now:
 				var hp_regen: float = maxf(0.0, stats.get_stat("health_regeneration"))
 				if hp_regen > 0.0:
-					health.current_health = minf(max_hp_now, health.current_health + hp_regen * delta)
-					_on_health_updated(health.current_health, max_hp_now)
+					var hp_step: float = hp_regen * delta
+					health.current_health = minf(max_hp_now, health.current_health + hp_step)
+					_hp_regen_emit_accum += hp_step
+					if _hp_regen_emit_accum >= 0.5 or health.current_health >= max_hp_now:
+						_hp_regen_emit_accum = 0.0
+						_on_health_updated(health.current_health, max_hp_now)
+			else:
+				_hp_regen_emit_accum = 0.0
 		var max_mp: float = maxf(1.0, stats.get_stat("max_mana"))
 		if current_mana < max_mp:
 			var regen: float = maxf(0.0, stats.get_stat("mana_regeneration"))
 			if regen > 0.0:
-				current_mana = minf(max_mp, current_mana + regen * delta)
-				mana_changed.emit(current_mana, max_mp)
+				var mp_step: float = regen * delta
+				current_mana = minf(max_mp, current_mana + mp_step)
+				_mp_regen_emit_accum += mp_step
+				if _mp_regen_emit_accum >= 0.5 or current_mana >= max_mp:
+					_mp_regen_emit_accum = 0.0
+					mana_changed.emit(current_mana, max_mp)
+		else:
+			_mp_regen_emit_accum = 0.0
 
 	# Утримання клавіші підбору луту (F) — почерговий підбір по 1 предмету (лише коли герой не зайнятий боєм/збором)
 	if Input.is_action_pressed("pickup_loot") and not is_attacking and not is_gathering and not (get_viewport().gui_get_focus_owner() is LineEdit):
@@ -1732,12 +1549,22 @@ func _unhandled_input(event: InputEvent) -> void:
 				_notify_target_enemy(null)
 				return
 
-	if is_busy_with_action():
-		return
 	if event.is_action_pressed("attack"):
-		# Додатковий захист: якщо курсор миші зараз над будь-яким UI-елементом — атаку блокуємо
-		if event is InputEventMouseButton and get_viewport().gui_get_hovered_control() != null:
+		var mouse_face_dir: float = 0.0
+		if event is InputEventMouseButton:
+			# Додатковий захист: якщо курсор миші зараз над будь-яким UI-елементом — атаку блокуємо
+			if get_viewport().gui_get_hovered_control() != null:
+				return
+			var dx_click: float = get_global_mouse_position().x - global_position.x
+			if absf(dx_click) > 22.0:
+				mouse_face_dir = signf(dx_click)
+		if is_busy_with_action():
+			if is_attacking or _pickup_action_lock_timer > 0.0:
+				_buffered_attack_timer = INPUT_BUFFER_WINDOW_SEC
+				_buffered_attack_face_dir = mouse_face_dir
 			return
+		if not is_zero_approx(mouse_face_dir):
+			_face_direction(mouse_face_dir)
 		perform_attack()
 
 ## Підбирає 1 найближчий фізичний предмет із землі в межах LOOT_PICKUP_RANGE.
@@ -1850,7 +1677,7 @@ func set_invisible(enabled: bool) -> void:
 		visuals.modulate.a = 0.45 if is_invisible else 1.0
 
 func take_damage(data: DamageData) -> void:
-	if is_dead or is_god_mode or health == null:
+	if is_dead or is_god_mode or _respawn_invuln_timer > 0.0 or health == null:
 		return
 	cancel_gathering()
 	health.take_damage(data)
@@ -1865,6 +1692,7 @@ func _on_death() -> void:
 	if is_dead:
 		return
 	cancel_gathering()
+	_clear_input_buffers()
 	is_dead = true
 	collision_layer = 0
 	collision_mask = 0
@@ -1874,6 +1702,8 @@ func _on_death() -> void:
 
 func respawn() -> void:
 	is_dead = false
+	_respawn_invuln_timer = 2.0
+	_clear_input_buffers()
 	collision_layer = 0
 	set_collision_layer_value(PLAYER_LAYER, true)
 	set_collision_mask_value(WORLD_LAYER, true)
@@ -1895,11 +1725,19 @@ func respawn() -> void:
 		var max_mp: float = maxf(1.0, stats.get_stat("max_mana"))
 		current_mana = max_mp
 		mana_changed.emit(current_mana, max_mp)
+	var am: AudioManager = AudioManager.get_instance()
+	if am != null:
+		am.enter_world_music()
+	var save_mgr: SaveManager = SaveManager.get_instance()
+	if save_mgr != null:
+		save_mgr.request_autosave(true)
 
 func _on_health_updated(current: float, max_hp: float) -> void:
 	if overhead_health_bar != null:
 		overhead_health_bar.max_value = max_hp
 		overhead_health_bar.value = current
+		if _overhead_hp_trail != null:
+			_overhead_hp_trail.set_health_value(current, max_hp)
 	health_changed.emit(current)
 
 func perform_attack() -> void:

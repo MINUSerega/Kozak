@@ -48,21 +48,21 @@ const STAT_GROUPS: Array[Array] = [
 	]
 ]
 
-# Двокільцева схема екіпірування по центру (8 зовнішніх + 5 внутрішніх з іконками-силуетами; усі слоти 50x50)
+# Двокільцева схема екіпірування по центру (8 зовнішніх + 5 внутрішніх біжутерії; усі слоти 50x50)
 const DOUBLE_RING_SLOTS: Array[Dictionary] = [
-	{"slot": EquipmentData.EquipmentSlot.HEAD,      "label_key": "SLOT_HEAD",      "icon": "res://ui/sprites/slots/slot_head.svg",      "pos": Vector2(135.0, 3.0)},
-	{"slot": EquipmentData.EquipmentSlot.OUTERWEAR, "label_key": "SLOT_OUTERWEAR", "icon": "res://ui/sprites/slots/slot_outerwear.svg", "pos": Vector2(223.0, 39.0)},
-	{"slot": EquipmentData.EquipmentSlot.OFFHAND,   "label_key": "SLOT_OFFHAND",   "icon": "res://ui/sprites/slots/slot_offhand.svg",   "pos": Vector2(259.0, 127.0)},
-	{"slot": EquipmentData.EquipmentSlot.BELT,      "label_key": "SLOT_BELT",      "icon": "res://ui/sprites/slots/slot_belt.svg",      "pos": Vector2(223.0, 215.0)},
-	{"slot": EquipmentData.EquipmentSlot.FEET,      "label_key": "SLOT_FEET",      "icon": "res://ui/sprites/slots/slot_feet.svg",      "pos": Vector2(135.0, 251.0)},
-	{"slot": EquipmentData.EquipmentSlot.LEGS,      "label_key": "SLOT_LEGS",      "icon": "res://ui/sprites/slots/slot_legs.svg",      "pos": Vector2(47.0, 215.0)},
-	{"slot": EquipmentData.EquipmentSlot.WEAPON,    "label_key": "SLOT_WEAPON",    "icon": "res://ui/sprites/slots/slot_weapon.svg",    "pos": Vector2(11.0, 127.0)},
-	{"slot": EquipmentData.EquipmentSlot.CHEST,     "label_key": "SLOT_CHEST",     "icon": "res://ui/sprites/slots/slot_chest.svg",     "pos": Vector2(47.0, 39.0)},
-	{"slot": EquipmentData.EquipmentSlot.AMULET,    "label_key": "SLOT_AMULET",    "icon": "res://ui/sprites/slots/slot_amulet.svg",    "pos": Vector2(135.0, 65.0)},
-	{"slot": EquipmentData.EquipmentSlot.ACCESSORY, "label_key": "SLOT_RING_1",    "icon": "res://ui/sprites/slots/slot_ring.svg",      "pos": Vector2(76.0, 108.0)},
-	{"slot": EquipmentData.EquipmentSlot.RING_2,    "label_key": "SLOT_RING_2",    "icon": "res://ui/sprites/slots/slot_ring.svg",      "pos": Vector2(194.0, 108.0)},
-	{"slot": EquipmentData.EquipmentSlot.KNIFE,     "label_key": "SLOT_KNIFE",     "icon": "res://ui/sprites/slots/slot_knife.svg",     "pos": Vector2(99.0, 177.0)},
-	{"slot": EquipmentData.EquipmentSlot.POUCH,     "label_key": "SLOT_POUCH",     "icon": "res://ui/sprites/slots/slot_pouch.svg",     "pos": Vector2(171.0, 177.0)}
+	{"slot": EquipmentData.EquipmentSlot.HEAD,      "label_key": "SLOT_HEAD",      "icon": "res://ui/sprites/slots/slot_head.png",      "pos": Vector2(135.0, 3.0)},
+	{"slot": EquipmentData.EquipmentSlot.CHEST,     "label_key": "SLOT_CHEST",     "icon": "res://ui/sprites/slots/slot_chest.png",     "pos": Vector2(223.0, 39.0)},
+	{"slot": EquipmentData.EquipmentSlot.OFFHAND,   "label_key": "SLOT_OFFHAND",   "icon": "res://ui/sprites/slots/slot_offhand.png",   "pos": Vector2(259.0, 127.0)},
+	{"slot": EquipmentData.EquipmentSlot.BELT,      "label_key": "SLOT_BELT",      "icon": "res://ui/sprites/slots/slot_belt.png",      "pos": Vector2(223.0, 215.0)},
+	{"slot": EquipmentData.EquipmentSlot.FEET,      "label_key": "SLOT_FEET",      "icon": "res://ui/sprites/slots/slot_feet.png",      "pos": Vector2(135.0, 251.0)},
+	{"slot": EquipmentData.EquipmentSlot.LEGS,      "label_key": "SLOT_LEGS",      "icon": "res://ui/sprites/slots/slot_legs.png",      "pos": Vector2(47.0, 215.0)},
+	{"slot": EquipmentData.EquipmentSlot.WEAPON,    "label_key": "SLOT_WEAPON",    "icon": "res://ui/sprites/slots/slot_weapon.png",    "pos": Vector2(11.0, 127.0)},
+	{"slot": EquipmentData.EquipmentSlot.OUTERWEAR, "label_key": "SLOT_OUTERWEAR", "icon": "res://ui/sprites/slots/slot_outerwear.png", "pos": Vector2(47.0, 39.0)},
+	{"slot": EquipmentData.EquipmentSlot.AMULET,    "label_key": "SLOT_AMULET",    "icon": "res://ui/sprites/slots/slot_amulet.png",    "pos": Vector2(135.0, 65.0)},
+	{"slot": EquipmentData.EquipmentSlot.EARRING_1, "label_key": "SLOT_EARRING_1", "icon": "res://ui/sprites/slots/slot_earring.png",   "pos": Vector2(76.0, 108.0)},
+	{"slot": EquipmentData.EquipmentSlot.EARRING_2, "label_key": "SLOT_EARRING_2", "icon": "res://ui/sprites/slots/slot_earring.png",   "pos": Vector2(194.0, 108.0)},
+	{"slot": EquipmentData.EquipmentSlot.ACCESSORY, "label_key": "SLOT_RING_1",    "icon": "res://ui/sprites/slots/slot_ring.png",      "pos": Vector2(99.0, 177.0)},
+	{"slot": EquipmentData.EquipmentSlot.RING_2,    "label_key": "SLOT_RING_2",    "icon": "res://ui/sprites/slots/slot_ring.png",      "pos": Vector2(171.0, 177.0)}
 ]
 
 # Горизонтальний ряд із 4 слотів Рун під кільцем спорядження
@@ -567,16 +567,19 @@ func refresh_from_player(player: Player) -> void:
 
 	_header_label.text = LocalizationManager.t("CHAR_TITLE")
 
-	# Оновлення всіх 17 слотів екіпірування (зовнішнє + внутрішнє кільця + 4 руни)
+	# Оновлення всіх 17 слотів екіпірування (зовнішнє + внутрішнє кільця + 4 руни; підтримка 2H-зброї в обох руках)
+	var two_handed_wpn: EquipmentData = player.get_two_handed_weapon()
 	for slot_key: Variant in _equip_slots.keys():
 		var slot_id: int = int(slot_key)
 		var slot_ui: EquipmentSlotUI = _equip_slots[slot_id] as EquipmentSlotUI
 		if slot_ui == null:
 			continue
 		if player.equipped_items.has(slot_id) and player.equipped_items[slot_id] is EquipmentData:
-			slot_ui.refresh_slot(player.equipped_items[slot_id] as EquipmentData)
+			slot_ui.refresh_slot(player.equipped_items[slot_id] as EquipmentData, false)
+		elif slot_id == EquipmentData.EquipmentSlot.OFFHAND and two_handed_wpn != null:
+			slot_ui.refresh_slot(two_handed_wpn, true)
 		else:
-			slot_ui.refresh_slot(null)
+			slot_ui.refresh_slot(null, false)
 
 	# Оновлення первинних атрибутів та лічильника вільних очок
 	if _free_points_value_label != null:

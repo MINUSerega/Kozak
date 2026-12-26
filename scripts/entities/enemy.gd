@@ -86,6 +86,7 @@ var is_dead: bool = false
 var _killed_by_npc: bool = false
 var _time_since_last_combat: float = 0.0
 var _regen_tick_timer: float = 0.0
+var _hp_trail: TrailingBarOverlay = null
 
 const DEFAULT_ENEMY_SCALE: Vector2 = Vector2(4.5, 4.5)
 const ENEMY_SCENE_PATH: String = "res://scenes/entities/enemy.tscn"
@@ -113,6 +114,7 @@ func _ready() -> void:
 	_setup_monster_from_db()
 	_setup_overhead_ui_style()
 	if hp_bar != null:
+		_hp_trail = TrailingBarOverlay.attach(hp_bar, Vector4(1.0, 1.0, 1.0, 1.0), Color(0.98, 0.84, 0.48, 0.94))
 		hp_bar.hide()
 	_pick_new_wander_target()
 	_bind_ui_settings()
@@ -551,6 +553,8 @@ func _on_health_updated(current_hp: float, max_hp: float) -> void:
 	if hp_bar != null:
 		hp_bar.max_value = max_hp
 		hp_bar.value = current_hp
+		if _hp_trail != null:
+			_hp_trail.set_health_value(current_hp, max_hp)
 		var settings: GameSettings = GameSettings.get_instance()
 		var can_show_bars: bool = settings == null or (not settings.hud_hidden and settings.show_enemy_bars)
 		if can_show_bars and current_hp < max_hp and not is_dead:
@@ -561,14 +565,14 @@ func _on_health_updated(current_hp: float, max_hp: float) -> void:
 func _on_damage_taken(final_amount: int, is_critical: bool) -> void:
 	var dmg_y: float = -(_visual_height_world + 18.0) if _has_custom_sprite else -160.0
 	var spark_y: float = -(_visual_height_world * 0.45) if _has_custom_sprite else -85.0
+	var hit_dir: float = 0.0
+	if player != null and is_instance_valid(player):
+		hit_dir = signf(global_position.x - player.global_position.x)
 	var settings: GameSettings = GameSettings.get_instance()
 	var can_show: bool = settings == null or (not settings.hud_hidden and settings.show_damage_dealt)
 	if can_show and get_tree().current_scene != null:
-		DamageNumber.spawn_damage(get_tree().current_scene, global_position + Vector2(0.0, dmg_y), final_amount, is_critical, false)
+		DamageNumber.spawn_damage(get_tree().current_scene, global_position + Vector2(0.0, dmg_y), final_amount, is_critical, false, hit_dir)
 	if get_tree() != null and get_tree().current_scene != null:
-		var hit_dir: float = 0.0
-		if player != null and is_instance_valid(player):
-			hit_dir = signf(global_position.x - player.global_position.x)
 		CombatVFX.spawn_hit_sparks(get_tree().current_scene, global_position + Vector2(0.0, spark_y), is_critical, hit_dir)
 	AudioManager.play_sfx("hit_crit" if is_critical else "hit_normal")
 
@@ -627,7 +631,10 @@ func _respawn() -> void:
 	_time_since_last_combat = 0.0
 	_regen_tick_timer = 0.0
 	if health != null:
-		health.heal(99999.0) 
+		health.heal(99999.0)
+	if _hp_trail != null and stats != null:
+		var max_hp_res: float = maxf(1.0, stats.get_stat("max_health"))
+		_hp_trail.snap_to(max_hp_res, max_hp_res)
 	current_state = State.IDLE
 	if is_boss:
 		_reset_boss_combat_state()

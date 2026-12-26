@@ -71,16 +71,17 @@ func _build_children() -> void:
 	_rarity_border.visible = false
 	add_child(_rarity_border)
 
-	# Мінімалістична іконка-силует для порожнього слота (замість дрібного тексту)
+	# Вигравіювана іконка-силует для порожнього слота (замість тексту)
 	_empty_icon_rect = TextureRect.new()
 	_empty_icon_rect.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_empty_icon_rect.offset_left = 7.0
-	_empty_icon_rect.offset_top = 7.0
-	_empty_icon_rect.offset_right = -7.0
-	_empty_icon_rect.offset_bottom = -7.0
+	_empty_icon_rect.offset_left = 5.0
+	_empty_icon_rect.offset_top = 5.0
+	_empty_icon_rect.offset_right = -5.0
+	_empty_icon_rect.offset_bottom = -5.0
 	_empty_icon_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_empty_icon_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	_empty_icon_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_empty_icon_rect.modulate = Color(0.95, 0.90, 0.80, 0.68)
 	if not empty_icon_path.is_empty() and ResourceLoader.exists(empty_icon_path):
 		_empty_icon_rect.texture = load(empty_icon_path) as Texture2D
 	add_child(_empty_icon_rect)
@@ -114,8 +115,8 @@ func _build_children() -> void:
 	_enchant_label.hide()
 	add_child(_enchant_label)
 
-## Оновлення вигляду слота екіпірування
-func refresh_slot(item: EquipmentData) -> void:
+## Оновлення вигляду слота екіпірування (підтримує примарне відображення дворучної зброї у Лівій руці)
+func refresh_slot(item: EquipmentData, is_two_handed_ghost: bool = false) -> void:
 	equipped_item = item
 	if _empty_label == null or _icon_rect == null or _enchant_label == null:
 		return
@@ -125,6 +126,20 @@ func refresh_slot(item: EquipmentData) -> void:
 		_empty_label.hide()
 		if _empty_icon_rect != null:
 			_empty_icon_rect.hide()
+		if is_two_handed_ghost:
+			if _default_slot_tex != null:
+				texture = _default_slot_tex
+			_icon_rect.modulate = Color(0.76, 0.72, 0.66, 0.42)
+			if _rarity_bg != null:
+				_rarity_bg.visible = false
+			if _rarity_border != null:
+				_rarity_border.visible = false
+			_enchant_label.hide()
+			tooltip_text = LocalizationManager.tf("SLOT_TWO_HANDED_TIP", [item.get_display_name(), slot_caption])
+			modulate = Color(0.92, 0.90, 0.86, 0.95)
+			return
+
+		_icon_rect.modulate = Color.WHITE
 		var rarity_tex: Texture2D = ItemData.get_rarity_slot_texture(item.rarity)
 		if rarity_tex != null:
 			texture = rarity_tex
@@ -156,6 +171,7 @@ func refresh_slot(item: EquipmentData) -> void:
 		if _default_slot_tex != null:
 			texture = _default_slot_tex
 		_icon_rect.texture = null
+		_icon_rect.modulate = Color.WHITE
 		if _rarity_bg != null:
 			_rarity_bg.visible = false
 		if _rarity_border != null:

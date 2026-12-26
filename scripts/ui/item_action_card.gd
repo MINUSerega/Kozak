@@ -517,6 +517,7 @@ func show_item(slot_index: int, item: ItemData, compared_equipped: EquipmentData
 			_main_stats_sep.visible = has_main_stats
 
 	show()
+	UIPalette.animate_window_open(self, null, 0.11)
 
 ## Закриття картки та скидання вибору
 func close_card() -> void:
@@ -538,8 +539,28 @@ func _populate_single_item_stats(container: VBoxContainer, item: ItemData) -> bo
 				_add_stat_row(container, str(m["label"]), "+%d" % int(roundf(val)), UIPalette.STAT_POSITIVE)
 				added_count += 1
 	elif item.type == ItemData.ItemType.CONSUMABLE:
-		_add_stat_row(container, LocalizationManager.t("CARD_EFFECT_LABEL"), LocalizationManager.t("CARD_EFFECT_HEAL"), UIPalette.STAT_POSITIVE)
-		added_count += 1
+		if BuffComponent.is_buff_consumable(item.id):
+			var spec: Dictionary = BuffComponent.CONSUMABLE_BUFFS[item.id] as Dictionary
+			var mods: Dictionary = spec.get("mods", {}) as Dictionary
+			for stat_k: Variant in mods.keys():
+				var k_str: String = str(stat_k)
+				var v: float = float(mods[stat_k])
+				if is_zero_approx(v):
+					continue
+				var row_info: Dictionary = _format_buff_stat_row(k_str, v)
+				_add_stat_row(container, str(row_info["label"]), str(row_info["val"]), UIPalette.STAT_POSITIVE)
+				added_count += 1
+			var dur_sec: int = maxi(1, int(roundf(float(spec.get("duration", 60.0)))))
+			var dur_str: String = "%d:%02d" % [dur_sec / 60, dur_sec % 60]
+			_add_stat_row(container, LocalizationManager.t("CARD_BUFF_DURATION"), dur_str, UIPalette.GOLD_BRIGHT)
+			added_count += 1
+		else:
+			var is_mana: bool = item.id == "con_0004" or item.id.to_lower().contains("mana") or item.id.to_lower().contains("_mp")
+			if is_mana:
+				_add_stat_row(container, LocalizationManager.t("CARD_EFFECT_LABEL"), LocalizationManager.t("CARD_EFFECT_MANA"), Color(0.45, 0.78, 1.0))
+			else:
+				_add_stat_row(container, LocalizationManager.t("CARD_EFFECT_LABEL"), LocalizationManager.t("CARD_EFFECT_HEAL_VAL"), UIPalette.STAT_POSITIVE)
+			added_count += 1
 
 	var has_rows: bool = added_count > 0
 	container.visible = has_rows
@@ -579,6 +600,25 @@ func _extract_equipment_metrics(eq: EquipmentData) -> Array[Dictionary]:
 		{"label": LocalizationManager.t("STAT_MOVE_SPD_LONG"),  "val": eq.get_effective_bonus_stat(eq.bonus_speed)},
 		{"label": LocalizationManager.t("STAT_INV_SLOTS_LONG"), "val": float(eq.bonus_inventory_slots)}
 	]
+
+func _format_buff_stat_row(stat_key: String, value: float) -> Dictionary:
+	match stat_key:
+		"physical_damage":
+			return {"label": LocalizationManager.t("STAT_PHYS_DMG_LONG"), "val": "+%d" % int(roundf(value))}
+		"armor":
+			return {"label": LocalizationManager.t("STAT_PHYS_DEF_LONG"), "val": "+%d" % int(roundf(value))}
+		"movement_speed":
+			return {"label": LocalizationManager.t("STAT_MOVE_SPD_LONG"), "val": "+%d" % int(roundf(value))}
+		"max_health":
+			return {"label": LocalizationManager.t("STAT_MAX_HP_LONG"), "val": "+%d" % int(roundf(value))}
+		"critical_chance":
+			return {"label": LocalizationManager.t("STAT_CRIT_CHANCE"), "val": "+%d%%" % int(roundf(value * 100.0))}
+		"health_regeneration":
+			return {"label": LocalizationManager.t("STAT_HP_REGEN"), "val": "+%d/s" % int(roundf(value))}
+		"mana_regeneration":
+			return {"label": LocalizationManager.t("STAT_MP_REGEN"), "val": "+%d/s" % int(roundf(value))}
+		_:
+			return {"label": stat_key, "val": "+%d" % int(roundf(value))}
 
 func _add_stat_row(container: VBoxContainer, label_text: String, value_text: String, value_color: Color) -> void:
 	var row: HBoxContainer = HBoxContainer.new()
@@ -744,10 +784,8 @@ func _get_slot_label(slot_type: EquipmentData.EquipmentSlot) -> String:
 			return LocalizationManager.t("SLOT_AMULET")
 		EquipmentData.EquipmentSlot.ACCESSORY, EquipmentData.EquipmentSlot.RING_2:
 			return LocalizationManager.t("SLOT_LONG_RING")
-		EquipmentData.EquipmentSlot.KNIFE:
-			return LocalizationManager.t("SLOT_KNIFE")
-		EquipmentData.EquipmentSlot.POUCH:
-			return LocalizationManager.t("SLOT_POUCH")
+		EquipmentData.EquipmentSlot.EARRING_1, EquipmentData.EquipmentSlot.EARRING_2:
+			return LocalizationManager.t("SLOT_EARRING")
 		EquipmentData.EquipmentSlot.RUNE_1, EquipmentData.EquipmentSlot.RUNE_2, EquipmentData.EquipmentSlot.RUNE_3, EquipmentData.EquipmentSlot.RUNE_4:
 			return LocalizationManager.t("SLOT_LONG_RUNE")
 		_:

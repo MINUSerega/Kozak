@@ -7,11 +7,13 @@ const CSV_PATH: String = "res://data/source/items.csv"
 const VALID_ITEM_TYPES: PackedStringArray = ["WEAPON", "ARMOR", "CONSUMABLE", "RESOURCE", "QUEST", "MISC"]
 const VALID_RARITIES: PackedStringArray = ["COMMON", "UNCOMMON", "RARE", "EPIC", "LEGENDARY", "UNIQUE"]
 const VALID_SLOT_ALIASES: PackedStringArray = [
-	"", "NONE", "WEAPON", "OFFHAND", "STAFF", "HEAD", "HAT", "HELMET",
+	"", "NONE", "WEAPON", "WEAPON_2H", "TWO_HANDED", "RIGHT_HAND",
+	"OFFHAND", "LEFT_HAND", "SHIELD", "STAFF", "HEAD", "HAT", "HELMET",
 	"CHEST", "SHIRT", "LEGS", "PANTS", "FEET", "BOOTS",
-	"ACCESSORY", "RING", "RING_1", "OUTERWEAR", "COAT", "CLOAK",
-	"BELT", "AMULET", "NECKLACE", "RING_2", "KNIFE", "DAGGER",
-	"POUCH", "BAG", "RUNE", "RELIC", "RUNE_1", "RUNE_2", "RUNE_3", "RUNE_4"
+	"ACCESSORY", "RING", "RING_1", "OUTERWEAR", "ARMOR", "COAT", "CLOAK",
+	"BELT", "AMULET", "NECKLACE", "RING_2",
+	"EARRING", "EARRING_1", "EARRING_2",
+	"RUNE", "RELIC", "RUNE_1", "RUNE_2", "RUNE_3", "RUNE_4"
 ]
 
 static var _instance: ItemDB = null
@@ -132,6 +134,7 @@ func _load_from_csv() -> void:
 		if is_equipment:
 			var equip: EquipmentData = EquipmentData.new()
 			equip.slot_type = _parse_equipment_slot(slot_str)
+			equip.is_two_handed = (slot_str == "WEAPON_2H" or slot_str == "TWO_HANDED" or CsvUtils.get_bool(row, "is_two_handed", false))
 			equip.damage = CsvUtils.get_float(row, "damage", 0.0)
 			equip.defense = CsvUtils.get_float(row, "defense", 0.0)
 			equip.attack_range = CsvUtils.get_float(row, "attack_range", 40.0)
@@ -194,7 +197,7 @@ func _parse_rarity(value: String) -> ItemData.Rarity:
 
 func _parse_equipment_slot(value: String) -> EquipmentData.EquipmentSlot:
 	match value:
-		"OFFHAND", "STAFF":
+		"OFFHAND", "LEFT_HAND", "SHIELD", "STAFF":
 			return EquipmentData.EquipmentSlot.OFFHAND
 		"HEAD", "HAT", "HELMET":
 			return EquipmentData.EquipmentSlot.HEAD
@@ -206,7 +209,7 @@ func _parse_equipment_slot(value: String) -> EquipmentData.EquipmentSlot:
 			return EquipmentData.EquipmentSlot.FEET
 		"ACCESSORY", "RING", "RING_1":
 			return EquipmentData.EquipmentSlot.ACCESSORY
-		"OUTERWEAR", "COAT", "CLOAK":
+		"OUTERWEAR", "ARMOR", "COAT", "CLOAK":
 			return EquipmentData.EquipmentSlot.OUTERWEAR
 		"BELT":
 			return EquipmentData.EquipmentSlot.BELT
@@ -214,10 +217,10 @@ func _parse_equipment_slot(value: String) -> EquipmentData.EquipmentSlot:
 			return EquipmentData.EquipmentSlot.AMULET
 		"RING_2":
 			return EquipmentData.EquipmentSlot.RING_2
-		"KNIFE", "DAGGER":
-			return EquipmentData.EquipmentSlot.KNIFE
-		"POUCH", "BAG":
-			return EquipmentData.EquipmentSlot.POUCH
+		"EARRING", "EARRING_1":
+			return EquipmentData.EquipmentSlot.EARRING_1
+		"EARRING_2":
+			return EquipmentData.EquipmentSlot.EARRING_2
 		"RUNE", "RELIC", "RUNE_1":
 			return EquipmentData.EquipmentSlot.RUNE_1
 		"RUNE_2":

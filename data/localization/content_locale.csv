@@ -22,8 +22,8 @@ item_res_0010_name,Домоткана Тканина,Homespun Cloth,Płótno Dom
 item_res_0010_desc,Щільне полотно ручної роботи. Основа для сорочок і жупанів.,Dense handwoven cloth. Base material for tunics and coats.,Gęste ręcznie tkane płótno. Podstawa koszul i żupanów.,Pânză deasă țesută manual. Bază pentru cămăși și tunici.,Dichtes handgewebtes Tuch. Grundlage für Hemden und Mäntel.,Toile dense tissée main. Base des chemises et tuniques.
 item_wpn_0001_name,Іржавий Меч,Rusty Sword,Zardzewiały Miecz,Sabie Ruginită,Rostiges Schwert,Épée rouillée
 item_wpn_0001_desc,Старий пошарпаний клинок. Краще ніж голі руки.,An old worn blade. Still better than bare hands.,Stare wyszczerbione ostrze. Lepsze niż gołe ręce.,O lamă veche și tocită. Mai bună decât mâinile goale.,Eine alte schartige Klinge. Immer noch besser als bloße Fäuste.,Une vieille lame usée. Mieux que les mains nues.
-item_wpn_0002_name,Козацька Шабля,Cossack Saber,Kozacka Szabla,Sabie Căzăcească,Kosakensäbel,Sabre cosaque
-item_wpn_0002_desc,Добре загартована шабля козацького гарту.,A well-tempered traditional saber of fine balance.,Dobrze zahartowana szabla o świetnym wyważeniu.,O sabie bine călită și echilibrată.,Ein gut gehärteter Säbel mit feiner Balance.,Un sabre bien trempé à l'équilibre remarquable.
+item_wpn_0002_name,Степова Шабля,Steppe Saber,Szabla Stepowa,Sabie de Stepă,Steppensäbel,Sabre des steppes
+item_wpn_0002_desc,Добре загартована шабля витонченого гарту.,A well-tempered traditional saber of fine balance.,Dobrze zahartowana szabla o świetnym wyważeniu.,O sabie bine călită și echilibrată.,Ein gut gehärteter Säbel mit feiner Balance.,Un sabre bien trempé à l'équilibre remarquable.
 item_wpn_0003_name,Дамаська Шабля,Damascus Saber,Szabla Damasceńska,Sabie de Damasc,Damaszener Säbel,Sabre de Damas
 item_wpn_0003_desc,Легендарний багатошаровий клинок майстра-коваля.,A master blacksmith's folded-steel blade of supreme quality.,Legendarne wielowarstwowe ostrze mistrza kowalstwa.,Lamă legendară din oțel stratificat a unui maestru fierar.,Eine meisterhafte Damastklinge von höchster Schmiedekunst.,Lame légendaire en acier damassé d'un maître forgeron.
 item_arm_0001_name,Шкіряний Жупан,Leather Coat,Skórzany Żupan,Tunică din Piele,Ledermantel,Tunique de cuir
@@ -42,7 +42,7 @@ item_con_0003_name,Сувій Заточки Броні,Armor Enchant Scroll,Zw�
 item_con_0003_desc,Підвищує рівень заточки броні та біжутерії у коваля. До +3 безпечно.,Enhances armor and jewelry at the blacksmith. Safe up to +3.,Podnosi poziom pancerza i biżuterii u kowala. Bezpieczny do +3.,Crește nivelul armurii și bijuteriilor la fierar. Sigur până la +3.,Erhöht Rüstung und Schmuck beim Schmied. Bis +3 sicher.,Améliore armures et bijoux à la forge. Sûr jusqu'à +3.
 item_con_0004_name,Зілля Мани,Mana Potion,Mikstura Many,Poțiune de Mană,Manatrank,Potion de mana
 item_con_0004_desc,Відновлює запас мани для активних навичок у бою.,Restores mana for casting active combat skills.,Przywraca manę do używania umiejętności w walce.,Reface mana pentru abilitățile active în luptă.,Stellt Mana für aktive Kampffähigkeiten wieder her.,Restaure le mana pour les compétences de combat.
-item_con_0005_name,Козацький Куліш,Cossack Kulish,Kozacki Kulesz,Terci Căzăcesc,Kosaken-Eintopf,Ragoût cosaque
+item_con_0005_name,Хутірський Куліш,Village Kulish,Kulesz z Karczmy,Terci de Han,Dorf-Eintopf,Ragoût du village
 item_con_0005_desc,Гаряча страва шинку. На 2 хв: +10 Фіз. атаки та +4 Реген ХП/с.,Hearty tavern meal. For 2 min: +10 Phys. Atk & +4 HP Regen/s.,Sycące danie z karczmy. Na 2 min: +10 Ataku fiz. i +4 Reg. HP/s.,Mâncare caldă din han. 2 min: +10 Atac fiz. și +4 Reg. HP/s.,Deftiges Gasthausgericht. 2 Min.: +10 Phys. Angr. & +4 LP-Reg./s.,Plat chaud d'auberge. 2 min : +10 Atq. phys. et +4 Régén. PV/s.
 item_con_0006_name,Медовий Узвар,Honey Uzvar,Miodowy Uzwar,Compot cu Miere,Honig-Uzwar,Compote au miel
 item_con_0006_desc,Запашний напій шинку. На 2 хв: +45 Швидкість бігу та +4 Реген МП/с.,Fragrant tavern brew. For 2 min: +45 Move Speed & +4 MP Regen/s.,Aromatyczny napój. Na 2 min: +45 Prędkości ruchu i +4 Reg. MP/s.,Băutură aromată. 2 min: +45 Viteză mișcare și +4 Reg. MP/s.,Duftender Trank. 2 Min.: +45 Lauftempo & +4 MP-Reg./s.,Boisson parfumée. 2 min : +45 Vitesse et +4 Régén. PM/s.
@@ -108,7 +108,7 @@ codex_cdx_0004_title,Учень Коваля,Blacksmith Apprentice,Uczeń Kowala
 codex_cdx_0004_bonus,+3 Броня,+3 Armor,+3 Pancerz,+3 Armură,+3 Rüstung,+3 Armure
 codex_cdx_0005_title,Колекція Клинків,Blade Collection,Kolekcja Ostrzy,Colecția de Lame,Klingensammlung,Collection de lames
 codex_cdx_0005_bonus,+5 Фіз. шкода,+5 Phys. Damage,+5 Obr. fizyczne,+5 Daune fizice,+5 Phys. Schaden,+5 Dégâts phys.
-codex_cdx_0006_title,Захист Козака,Defender's Kit,Zbroja Obrońcy,Scutul Apărătorului,Schutzrüstung,Défense du guerrier
+codex_cdx_0006_title,Захист Воїна,Defender's Kit,Zbroja Obrońcy,Scutul Apărătorului,Schutzrüstung,Défense du guerrier
 codex_cdx_0006_bonus,+15 Швидкість руху,+15 Move Speed,+15 Szybk. ruchu,+15 Viteză mișcare,+15 Lauftempo,+15 Vitesse
 codex_cdx_0007_title,Таємниця Кристалів,Secret of Crystals,Tajemnica Kryształów,Taina Cristalelor,Geheimnis der Kristalle,Secret des cristaux
 codex_cdx_0007_bonus,+2% Шанс криту,+2% Crit Chance,+2% Szansa kryta,+2% Șansă critică,+2% Krit-Chance,+2% Chance crit.

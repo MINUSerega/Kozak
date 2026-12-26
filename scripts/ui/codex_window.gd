@@ -207,6 +207,7 @@ func open_codex(player: Player) -> void:
 	_rebuild_filters()
 	refresh_codex()
 	show()
+	UIPalette.animate_window_open(self)
 
 func handle_cancel_input() -> bool:
 	if _confirm_dialog != null and _confirm_dialog.visible:

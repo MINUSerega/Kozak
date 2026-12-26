@@ -110,6 +110,7 @@ func open_achievements(player: Player) -> void:
 	apply_localization()
 	refresh_all()
 	show()
+	UIPalette.animate_window_open(self)
 
 func close_achievements() -> void:
 	hide()

@@ -1,32 +1,36 @@
 extends ItemData
 class_name EquipmentData
 
-# Куди це вдягається? (Індекси 0..6 збережено для повної сумісності зі збереженнями)
+# Куди це вдягається? (Індекси збережено для повної сумісності зі збереженнями)
 enum EquipmentSlot {
-	WEAPON,    # 0: Основна зброя (Топірець / Шабля)
-	OFFHAND,   # 1: Друга рука (Магічна палиця / Щит)
-	HEAD,      # 2: Капелюх / Шолом
-	CHEST,     # 3: Сорочка / Базова броня
+	WEAPON,    # 0: Права рука (одноручна або дворучна зброя)
+	OFFHAND,   # 1: Ліва рука (щит / друга рука; блокується при дворучній зброї)
+	HEAD,      # 2: Голова (шолом / головний убір)
+	CHEST,     # 3: Сорочка (нижній шар одягу під обладунком)
 	LEGS,      # 4: Штани
-	FEET,      # 5: Чоботи
+	FEET,      # 5: Взуття
 	ACCESSORY, # 6: Перстень 1
-	OUTERWEAR, # 7: Верхній одяг (жупан / плащ)
+	OUTERWEAR, # 7: Обладунок (жупан / броня)
 	BELT,      # 8: Пояс (може додавати слоти інвентарю)
-	AMULET,    # 9: Намисто / Амулет
+	AMULET,    # 9: Намисто
 	RING_2,    # 10: Перстень 2
-	KNIFE,     # 11: Ніж / Допоміжний клинок
-	POUCH,     # 12: Мішечок (може додавати слоти інвентарю)
-	RUNE_1,    # 13: Руна / Реліквія 1
-	RUNE_2,    # 14: Руна / Реліквія 2
-	RUNE_3,    # 15: Руна / Реліквія 3
-	RUNE_4     # 16: Руна / Реліквія 4
+	EARRING_1, # 11: Сережка 1
+	EARRING_2, # 12: Сережка 2
+	RUNE_1,    # 13: Руна 1
+	RUNE_2,    # 14: Руна 2
+	RUNE_3,    # 15: Руна 3
+	RUNE_4     # 16: Руна 4
 }
 
-## Перевіряє, чи підходить це спорядження для заданого слота (персні підходять в обидва слоти, руни — в усі 4)
+## Перевіряє, чи підходить це спорядження для заданого слота (персні, сережки та руни підходять у свої групи слотів)
 func can_fit_in_slot(target_slot: int) -> bool:
 	if target_slot == slot_type:
 		return true
+	if is_two_handed and slot_type == EquipmentSlot.WEAPON and target_slot == EquipmentSlot.OFFHAND:
+		return true
 	if is_ring_slot(slot_type) and is_ring_slot(target_slot):
+		return true
+	if is_earring_slot(slot_type) and is_earring_slot(target_slot):
 		return true
 	if is_rune_slot(slot_type) and is_rune_slot(target_slot):
 		return true
@@ -34,6 +38,9 @@ func can_fit_in_slot(target_slot: int) -> bool:
 
 static func is_ring_slot(slot_id: int) -> bool:
 	return slot_id == EquipmentSlot.ACCESSORY or slot_id == EquipmentSlot.RING_2
+
+static func is_earring_slot(slot_id: int) -> bool:
+	return slot_id == EquipmentSlot.EARRING_1 or slot_id == EquipmentSlot.EARRING_2
 
 static func is_rune_slot(slot_id: int) -> bool:
 	return (
@@ -44,6 +51,8 @@ static func is_rune_slot(slot_id: int) -> bool:
 	)
 
 @export var slot_type: EquipmentSlot = EquipmentSlot.WEAPON
+## Дворучна зброя: автоматично займає і Праву, і Ліву руку (знімаючи щит у сумку)
+@export var is_two_handed: bool = false
 
 # --- ЗБРОЯ (Заповнюємо тільки для мечів/посохів) ---
 @export_group("Weapon Stats")
@@ -92,7 +101,7 @@ func get_equipment_texture() -> Texture2D:
 		equipment_texture = ItemData.load_cached_texture(equipment_texture_path)
 	return equipment_texture
 
-## Локалізована назва предмета з рівнем заточки (напр. "Козацька Шабля +5")
+## Локалізована назва предмета з рівнем заточки (напр. "Степова Шабля +5")
 func get_display_name() -> String:
 	var loc_name: String = get_localized_name()
 	return ("%s +%d" % [loc_name, enchant_level]) if enchant_level > 0 else loc_name
@@ -126,7 +135,7 @@ func get_next_enchant_chance() -> float:
 
 ## ID сувою, потрібного для заточки цього типу екіпірування
 func get_required_scroll_id() -> String:
-	if slot_type == EquipmentSlot.WEAPON or slot_type == EquipmentSlot.OFFHAND or slot_type == EquipmentSlot.KNIFE:
+	if slot_type == EquipmentSlot.WEAPON:
 		return "con_0002"
 	return "con_0003"
 

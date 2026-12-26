@@ -66,7 +66,7 @@ static var _cached_quest_glow_tex: GradientTexture2D = null
 var display_name: String = "Селянин"
 var role_title: String = "Мешканець"
 var schedule_mode: ScheduleMode = ScheduleMode.SLEEP_AT_NIGHT
-var greeting_day: String = "Здоров був, козаче!"
+var greeting_day: String = "Здоров був, мандрівнику!"
 var greeting_night: String = "Доброї ночі!"
 var talk_lines: Array[String] = []
 var shop_item_ids: Array[String] = []
@@ -291,9 +291,9 @@ func _build_placeholder_visual() -> Node2D:
 
 func _populate_placeholder_visual(root: Node2D) -> void:
 	var cloak_color: Color = Color(0.22, 0.45, 0.68)
-	if role_title == "Вартовий":
+	if is_guard():
 		cloak_color = Color(0.62, 0.18, 0.18)
-	elif role_title == "Коваль":
+	elif is_blacksmith():
 		cloak_color = Color(0.42, 0.30, 0.22)
 
 	# Чоботи / ноги (контакт із землею на Y = 0)
@@ -328,7 +328,7 @@ func _populate_placeholder_visual(root: Node2D) -> void:
 	head.color = Color(0.92, 0.77, 0.63)
 	root.add_child(head)
 
-	# Козацька шапка
+	# Шапка
 	var hat: Polygon2D = Polygon2D.new()
 	hat.polygon = PackedVector2Array([
 		Vector2(-20, -152), Vector2(20, -152), Vector2(14, -172), Vector2(-18, -168)
@@ -525,7 +525,7 @@ func _update_skeleton_animation() -> void:
 
 ## Чи є цей NPC вартовим, який охороняє хутір від ворогів
 func is_guard() -> bool:
-	return role_title == "Вартовий" or schedule_mode == ScheduleMode.PATROL_AT_NIGHT
+	return npc_id == "npc_0002" or schedule_mode == ScheduleMode.PATROL_AT_NIGHT
 
 func _is_valid_guard_target(enemy: Enemy) -> bool:
 	return enemy != null and is_instance_valid(enemy) and not enemy.is_dead
@@ -630,15 +630,15 @@ func is_merchant() -> bool:
 
 ## Чи відкриває цей NPC кузню (Крафт / Утилізація / Заточка)
 func is_blacksmith() -> bool:
-	return role_title == "Коваль" or npc_id == "npc_0003"
+	return npc_id == "npc_0003"
 
 ## Чи відкриває цей NPC алхімічний стіл (Зілля та Еліксири)
 func is_alchemist() -> bool:
-	return role_title == "Мольфар" or npc_id == "npc_0004"
+	return npc_id == "npc_0004"
 
 ## Чи відкриває цей NPC кулінарне вогнище (Їжа та напої з бафами)
 func is_cook() -> bool:
-	return role_title == "Шинкарка" or npc_id == "npc_0005"
+	return npc_id == "npc_0005"
 
 ## Чи має цей NPC будь-яку ремісничу майстерню (Кузня / Алхімія / Кулінарія)
 func has_workshop() -> bool:

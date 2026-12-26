@@ -264,6 +264,7 @@ func open_dialogue(npc: NpcBase, player: Player = null) -> void:
 	apply_localization()
 	_show_main_dialogue_mode()
 	show()
+	UIPalette.animate_window_open(self)
 
 func _show_main_dialogue_mode() -> void:
 	_selected_quest = null

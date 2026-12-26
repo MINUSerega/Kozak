@@ -400,3 +400,76 @@ static func apply_text_scale_to_tree(root: Node, scale_mult: float) -> void:
 
 	for child: Node in root.get_children():
 		apply_text_scale_to_tree(child, scale_mult)
+
+## Плавна ААА мікро-анімація відкриття UI-вікна (м'який fade + легкий scale без зсуву верстки .tscn)
+static func animate_window_open(root: Control, scale_target: Control = null, duration: float = 0.14) -> void:
+	if root == null or not is_instance_valid(root):
+		return
+	var prev: Variant = root.get_meta("_open_tween", null)
+	if prev is Tween and (prev as Tween).is_valid():
+		(prev as Tween).kill()
+
+	root.modulate.a = 0.0
+	var tw: Tween = root.create_tween()
+	tw.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+	tw.set_parallel(true)
+	tw.tween_property(root, "modulate:a", 1.0, duration).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+
+	var anim_ctrl: Control = scale_target
+	if anim_ctrl == null:
+		# Якщо передали окрему не-повноекранну панель — масштабуємо її саму; інакше шукаємо головну внутрішню панель
+		var vp: Viewport = root.get_viewport()
+		var vp_w: float = vp.get_visible_rect().size.x if vp != null else 1920.0
+		if root.size.x > 16.0 and root.size.x < vp_w * 0.92:
+			anim_ctrl = root
+		else:
+			for child: Node in root.get_children():
+				if child is PanelContainer or child is CenterContainer:
+					var c_ctrl: Control = child as Control
+					if c_ctrl.size.x > 16.0 and c_ctrl.size.y > 16.0:
+						anim_ctrl = c_ctrl
+						break
+
+	if anim_ctrl != null and is_instance_valid(anim_ctrl) and anim_ctrl.size.x > 16.0 and anim_ctrl.size.y > 16.0:
+		anim_ctrl.pivot_offset = anim_ctrl.size * 0.5
+		anim_ctrl.scale = Vector2(0.968, 0.968)
+		tw.tween_property(anim_ctrl, "scale", Vector2.ONE, duration).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+
+	root.set_meta("_open_tween", tw)
+
+## Створює компактну охайну крапку-бейдж сповіщення у правому верхньому куті HUD-кнопки
+static func attach_notification_dot(
+	parent_btn: Control,
+	dot_name: String = "NotifyBadgeDot",
+	fill_color: Color = Color(0.92, 0.24, 0.20, 1.0)
+) -> Panel:
+	if parent_btn == null or not is_instance_valid(parent_btn):
+		return null
+	var existing: Panel = parent_btn.get_node_or_null(dot_name) as Panel
+	if existing != null:
+		return existing
+
+	var dot: Panel = Panel.new()
+	dot.name = dot_name
+	dot.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	dot.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	dot.offset_left = -12.0
+	dot.offset_right = -2.0
+	dot.offset_top = 2.0
+	dot.offset_bottom = 12.0
+
+	var dot_st: StyleBoxFlat = StyleBoxFlat.new()
+	dot_st.bg_color = fill_color
+	dot_st.border_color = GOLD_BRIGHT
+	dot_st.border_width_left = 1
+	dot_st.border_width_top = 1
+	dot_st.border_width_right = 1
+	dot_st.border_width_bottom = 1
+	dot_st.corner_radius_top_left = 6
+	dot_st.corner_radius_top_right = 6
+	dot_st.corner_radius_bottom_right = 6
+	dot_st.corner_radius_bottom_left = 6
+	dot.add_theme_stylebox_override("panel", dot_st)
+	dot.visible = false
+	parent_btn.add_child(dot)
+	return dot

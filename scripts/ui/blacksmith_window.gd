@@ -234,6 +234,7 @@ func open_workshop(npc: NpcBase, player: Player) -> void:
 		_set_status(LocalizationManager.t("BS_DEFAULT_STATUS"), UIPalette.TEXT_SECONDARY)
 	refresh_all_tabs()
 	show()
+	UIPalette.animate_window_open(self)
 
 func _update_workshop_header() -> void:
 	if _title_label == null:
@@ -249,13 +250,14 @@ func _update_workshop_header() -> void:
 func _recipe_matches_station(recipe: RecipeData) -> bool:
 	if recipe == null:
 		return false
+	var st_id: String = recipe.get_station_id()
 	match _workshop_mode:
 		"alchemy":
-			return recipe.category == "Алхімія" or recipe.category == "Зілля та Сувої"
+			return st_id == "alchemy"
 		"cooking":
-			return recipe.category == "Кулінарія"
+			return st_id == "cooking"
 		_:
-			return recipe.category != "Алхімія" and recipe.category != "Кулінарія"
+			return st_id == "blacksmith" or recipe.id == "rcp_0003" or recipe.id == "rcp_0004" or recipe.id == "rcp_0005"
 
 func handle_cancel_input() -> bool:
 	if _confirm_dialog != null and _confirm_dialog.visible:
@@ -436,7 +438,7 @@ func _calculate_salvage_yield(eq: EquipmentData) -> Array[Dictionary]:
 	var rarity_bonus: int = int(eq.rarity)
 	var ench_bonus: int = maxi(0, eq.enchant_level)
 
-	if eq.slot_type == EquipmentData.EquipmentSlot.WEAPON or eq.slot_type == EquipmentData.EquipmentSlot.OFFHAND or eq.slot_type == EquipmentData.EquipmentSlot.KNIFE:
+	if eq.slot_type == EquipmentData.EquipmentSlot.WEAPON or eq.slot_type == EquipmentData.EquipmentSlot.OFFHAND:
 		results.append({"id": "res_0004", "qty": 2 + rarity_bonus})
 		results.append({"id": "res_0003", "qty": 1 + mini(2, rarity_bonus)})
 	else:

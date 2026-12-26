@@ -10,7 +10,7 @@ config_version=5
 
 [application]
 
-config/name="Kozak"
+config/name="2D Action RPG"
 config/version="0.1.0"
 run/main_scene="res://ui/main_menu.tscn"
 config/features=PackedStringArray("4.8", "GL Compatibility")

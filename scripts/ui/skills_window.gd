@@ -75,6 +75,7 @@ func open_skills(player: Player) -> void:
 	apply_localization()
 	refresh_all()
 	show()
+	UIPalette.animate_window_open(self)
 
 func close_skills() -> void:
 	hide()

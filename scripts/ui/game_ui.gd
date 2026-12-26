@@ -76,8 +76,6 @@ const ADAPTIVE_HUD_IDLE_DELAY: float = 5.0
 const ADAPTIVE_HUD_DIM_ALPHA: float = 0.24
 
 # Програмні модулі інтерфейсу
-var _feature_toast_label: Label = null
-var _feature_toast_tween: Tween = null
 var _world_drop_zone: WorldDropZone = null
 var _inventory_dock: HBoxContainer = null
 var _character_window: CharacterWindow = null
@@ -94,32 +92,20 @@ var _achievement_window: AchievementWindow = null
 var _daily_rewards_window: DailyRewardsWindow = null
 var _skills_window: SkillsWindow = null
 var _daily_badge_dot: Panel = null
+var _skills_badge_dot: Panel = null
+var _quests_badge_dot: Panel = null
 var _buff_bar_timer: float = 0.0
-var _ach_banner_panel: PanelContainer = null
-var _ach_banner_header: Label = null
-var _ach_banner_title: Label = null
-var _ach_banner_reward: Label = null
-var _ach_banner_queue: Array[AchievementData] = []
-var _ach_banner_playing: bool = false
-var _ach_banner_tween: Tween = null
+var _buff_chips: Dictionary = {}
+var _ach_banner: AchievementToastBanner = null
 var _level_up_banner: LevelUpBanner = null
+var _region_banner: RegionBanner = null
+var _death_subtitle_label: Label = null
+var _death_fade_tween: Tween = null
+var _respawn_fade_rect: ColorRect = null
+var _is_respawning: bool = false
 var _side_menu_drawer: SideMenuDrawer = null
 var _confirm_dialog: ConfirmDialog = null
-var _delete_confirm_overlay: Control = null
-var _delete_confirm_title: Label = null
-var _delete_confirm_desc: Label = null
-var _delete_confirm_warn: Label = null
-var _delete_qty_box: VBoxContainer = null
-var _delete_qty_label: Label = null
-var _delete_qty_slider: HSlider = null
-var _delete_btn_one: Button = null
-var _delete_btn_half: Button = null
-var _delete_btn_all: Button = null
-var _delete_btn_cancel: Button = null
-var _delete_confirm_btn: Button = null
-var _pending_delete_indices: Array[int] = []
-var _pending_delete_qty: int = 1
-var _pending_delete_max_qty: int = 1
+var _delete_confirm_modal: DeleteConfirmModal = null
 var _active_npc: NpcBase = null
 var _hud_xp_percent_label: Label = null
 var _fps_label: Label = null
@@ -128,6 +114,8 @@ var _autosave_tween: Tween = null
 var _target_enemy: Enemy = null
 var _target_fade_tween: Tween = null
 var _target_dist_timer: float = 0.0
+var _player_hp_trail: TrailingBarOverlay = null
+var _target_hp_trail: TrailingBarOverlay = null
 const TARGET_MAX_DISTANCE: float = 1800.0
 
 func _ready() -> void:
@@ -170,11 +158,13 @@ func _ready() -> void:
 		btn_menu_open.pressed.connect(_on_menu_button_pressed)
 	if _btn_daily_open != null:
 		_btn_daily_open.pressed.connect(toggle_daily_rewards)
-		_setup_daily_badge_dot()
+		_daily_badge_dot = UIPalette.attach_notification_dot(_btn_daily_open, "DailyBadgeDot", Color(0.92, 0.24, 0.20, 1.0))
 	if _btn_skills_open != null:
 		_btn_skills_open.pressed.connect(toggle_skills)
+		_skills_badge_dot = UIPalette.attach_notification_dot(_btn_skills_open, "SkillsBadgeDot", UIPalette.GOLD_BRIGHT)
 	if _btn_quests_open != null:
 		_btn_quests_open.pressed.connect(toggle_quests)
+		_quests_badge_dot = UIPalette.attach_notification_dot(_btn_quests_open, "QuestsBadgeDot", UIPalette.GOLD_BRIGHT)
 	if btn_target_close != null:
 		btn_target_close.pressed.connect(func() -> void: set_target_enemy(null))
 	if btn_target_drop_info != null:
@@ -183,6 +173,11 @@ func _ready() -> void:
 		btn_target_drop_close.pressed.connect(_close_target_drop_panel)
 	if target_drop_panel != null:
 		target_drop_panel.hide()
+
+	if health_bar != null:
+		_player_hp_trail = TrailingBarOverlay.attach(health_bar, Vector4(2.0, 2.0, 2.0, 2.0), Color(0.98, 0.84, 0.48, 0.92))
+	if target_health_bar != null:
+		_target_hp_trail = TrailingBarOverlay.attach(target_health_bar, Vector4(0.0, 0.0, 0.0, 0.0), Color(0.98, 0.85, 0.50, 0.94))
 
 	# 4. Створюємо адаптивні вікна персонажа, інвентарю, сенсорних кнопок та налаштувань
 	_setup_dynamic_ui_panels()
@@ -271,6 +266,8 @@ func bind_player(target_player: Player) -> void:
 		var max_hp_init: float = player_node.stats.get_stat("max_health")
 		health_bar.max_value = max_hp_init
 		health_bar.value = player_node.health.current_health
+		if _player_hp_trail != null:
+			_player_hp_trail.snap_to(player_node.health.current_health, max_hp_init)
 		_update_hp_label(player_node.health.current_health, max_hp_init)
 
 	if player_node.stats != null and mana_bar != null:
@@ -364,25 +361,6 @@ func _set_adaptive_hud_dimmed(dim: bool) -> void:
 	_adaptive_hud_tween.tween_property(gameplay_hud, "modulate:a", target_a, dur)
 	if hud_hotbar != null:
 		_adaptive_hud_tween.tween_property(hud_hotbar, "modulate:a", target_a, dur)
-
-## Коротке повідомлення для розділів-заглушок (Квести, Навички, Щоденні нагороди)
-func _show_coming_soon_toast(feature_title_key: String) -> void:
-	if _feature_toast_label == null:
-		return
-	var settings: GameSettings = GameSettings.get_instance()
-	if settings != null and settings.hud_hidden:
-		return
-	var feature_name: String = LocalizationManager.t(feature_title_key)
-	_feature_toast_label.text = LocalizationManager.tf("UI_FEATURE_SOON_FMT", [feature_name])
-	if _feature_toast_tween != null and _feature_toast_tween.is_valid():
-		_feature_toast_tween.kill()
-	_feature_toast_label.modulate.a = 0.0
-	_feature_toast_label.show()
-	_feature_toast_tween = create_tween()
-	_feature_toast_tween.tween_property(_feature_toast_label, "modulate:a", 1.0, 0.16)
-	_feature_toast_tween.tween_interval(1.6)
-	_feature_toast_tween.tween_property(_feature_toast_label, "modulate:a", 0.0, 0.45)
-	_feature_toast_tween.tween_callback(_feature_toast_label.hide)
 
 ## Спливаюче повідомлення піднятого луту без рамки з іконкою й кількістю (3 сек, попередні плавно згасають)
 func show_loot_pickup_toast(item: ItemData, quantity: int = 1) -> void:
@@ -671,25 +649,6 @@ func _setup_dynamic_ui_panels() -> void:
 			_autosave_icon.hide()
 			gameplay_hud.add_child(_autosave_icon)
 
-		_feature_toast_label = gameplay_hud.get_node_or_null("HUDFeatureToast") as Label
-		if _feature_toast_label == null:
-			_feature_toast_label = Label.new()
-			_feature_toast_label.name = "HUDFeatureToast"
-			_feature_toast_label.set_anchors_preset(Control.PRESET_CENTER_TOP)
-			_feature_toast_label.offset_left = -260.0
-			_feature_toast_label.offset_right = 260.0
-			_feature_toast_label.offset_top = 18.0
-			_feature_toast_label.offset_bottom = 50.0
-			_feature_toast_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-			_feature_toast_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-			_feature_toast_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			_feature_toast_label.add_theme_font_size_override("font_size", 16)
-			_feature_toast_label.add_theme_color_override("font_color", UIPalette.GOLD_BRIGHT)
-			_feature_toast_label.add_theme_color_override("font_outline_color", UIPalette.TEXT_OUTLINE)
-			_feature_toast_label.add_theme_constant_override("outline_size", 4)
-			_feature_toast_label.hide()
-			gameplay_hud.add_child(_feature_toast_label)
-
 	_dialogue_window = get_node_or_null("NpcDialogueWindow") as NpcDialogueWindow
 	if _dialogue_window == null:
 		_dialogue_window = NpcDialogueWindow.instantiate_scene()
@@ -744,7 +703,15 @@ func _setup_dynamic_ui_panels() -> void:
 			move_child(_skills_window, hud_hotbar.get_index())
 	_skills_window.closed.connect(_on_skills_closed)
 
-	_build_achievement_banner()
+	if gameplay_hud != null:
+		_ach_banner = gameplay_hud.get_node_or_null("HUDAchievementBanner") as AchievementToastBanner
+		if _ach_banner == null:
+			_ach_banner = AchievementToastBanner.new()
+			gameplay_hud.add_child(_ach_banner)
+		_ach_banner.set_target_bar_check(func() -> bool:
+			return target_unit_frame != null and target_unit_frame.visible
+		)
+		_ach_banner.banner_started.connect(_wake_adaptive_hud)
 
 	if gameplay_hud != null:
 		_level_up_banner = gameplay_hud.get_node_or_null("LevelUpBanner") as LevelUpBanner
@@ -779,170 +746,47 @@ func _setup_dynamic_ui_panels() -> void:
 		_confirm_dialog = ConfirmDialog.instantiate_scene()
 		add_child(_confirm_dialog)
 
-	_build_delete_confirm_modal()
+	if gameplay_hud != null:
+		_region_banner = gameplay_hud.get_node_or_null("RegionBanner") as RegionBanner
+		if _region_banner == null:
+			_region_banner = RegionBanner.new()
+			gameplay_hud.add_child(_region_banner)
 
-## Модальне вікно підтвердження видалення одного або кількох предметів через кошик
-func _build_delete_confirm_modal() -> void:
-	_delete_confirm_overlay = Control.new()
-	_delete_confirm_overlay.name = "DeleteConfirmOverlay"
-	_delete_confirm_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_delete_confirm_overlay.mouse_filter = Control.MOUSE_FILTER_STOP
-	_delete_confirm_overlay.visible = false
-	add_child(_delete_confirm_overlay)
+	_setup_death_screen_polish()
+	_delete_confirm_modal = DeleteConfirmModal.new()
+	_delete_confirm_modal.confirmed.connect(_on_delete_modal_confirmed)
+	add_child(_delete_confirm_modal)
 
-	var backdrop: ColorRect = ColorRect.new()
-	backdrop.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	backdrop.color = Color(0.03, 0.035, 0.045, 0.72)
-	backdrop.mouse_filter = Control.MOUSE_FILTER_STOP
-	_delete_confirm_overlay.add_child(backdrop)
+## Додає атмосферний підзаголовок екрану поразки та перехідну шторку відродження (без змін .tscn)
+func _setup_death_screen_polish() -> void:
+	if death_screen != null:
+		var vbox: VBoxContainer = death_screen.get_node_or_null("VBoxContainer") as VBoxContainer
+		if vbox != null and vbox.get_node_or_null("DeathSubtitle") == null:
+			_death_subtitle_label = Label.new()
+			_death_subtitle_label.name = "DeathSubtitle"
+			_death_subtitle_label.text = LocalizationManager.t("DEATH_SUBTITLE")
+			_death_subtitle_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			_death_subtitle_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			_death_subtitle_label.custom_minimum_size = Vector2(460.0, 0.0)
+			_death_subtitle_label.add_theme_font_size_override("font_size", 16)
+			_death_subtitle_label.add_theme_color_override("font_color", UIPalette.TEXT_SECONDARY)
+			_death_subtitle_label.add_theme_color_override("font_outline_color", UIPalette.TEXT_OUTLINE)
+			_death_subtitle_label.add_theme_constant_override("outline_size", 3)
+			vbox.add_child(_death_subtitle_label)
+			var sep_node: Node = vbox.get_node_or_null("HSeparator")
+			if sep_node != null:
+				vbox.move_child(_death_subtitle_label, sep_node.get_index())
 
-	var center: CenterContainer = CenterContainer.new()
-	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_delete_confirm_overlay.add_child(center)
-
-	var panel: PanelContainer = PanelContainer.new()
-	panel.custom_minimum_size = Vector2(440.0, 220.0)
-	panel.mouse_filter = Control.MOUSE_FILTER_STOP
-	center.add_child(panel)
-
-	var vbox: VBoxContainer = VBoxContainer.new()
-	vbox.add_theme_constant_override("separation", 12)
-	panel.add_child(vbox)
-
-	_delete_confirm_title = Label.new()
-	_delete_confirm_title.text = LocalizationManager.t("INV_DEL_TITLE")
-	_delete_confirm_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	UIPalette.style_window_title(_delete_confirm_title, UIPalette.STAT_NEGATIVE)
-	vbox.add_child(_delete_confirm_title)
-
-	vbox.add_child(HSeparator.new())
-
-	_delete_confirm_desc = Label.new()
-	_delete_confirm_desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_delete_confirm_desc.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_delete_confirm_desc.add_theme_font_size_override("font_size", 15)
-	_delete_confirm_desc.add_theme_color_override("font_color", Color(0.86, 0.84, 0.79))
-	vbox.add_child(_delete_confirm_desc)
-
-	# Вибір точної кількості при видаленні частини стаку (1, половина, слайдер або всі)
-	_delete_qty_box = VBoxContainer.new()
-	_delete_qty_box.add_theme_constant_override("separation", 8)
-	_delete_qty_box.visible = false
-	vbox.add_child(_delete_qty_box)
-
-	_delete_qty_label = Label.new()
-	_delete_qty_label.text = "Кількість для видалення: 1 / 1"
-	_delete_qty_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_delete_qty_label.add_theme_font_size_override("font_size", 14)
-	_delete_qty_label.add_theme_color_override("font_color", Color(0.94, 0.84, 0.56))
-	_delete_qty_box.add_child(_delete_qty_label)
-
-	var qty_slider_row: HBoxContainer = HBoxContainer.new()
-	qty_slider_row.add_theme_constant_override("separation", 8)
-	_delete_qty_box.add_child(qty_slider_row)
-
-	var btn_minus: Button = _make_compact_modal_btn("-", 34.0)
-	btn_minus.pressed.connect(func() -> void: _set_delete_qty(_pending_delete_qty - 1))
-	qty_slider_row.add_child(btn_minus)
-
-	_delete_qty_slider = HSlider.new()
-	_delete_qty_slider.min_value = 1.0
-	_delete_qty_slider.max_value = 1.0
-	_delete_qty_slider.step = 1.0
-	_delete_qty_slider.value = 1.0
-	_delete_qty_slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_delete_qty_slider.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	_delete_qty_slider.value_changed.connect(func(v: float) -> void: _set_delete_qty(int(roundf(v))))
-	qty_slider_row.add_child(_delete_qty_slider)
-
-	var btn_plus: Button = _make_compact_modal_btn("+", 34.0)
-	btn_plus.pressed.connect(func() -> void: _set_delete_qty(_pending_delete_qty + 1))
-	qty_slider_row.add_child(btn_plus)
-
-	var presets_row: HBoxContainer = HBoxContainer.new()
-	presets_row.alignment = BoxContainer.ALIGNMENT_CENTER
-	presets_row.add_theme_constant_override("separation", 8)
-	_delete_qty_box.add_child(presets_row)
-
-	_delete_btn_one = _make_compact_modal_btn(LocalizationManager.t("INV_DEL_ONE_PCS"), 72.0)
-	_delete_btn_one.pressed.connect(func() -> void: _set_delete_qty(1))
-	presets_row.add_child(_delete_btn_one)
-
-	_delete_btn_half = _make_compact_modal_btn(LocalizationManager.t("INV_DEL_HALF"), 96.0)
-	_delete_btn_half.pressed.connect(func() -> void: _set_delete_qty(maxi(1, int(floor(float(_pending_delete_max_qty) * 0.5)))))
-	presets_row.add_child(_delete_btn_half)
-
-	_delete_btn_all = _make_compact_modal_btn(LocalizationManager.t("UI_ALL"), 76.0)
-	_delete_btn_all.pressed.connect(func() -> void: _set_delete_qty(_pending_delete_max_qty))
-	presets_row.add_child(_delete_btn_all)
-
-	_delete_confirm_warn = Label.new()
-	_delete_confirm_warn.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_delete_confirm_warn.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_delete_confirm_warn.add_theme_font_size_override("font_size", 14)
-	_delete_confirm_warn.add_theme_color_override("font_color", Color(0.98, 0.72, 0.30))
-	_delete_confirm_warn.visible = false
-	vbox.add_child(_delete_confirm_warn)
-
-	var btn_row: HBoxContainer = HBoxContainer.new()
-	btn_row.alignment = BoxContainer.ALIGNMENT_CENTER
-	btn_row.add_theme_constant_override("separation", 16)
-	vbox.add_child(btn_row)
-
-	_delete_btn_cancel = Button.new()
-	_delete_btn_cancel.text = LocalizationManager.t("UI_CANCEL")
-	_delete_btn_cancel.custom_minimum_size = Vector2(160.0, 44.0)
-	_delete_btn_cancel.focus_mode = Control.FOCUS_NONE
-	_delete_btn_cancel.pressed.connect(_close_delete_confirm_modal)
-	btn_row.add_child(_delete_btn_cancel)
-
-	_delete_confirm_btn = Button.new()
-	_delete_confirm_btn.text = LocalizationManager.t("INV_DEL_BTN_FOREVER")
-	_delete_confirm_btn.custom_minimum_size = Vector2(196.0, 44.0)
-	_delete_confirm_btn.focus_mode = Control.FOCUS_NONE
-	_delete_confirm_btn.add_theme_color_override("font_color", Color(1.0, 0.62, 0.56))
-	_delete_confirm_btn.pressed.connect(_on_confirm_delete_items)
-	btn_row.add_child(_delete_confirm_btn)
-
-func _make_compact_modal_btn(label_text: String, min_width: float) -> Button:
-	var btn: Button = Button.new()
-	btn.text = label_text
-	btn.custom_minimum_size = Vector2(min_width, 32.0)
-	btn.focus_mode = Control.FOCUS_NONE
-	btn.add_theme_font_size_override("font_size", 15)
-	var st_norm: StyleBoxTexture = StyleBoxTexture.new()
-	if ResourceLoader.exists("res://ui/sprites/btn_ink_sq_normal.png"):
-		st_norm.texture = load("res://ui/sprites/btn_ink_sq_normal.png") as Texture2D
-	st_norm.texture_margin_left = 10.0
-	st_norm.texture_margin_right = 10.0
-	st_norm.texture_margin_top = 8.0
-	st_norm.texture_margin_bottom = 8.0
-	st_norm.content_margin_left = 8.0
-	st_norm.content_margin_right = 8.0
-	var st_hov: StyleBoxTexture = StyleBoxTexture.new()
-	if ResourceLoader.exists("res://ui/sprites/btn_ink_sq_hover.png"):
-		st_hov.texture = load("res://ui/sprites/btn_ink_sq_hover.png") as Texture2D
-	st_hov.texture_margin_left = 10.0
-	st_hov.texture_margin_right = 10.0
-	st_hov.texture_margin_top = 8.0
-	st_hov.texture_margin_bottom = 8.0
-	st_hov.content_margin_left = 8.0
-	st_hov.content_margin_right = 8.0
-	btn.add_theme_stylebox_override("normal", st_norm)
-	btn.add_theme_stylebox_override("hover", st_hov)
-	btn.add_theme_stylebox_override("pressed", st_norm)
-	btn.add_theme_stylebox_override("focus", st_hov)
-	return btn
-
-func _set_delete_qty(new_qty: int) -> void:
-	_pending_delete_qty = clampi(new_qty, 1, maxi(1, _pending_delete_max_qty))
-	if _delete_qty_slider != null and not is_equal_approx(_delete_qty_slider.value, float(_pending_delete_qty)):
-		_delete_qty_slider.set_value_no_signal(float(_pending_delete_qty))
-	if _delete_qty_label != null:
-		_delete_qty_label.text = LocalizationManager.tf("INV_DEL_QTY_FMT", [_pending_delete_qty, _pending_delete_max_qty])
-	if _delete_confirm_btn != null and _delete_qty_box != null and _delete_qty_box.visible:
-		_delete_confirm_btn.text = LocalizationManager.tf("INV_DEL_BTN_QTY", [_pending_delete_qty])
+	_respawn_fade_rect = get_node_or_null("RespawnFadeOverlay") as ColorRect
+	if _respawn_fade_rect == null:
+		_respawn_fade_rect = ColorRect.new()
+		_respawn_fade_rect.name = "RespawnFadeOverlay"
+		_respawn_fade_rect.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		_respawn_fade_rect.color = Color(0.03, 0.025, 0.02, 1.0)
+		_respawn_fade_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_respawn_fade_rect.modulate.a = 0.0
+		_respawn_fade_rect.hide()
+		add_child(_respawn_fade_rect)
 
 ## Застосування всіх перемикачів видимості інтерфейсу з GameSettings
 func _apply_ui_settings() -> void:
@@ -1056,6 +900,8 @@ func _apply_ui_localization() -> void:
 		btn_menu_open.tooltip_text = LocalizationManager.t("HUD_TIP_MENU")
 	if death_title_label != null:
 		death_title_label.text = LocalizationManager.t("HUD_DEATH_TITLE")
+	if _death_subtitle_label != null:
+		_death_subtitle_label.text = LocalizationManager.t("DEATH_SUBTITLE")
 	if btn_respawn != null:
 		btn_respawn.text = LocalizationManager.t("HUD_DEATH_RESPAWN")
 	if pause_title_label != null:
@@ -1068,18 +914,8 @@ func _apply_ui_localization() -> void:
 		btn_quit.text = LocalizationManager.t("MENU_MAIN_MENU")
 	if btn_exit_game != null:
 		btn_exit_game.text = LocalizationManager.t("MENU_EXIT_GAME")
-	if _delete_confirm_title != null:
-		_delete_confirm_title.text = LocalizationManager.t("INV_DEL_TITLE")
-	if _delete_btn_one != null:
-		_delete_btn_one.text = LocalizationManager.t("INV_DEL_ONE_PCS")
-	if _delete_btn_half != null:
-		_delete_btn_half.text = LocalizationManager.t("INV_DEL_HALF")
-	if _delete_btn_all != null:
-		_delete_btn_all.text = LocalizationManager.t("UI_ALL")
-	if _delete_btn_cancel != null:
-		_delete_btn_cancel.text = LocalizationManager.t("UI_CANCEL")
-	if _delete_confirm_btn != null and (_delete_qty_box == null or not _delete_qty_box.visible):
-		_delete_confirm_btn.text = LocalizationManager.t("INV_DEL_BTN_FOREVER")
+	if _delete_confirm_modal != null:
+		_delete_confirm_modal.apply_localization()
 	if btn_target_close != null:
 		btn_target_close.tooltip_text = LocalizationManager.t("UI_CLOSE", "Закрити")
 	if btn_target_drop_info != null:
@@ -1107,7 +943,8 @@ func set_target_enemy(enemy: Enemy) -> void:
 			target_unit_frame.hide()
 		return
 
-	if _target_enemy != enemy:
+	var switched_target: bool = (_target_enemy != enemy)
+	if switched_target:
 		_disconnect_target_signals()
 		_target_enemy = enemy
 		if _target_enemy.health != null:
@@ -1122,7 +959,7 @@ func set_target_enemy(enemy: Enemy) -> void:
 	_refresh_target_header()
 	var max_hp: float = _target_enemy.stats.get_stat("max_health") if _target_enemy.stats != null else 100.0
 	var cur_hp: float = _target_enemy.health.current_health if _target_enemy.health != null else max_hp
-	_update_target_hp_visuals(cur_hp, max_hp)
+	_update_target_hp_visuals(cur_hp, max_hp, switched_target)
 
 	var settings: GameSettings = GameSettings.get_instance()
 	var hide_all: bool = settings != null and settings.hud_hidden
@@ -1154,12 +991,17 @@ func _refresh_target_header() -> void:
 		target_name_label.text = LocalizationManager.mob_name(_target_enemy.monster_id, _target_enemy.mob_raw_name)
 		target_name_label.add_theme_color_override("font_color", UIPalette.GOLD_BRIGHT if _target_enemy.is_boss else UIPalette.TEXT_PRIMARY)
 
-func _update_target_hp_visuals(current_hp: float, max_hp: float) -> void:
+func _update_target_hp_visuals(current_hp: float, max_hp: float, snap_trail: bool = false) -> void:
 	var safe_max: float = maxf(1.0, max_hp)
 	var safe_cur: float = clampf(current_hp, 0.0, safe_max)
 	if target_health_bar != null:
 		target_health_bar.max_value = safe_max
 		target_health_bar.value = safe_cur
+	if _target_hp_trail != null:
+		if snap_trail:
+			_target_hp_trail.snap_to(safe_cur, safe_max)
+		else:
+			_target_hp_trail.set_health_value(safe_cur, safe_max)
 	if target_hp_label != null:
 		target_hp_label.text = "%s / %s" % [
 			InventoryWindow.format_number(maxi(0, int(roundf(safe_cur)))),
@@ -1601,19 +1443,23 @@ func _on_skills_closed() -> void:
 	_sync_touch_controls_state()
 
 func _on_skills_updated() -> void:
+	_refresh_hud_badges()
 	if _skills_window != null and _skills_window.visible:
 		_skills_window.refresh_all()
 	if hud_hotbar != null:
 		hud_hotbar.refresh_slots()
 
-## Оновлює панель активних бафів (HUDBuffBar під ім'ям героя) іконками та таймером (навички + їжа + еліксири)
+## Оновлює панель активних бафів (HUDBuffBar під ім'ям героя) без зайвих алокацій вузлів (кешування чіпів)
 func _refresh_hud_buff_bar() -> void:
 	if hud_buff_bar == null:
 		return
-	for child: Node in hud_buff_bar.get_children():
-		hud_buff_bar.remove_child(child)
-		child.queue_free()
 	if player_node == null or not is_instance_valid(player_node):
+		for k: Variant in _buff_chips.keys():
+			var d: Dictionary = _buff_chips[k] as Dictionary
+			var ch: Node = d.get("chip", null) as Node
+			if ch != null and is_instance_valid(ch):
+				ch.queue_free()
+		_buff_chips.clear()
 		return
 
 	var combined_buffs: Array[Dictionary] = []
@@ -1622,10 +1468,16 @@ func _refresh_hud_buff_bar() -> void:
 	if player_node.buffs != null:
 		combined_buffs.append_array(player_node.buffs.get_active_buffs())
 
+	var active_keys: Dictionary = {}
 	for b: Dictionary in combined_buffs:
 		var rem_sec: float = float(b.get("remaining", 0.0))
 		if rem_sec <= 0.0:
 			continue
+		var bid: String = str(b.get("id", b.get("title", "")))
+		if bid.is_empty():
+			continue
+		active_keys[bid] = true
+
 		var sec_i: int = int(ceilf(rem_sec))
 		var time_str: String = ("%dm%02d" % [sec_i / 60, sec_i % 60]) if sec_i >= 60 else ("%ds" % sec_i)
 		var accent_col: Color = b.get("accent", UIPalette.GOLD_BRIGHT) as Color
@@ -1633,6 +1485,17 @@ func _refresh_hud_buff_bar() -> void:
 		var tip_text: String = "%s (%s)" % [str(b.get("title", "")), time_str]
 		if not summary_key.is_empty():
 			tip_text += "\n" + LocalizationManager.t(summary_key)
+
+		if _buff_chips.has(bid):
+			var cached: Dictionary = _buff_chips[bid] as Dictionary
+			var c_chip: PanelContainer = cached.get("chip", null) as PanelContainer
+			var c_lbl: Label = cached.get("label", null) as Label
+			if c_chip != null and is_instance_valid(c_chip) and c_lbl != null and is_instance_valid(c_lbl):
+				if int(cached.get("last_sec", -1)) != sec_i:
+					c_lbl.text = time_str
+					cached["last_sec"] = sec_i
+				c_chip.tooltip_text = tip_text
+				continue
 
 		var chip: PanelContainer = PanelContainer.new()
 		chip.custom_minimum_size = Vector2(46.0, 22.0)
@@ -1674,49 +1537,47 @@ func _refresh_hud_buff_bar() -> void:
 		row.add_child(t_lbl)
 
 		hud_buff_bar.add_child(chip)
+		_buff_chips[bid] = {"chip": chip, "label": t_lbl, "last_sec": sec_i}
+
+	# Прибираємо лише ті чіпи, баф яких реально завершився
+	for existing_k: Variant in _buff_chips.keys().duplicate():
+		var k_str: String = str(existing_k)
+		if not active_keys.has(k_str):
+			var old_d: Dictionary = _buff_chips[k_str] as Dictionary
+			var old_chip: Node = old_d.get("chip", null) as Node
+			if old_chip != null and is_instance_valid(old_chip):
+				hud_buff_bar.remove_child(old_chip)
+				old_chip.queue_free()
+			_buff_chips.erase(k_str)
 
 func _on_daily_state_changed() -> void:
-	_refresh_daily_badge()
+	_refresh_hud_badges()
 	if _daily_rewards_window != null and _daily_rewards_window.visible:
 		_daily_rewards_window.refresh_all()
 
-## Невелика червоно-золота крапка-індикатор на іконці подарунка, коли є незабрані щоденні нагороди
-func _setup_daily_badge_dot() -> void:
-	if _btn_daily_open == null:
-		return
-	_daily_badge_dot = Panel.new()
-	_daily_badge_dot.name = "DailyBadgeDot"
-	_daily_badge_dot.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_daily_badge_dot.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-	_daily_badge_dot.offset_left = -12.0
-	_daily_badge_dot.offset_right = -2.0
-	_daily_badge_dot.offset_top = 2.0
-	_daily_badge_dot.offset_bottom = 12.0
-	var dot_st: StyleBoxFlat = StyleBoxFlat.new()
-	dot_st.bg_color = Color(0.92, 0.24, 0.20, 1.0)
-	dot_st.border_color = UIPalette.GOLD_BRIGHT
-	dot_st.border_width_left = 1
-	dot_st.border_width_top = 1
-	dot_st.border_width_right = 1
-	dot_st.border_width_bottom = 1
-	dot_st.corner_radius_top_left = 6
-	dot_st.corner_radius_top_right = 6
-	dot_st.corner_radius_bottom_right = 6
-	dot_st.corner_radius_bottom_left = 6
-	_daily_badge_dot.add_theme_stylebox_override("panel", dot_st)
-	_daily_badge_dot.visible = false
-	_btn_daily_open.add_child(_daily_badge_dot)
-
-func _refresh_daily_badge() -> void:
-	if _daily_badge_dot == null:
-		return
-	var has_unclaimed: bool = (
-		player_node != null
-		and is_instance_valid(player_node)
-		and player_node.daily_rewards != null
-		and player_node.daily_rewards.has_unclaimed_rewards()
-	)
-	_daily_badge_dot.visible = has_unclaimed
+## Оновлює живі індикатори (крапки-бейджі) на іконках HUD: Щоденні нагороди, Вільні очки навичок, Готові квести
+func _refresh_hud_badges() -> void:
+	var has_player: bool = player_node != null and is_instance_valid(player_node)
+	if _daily_badge_dot != null:
+		_daily_badge_dot.visible = (
+			has_player
+			and player_node.daily_rewards != null
+			and player_node.daily_rewards.has_unclaimed_rewards()
+		)
+	if _skills_badge_dot != null:
+		_skills_badge_dot.visible = (
+			has_player
+			and player_node.skills != null
+			and player_node.skills.skill_points > 0
+		)
+	if _quests_badge_dot != null:
+		var has_ready_quest: bool = false
+		if has_player and player_node.quests != null:
+			for qid: String in player_node.quests.get_active_ids():
+				if player_node.quests.get_quest_state(qid, player_node) == QuestComponent.QuestState.READY:
+					has_ready_quest = true
+					break
+		_quests_badge_dot.visible = has_ready_quest
 
 func _on_achievements_stats_updated() -> void:
 	if _achievement_window != null and _achievement_window.visible:
@@ -1725,133 +1586,10 @@ func _on_achievements_stats_updated() -> void:
 func _on_achievement_unlocked(ach: AchievementData) -> void:
 	if ach == null:
 		return
-	_ach_banner_queue.append(ach)
-	if not _ach_banner_playing:
-		_play_next_achievement_banner()
+	if _ach_banner != null and is_instance_valid(_ach_banner):
+		_ach_banner.enqueue(ach)
 	if _achievement_window != null and _achievement_window.visible:
 		_achievement_window.refresh_all()
-
-## Створює святковий Ink-Wash банер «✦ Досягнення розблоковано!» поверх HUD
-func _build_achievement_banner() -> void:
-	if gameplay_hud == null:
-		return
-	_ach_banner_panel = PanelContainer.new()
-	_ach_banner_panel.name = "HUDAchievementBanner"
-	_ach_banner_panel.set_anchors_preset(Control.PRESET_CENTER_TOP)
-	_ach_banner_panel.anchor_left = 0.5
-	_ach_banner_panel.anchor_right = 0.5
-	_ach_banner_panel.offset_left = -225.0
-	_ach_banner_panel.offset_right = 225.0
-	_ach_banner_panel.offset_top = -96.0
-	_ach_banner_panel.offset_bottom = -8.0
-	_ach_banner_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_ach_banner_panel.hide()
-
-	var st: StyleBoxTexture = StyleBoxTexture.new()
-	const SUBPANEL_TEX: String = "res://ui/sprites/subpanel_ink.png"
-	if ResourceLoader.exists(SUBPANEL_TEX):
-		st.texture = load(SUBPANEL_TEX) as Texture2D
-	st.texture_margin_left = 18.0
-	st.texture_margin_right = 18.0
-	st.texture_margin_top = 14.0
-	st.texture_margin_bottom = 14.0
-	st.content_margin_left = 16.0
-	st.content_margin_right = 18.0
-	st.content_margin_top = 10.0
-	st.content_margin_bottom = 10.0
-	st.modulate_color = Color(1.08, 1.00, 0.86, 0.96)
-	_ach_banner_panel.add_theme_stylebox_override("panel", st)
-
-	var hbox: HBoxContainer = HBoxContainer.new()
-	hbox.add_theme_constant_override("separation", 12)
-	hbox.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_ach_banner_panel.add_child(hbox)
-
-	var icon_box: TextureRect = TextureRect.new()
-	icon_box.custom_minimum_size = Vector2(42.0, 42.0)
-	icon_box.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	icon_box.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	icon_box.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	icon_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	const ACH_ICON: String = "res://ui/sprites/icons/icon_medal_gold.png"
-	if ResourceLoader.exists(ACH_ICON):
-		icon_box.texture = load(ACH_ICON) as Texture2D
-	hbox.add_child(icon_box)
-
-	var text_col: VBoxContainer = VBoxContainer.new()
-	text_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	text_col.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	text_col.add_theme_constant_override("separation", 2)
-	text_col.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	hbox.add_child(text_col)
-
-	_ach_banner_header = Label.new()
-	_ach_banner_header.text = LocalizationManager.t("ACH_BANNER_HEADER")
-	_ach_banner_header.add_theme_font_size_override("font_size", 13)
-	_ach_banner_header.add_theme_color_override("font_color", UIPalette.GOLD_ANTIQUE)
-	_ach_banner_header.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	text_col.add_child(_ach_banner_header)
-
-	_ach_banner_title = Label.new()
-	_ach_banner_title.add_theme_font_size_override("font_size", 18)
-	_ach_banner_title.add_theme_color_override("font_color", UIPalette.GOLD_BRIGHT)
-	_ach_banner_title.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	text_col.add_child(_ach_banner_title)
-
-	_ach_banner_reward = Label.new()
-	_ach_banner_reward.add_theme_font_size_override("font_size", 13)
-	_ach_banner_reward.add_theme_color_override("font_color", UIPalette.STAT_POSITIVE)
-	_ach_banner_reward.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	text_col.add_child(_ach_banner_reward)
-
-	gameplay_hud.add_child(_ach_banner_panel)
-
-func _play_next_achievement_banner() -> void:
-	if _ach_banner_queue.is_empty() or _ach_banner_panel == null:
-		_ach_banner_playing = false
-		return
-	var settings: GameSettings = GameSettings.get_instance()
-	if settings != null and settings.hud_hidden:
-		_ach_banner_queue.clear()
-		_ach_banner_playing = false
-		return
-
-	_ach_banner_playing = true
-	var ach: AchievementData = _ach_banner_queue.pop_front() as AchievementData
-	if _ach_banner_header != null:
-		_ach_banner_header.text = LocalizationManager.t("ACH_BANNER_HEADER")
-	if _ach_banner_title != null:
-		_ach_banner_title.text = ach.title
-	if _ach_banner_reward != null:
-		var rew_str: String = ach.get_reward_summary()
-		_ach_banner_reward.visible = not rew_str.is_empty()
-		_ach_banner_reward.text = rew_str
-
-	var target_top: float = 114.0 if (target_unit_frame != null and target_unit_frame.visible) else 22.0
-	var banner_h: float = 84.0
-	_ach_banner_panel.offset_top = target_top - 44.0
-	_ach_banner_panel.offset_bottom = target_top - 44.0 + banner_h
-	_ach_banner_panel.modulate.a = 0.0
-	_ach_banner_panel.show()
-	UIPalette.apply_current_text_scale(_ach_banner_panel)
-	_wake_adaptive_hud()
-
-	if _ach_banner_tween != null and _ach_banner_tween.is_valid():
-		_ach_banner_tween.kill()
-
-	_ach_banner_tween = create_tween()
-	_ach_banner_tween.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
-	_ach_banner_tween.set_parallel(true)
-	_ach_banner_tween.tween_property(_ach_banner_panel, "offset_top", target_top, 0.34).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	_ach_banner_tween.tween_property(_ach_banner_panel, "offset_bottom", target_top + banner_h, 0.34).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	_ach_banner_tween.tween_property(_ach_banner_panel, "modulate:a", 1.0, 0.24)
-	_ach_banner_tween.chain().tween_interval(3.4)
-	_ach_banner_tween.chain().tween_property(_ach_banner_panel, "modulate:a", 0.0, 0.45).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
-	_ach_banner_tween.chain().tween_callback(func() -> void:
-		if is_instance_valid(_ach_banner_panel):
-			_ach_banner_panel.hide()
-		_play_next_achievement_banner()
-	)
 
 func _on_quests_updated() -> void:
 	_refresh_all_npc_quest_markers()
@@ -1977,7 +1715,7 @@ func _apply_inventory_dock_layout() -> void:
 func _refresh_all_ui() -> void:
 	update_inventory_visuals()
 	_refresh_hud_info()
-	_refresh_daily_badge()
+	_refresh_hud_badges()
 	_refresh_hud_buff_bar()
 	_refresh_all_npc_quest_markers()
 	if hud_hotbar != null:
@@ -2057,90 +1795,25 @@ func _on_item_swap_requested(from_index: int, to_index: int) -> void:
 			_refresh_all_ui()
 
 func _on_delete_items_requested(indices: Array[int]) -> void:
-	if player_node == null or not is_instance_valid(player_node) or _delete_confirm_overlay == null:
-		return
-	var valid: Array[int] = []
-	var names: Array[String] = []
-	var has_valuable: bool = false
-	for idx: int in indices:
-		if idx >= 0 and idx < player_node.inventory.size() and not valid.has(idx):
-			valid.append(idx)
-			var item: ItemData = player_node.inventory[idx]
-			if item != null:
-				var title_str: String = (item as EquipmentData).get_display_name() if item is EquipmentData else item.get_localized_name()
-				if item.quantity > 1:
-					title_str += " x%d" % item.quantity
-				names.append(title_str)
-				if int(item.rarity) >= int(ItemData.Rarity.RARE):
-					has_valuable = true
-
-	if valid.is_empty():
-		return
-	_pending_delete_indices = valid
-
-	var preview_lines: Array[String] = []
-	var max_preview: int = mini(5, names.size())
-	for i: int in range(max_preview):
-		preview_lines.append("• " + names[i])
-	if names.size() > max_preview:
-		preview_lines.append(LocalizationManager.tf("INV_DEL_AND_MORE", [names.size() - max_preview]))
-
-	var single_stack_item: ItemData = null
-	if valid.size() == 1:
-		var only_item: ItemData = player_node.inventory[valid[0]]
-		if only_item != null and only_item.quantity > 1:
-			single_stack_item = only_item
-
-	if single_stack_item != null:
-		_pending_delete_max_qty = single_stack_item.quantity
-		_delete_qty_slider.max_value = float(_pending_delete_max_qty)
-		_delete_qty_box.visible = true
-		_set_delete_qty(1)
-		_delete_confirm_desc.text = LocalizationManager.tf("INV_DEL_STACK_DESC", [
-			single_stack_item.get_localized_name(),
-			single_stack_item.quantity
-		])
-	else:
-		_pending_delete_max_qty = 1
-		_pending_delete_qty = 1
-		if _delete_qty_box != null:
-			_delete_qty_box.visible = false
-		if _delete_confirm_btn != null:
-			_delete_confirm_btn.text = LocalizationManager.t("INV_DEL_BTN_FOREVER")
-		if valid.size() == 1:
-			_delete_confirm_desc.text = LocalizationManager.tf("INV_DEL_SINGLE_DESC", [preview_lines[0]])
-		else:
-			_delete_confirm_desc.text = LocalizationManager.tf("INV_DEL_MULTI_DESC", [
-				valid.size(),
-				"\n".join(preview_lines)
-			])
-
-	_delete_confirm_warn.visible = has_valuable
-	if has_valuable:
-		_delete_confirm_warn.text = LocalizationManager.t("INV_DEL_VALUABLE_WARN")
-
-	_delete_confirm_overlay.show()
+	if player_node != null and is_instance_valid(player_node) and _delete_confirm_modal != null:
+		_delete_confirm_modal.open_for_items(player_node, indices)
 
 func _close_delete_confirm_modal() -> void:
-	_pending_delete_indices.clear()
-	_pending_delete_qty = 1
-	_pending_delete_max_qty = 1
-	if _delete_confirm_overlay != null:
-		_delete_confirm_overlay.hide()
+	if _delete_confirm_modal != null:
+		_delete_confirm_modal.close_modal()
 
-func _on_confirm_delete_items() -> void:
-	if player_node != null and is_instance_valid(player_node) and not _pending_delete_indices.is_empty():
-		if _delete_qty_box != null and _delete_qty_box.visible and _pending_delete_indices.size() == 1:
-			player_node.delete_inventory_item_quantity(_pending_delete_indices[0], _pending_delete_qty)
+func _on_delete_modal_confirmed(indices: Array[int], is_partial_stack: bool, qty: int) -> void:
+	if player_node != null and is_instance_valid(player_node) and not indices.is_empty():
+		if is_partial_stack and indices.size() == 1:
+			player_node.delete_inventory_item_quantity(indices[0], qty)
 		else:
-			player_node.delete_inventory_items(_pending_delete_indices)
+			player_node.delete_inventory_items(indices)
 		selected_slot_index = -1
 		if _item_action_card != null:
 			_item_action_card.close_card()
 		if _inventory_window != null:
 			_inventory_window.clear_trash_selection()
 		_refresh_all_ui()
-	_close_delete_confirm_modal()
 
 func _on_sort_requested(sort_mode: int, descending: bool) -> void:
 	if player_node != null and is_instance_valid(player_node):
@@ -2180,7 +1853,7 @@ func _input(event: InputEvent) -> void:
 			_confirm_dialog.close_dialog()
 			get_viewport().set_input_as_handled()
 			return
-		if _delete_confirm_overlay != null and _delete_confirm_overlay.visible:
+		if _delete_confirm_modal != null and _delete_confirm_modal.visible:
 			_close_delete_confirm_modal()
 			get_viewport().set_input_as_handled()
 			return
@@ -2322,6 +1995,7 @@ func toggle_inventory() -> void:
 		if _skills_window != null and _skills_window.visible:
 			_skills_window.close_skills()
 		_refresh_all_ui()
+		UIPalette.animate_window_open(windows, _inventory_dock)
 	else:
 		selected_slot_index = -1
 		if _inventory_window != null:
@@ -2337,6 +2011,8 @@ func toggle_pause() -> void:
 	get_tree().paused = game_paused
 	if system_menu != null:
 		system_menu.visible = game_paused
+		if game_paused:
+			UIPalette.animate_window_open(system_menu)
 	if not game_paused and _settings_window != null:
 		_settings_window.close_settings()
 	_sync_touch_controls_state()
@@ -2350,6 +2026,8 @@ func _on_health_changed(new_health: float) -> void:
 			max_hp_now = player_node.stats.get_stat("max_health")
 			health_bar.max_value = max_hp_now
 		health_bar.value = new_health
+		if _player_hp_trail != null:
+			_player_hp_trail.set_health_value(new_health, max_hp_now)
 		_update_hp_label(new_health, max_hp_now)
 	if _character_window != null and windows != null and windows.visible and player_node != null:
 		_character_window.refresh_from_player(player_node)
@@ -2372,6 +2050,19 @@ func _on_player_level_up_celebration(new_level: int, gains: Dictionary) -> void:
 	var has_target: bool = target_unit_frame != null and target_unit_frame.visible
 	_level_up_banner.play_level_up(new_level, gains, has_target)
 	_wake_adaptive_hud()
+
+## Показує кінематографічний ААА-банер входу в нову локацію/регіон світу
+func show_region_banner(region_id: String, title_key: String, subtitle_key: String, danger_tier: int) -> void:
+	if _region_banner == null or not is_instance_valid(_region_banner):
+		return
+	var has_target: bool = target_unit_frame != null and target_unit_frame.visible
+	_region_banner.show_region(
+		region_id,
+		LocalizationManager.t(title_key),
+		LocalizationManager.t(subtitle_key),
+		danger_tier,
+		has_target
+	)
 
 func _on_experience_changed(_cur_xp: int, _next_xp: int) -> void:
 	_wake_adaptive_hud()
@@ -2407,8 +2098,26 @@ func _on_player_died() -> void:
 		windows.hide()
 	if system_menu != null:
 		system_menu.hide()
+	var am: AudioManager = AudioManager.get_instance()
+	if am != null:
+		am.enter_world_music()
 	if death_screen != null:
+		if _death_fade_tween != null and _death_fade_tween.is_valid():
+			_death_fade_tween.kill()
+		death_screen.modulate.a = 0.0
 		death_screen.show()
+		if btn_respawn != null:
+			btn_respawn.disabled = true
+			btn_respawn.modulate.a = 0.0
+		_death_fade_tween = create_tween()
+		_death_fade_tween.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+		_death_fade_tween.tween_property(death_screen, "modulate:a", 1.0, 0.62).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+		if btn_respawn != null:
+			_death_fade_tween.tween_property(btn_respawn, "modulate:a", 1.0, 0.30).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+			_death_fade_tween.tween_callback(func() -> void:
+				if is_instance_valid(btn_respawn):
+					btn_respawn.disabled = false
+			)
 	_sync_touch_controls_state()
 
 ## Перемикання виїзного бокового меню (без паузи світу)
@@ -2542,7 +2251,7 @@ func _on_side_menu_coming_soon_requested(feature_title_key: String) -> void:
 	if feature_title_key == "SM_QUESTS_TITLE":
 		toggle_quests()
 		return
-	_show_coming_soon_toast(feature_title_key)
+	show_feed_notice(LocalizationManager.tf("UI_FEATURE_SOON_FMT", [LocalizationManager.t(feature_title_key)]), UIPalette.GOLD_BRIGHT)
 
 func _on_side_menu_settings_requested() -> void:
 	if _side_menu_drawer != null:
@@ -2577,11 +2286,42 @@ func _on_settings_pressed() -> void:
 	_sync_touch_controls_state()
 
 func _on_respawn_pressed() -> void:
-	if death_screen != null:
-		death_screen.hide()
-	if player_node != null and is_instance_valid(player_node):
-		player_node.respawn()
-	_sync_touch_controls_state()
+	if _is_respawning:
+		return
+	_is_respawning = true
+	if btn_respawn != null:
+		btn_respawn.disabled = true
+
+	if _respawn_fade_rect != null:
+		_respawn_fade_rect.mouse_filter = Control.MOUSE_FILTER_STOP
+		_respawn_fade_rect.modulate.a = 0.0
+		_respawn_fade_rect.show()
+		var tw: Tween = create_tween()
+		tw.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+		tw.tween_property(_respawn_fade_rect, "modulate:a", 1.0, 0.22).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+		tw.tween_callback(func() -> void:
+			if death_screen != null:
+				death_screen.hide()
+			if player_node != null and is_instance_valid(player_node):
+				player_node.respawn()
+			_sync_touch_controls_state()
+		)
+		tw.tween_interval(0.08)
+		tw.tween_property(_respawn_fade_rect, "modulate:a", 0.0, 0.34).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+		tw.tween_callback(func() -> void:
+			if is_instance_valid(_respawn_fade_rect):
+				_respawn_fade_rect.hide()
+				_respawn_fade_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			_is_respawning = false
+			show_feed_notice(LocalizationManager.t("DEATH_RESPAWNED_MSG"), UIPalette.GOLD_BRIGHT)
+		)
+	else:
+		if death_screen != null:
+			death_screen.hide()
+		if player_node != null and is_instance_valid(player_node):
+			player_node.respawn()
+		_is_respawning = false
+		_sync_touch_controls_state()
 
 func _on_quit_pressed() -> void:
 	if _confirm_dialog != null:
@@ -2597,11 +2337,12 @@ func _on_quit_pressed() -> void:
 	_execute_quit_to_menu()
 
 func _execute_quit_to_menu() -> void:
+	if SceneTransition.is_busy():
+		return
 	var save_mgr: SaveManager = SaveManager.get_instance()
 	if save_mgr != null:
 		save_mgr.request_autosave(true)
-	get_tree().paused = false
-	get_tree().change_scene_to_file("res://ui/main_menu.tscn")
+	SceneTransition.transition_to("res://ui/main_menu.tscn")
 
 func _on_exit_game_pressed() -> void:
 	if _confirm_dialog != null:

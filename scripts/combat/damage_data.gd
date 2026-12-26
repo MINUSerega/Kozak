@@ -4,7 +4,7 @@ extends RefCounted
 # Це "конверт", у якому ми передаємо інформацію про удар.
 
 var amount: float = 0.0                      # Скільки шкоди
-var source: Node = null                      # Хто вдарив (Козак чи Ворог)
+var source: Node = null                      # Хто вдарив (Гравець чи Ворог)
 var damage_type: int = GameEnums.DamageType.PHYSICAL  # Тип шкоди (Фізична, Вогонь...)
 var is_critical: bool = false                # Чи це критичний удар?
 

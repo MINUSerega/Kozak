@@ -197,6 +197,7 @@ func open_shop(npc: NpcBase, player: Player) -> void:
 	_set_status(LocalizationManager.t("SHOP_DEFAULT_STATUS"), UIPalette.TEXT_SECONDARY)
 	refresh_shop()
 	show()
+	UIPalette.animate_window_open(self)
 
 func close_shop() -> void:
 	hide()

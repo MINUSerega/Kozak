@@ -98,10 +98,10 @@ texture = ExtResource("5_slot_ink")
 expand_mode = 1
 script = ExtResource("2_eq_slot")
 slot_type = 2
-slot_caption = "Капелюх"
-empty_icon_path = "res://ui/sprites/slots/slot_head.svg"
+slot_caption = "Голова"
+empty_icon_path = "res://ui/sprites/slots/slot_head.png"
 
-[node name="SlotOuterwear" type="TextureRect" parent="RootVBox/RingCenter/RingCanvas"]
+[node name="SlotChest" type="TextureRect" parent="RootVBox/RingCenter/RingCanvas"]
 custom_minimum_size = Vector2(50, 50)
 layout_mode = 0
 offset_left = 223.0
@@ -111,9 +111,9 @@ offset_bottom = 89.0
 texture = ExtResource("5_slot_ink")
 expand_mode = 1
 script = ExtResource("2_eq_slot")
-slot_type = 7
-slot_caption = "Верхній одяг"
-empty_icon_path = "res://ui/sprites/slots/slot_outerwear.svg"
+slot_type = 3
+slot_caption = "Сорочка"
+empty_icon_path = "res://ui/sprites/slots/slot_chest.png"
 
 [node name="SlotOffhand" type="TextureRect" parent="RootVBox/RingCenter/RingCanvas"]
 custom_minimum_size = Vector2(50, 50)
@@ -126,8 +126,8 @@ texture = ExtResource("5_slot_ink")
 expand_mode = 1
 script = ExtResource("2_eq_slot")
 slot_type = 1
-slot_caption = "Маг. палиця"
-empty_icon_path = "res://ui/sprites/slots/slot_offhand.svg"
+slot_caption = "Ліва рука"
+empty_icon_path = "res://ui/sprites/slots/slot_offhand.png"
 
 [node name="SlotBelt" type="TextureRect" parent="RootVBox/RingCenter/RingCanvas"]
 custom_minimum_size = Vector2(50, 50)
@@ -141,7 +141,7 @@ expand_mode = 1
 script = ExtResource("2_eq_slot")
 slot_type = 8
 slot_caption = "Пояс"
-empty_icon_path = "res://ui/sprites/slots/slot_belt.svg"
+empty_icon_path = "res://ui/sprites/slots/slot_belt.png"
 
 [node name="SlotFeet" type="TextureRect" parent="RootVBox/RingCenter/RingCanvas"]
 custom_minimum_size = Vector2(50, 50)
@@ -154,8 +154,8 @@ texture = ExtResource("5_slot_ink")
 expand_mode = 1
 script = ExtResource("2_eq_slot")
 slot_type = 5
-slot_caption = "Чоботи"
-empty_icon_path = "res://ui/sprites/slots/slot_feet.svg"
+slot_caption = "Взуття"
+empty_icon_path = "res://ui/sprites/slots/slot_feet.png"
 
 [node name="SlotLegs" type="TextureRect" parent="RootVBox/RingCenter/RingCanvas"]
 custom_minimum_size = Vector2(50, 50)
@@ -169,7 +169,7 @@ expand_mode = 1
 script = ExtResource("2_eq_slot")
 slot_type = 4
 slot_caption = "Штани"
-empty_icon_path = "res://ui/sprites/slots/slot_legs.svg"
+empty_icon_path = "res://ui/sprites/slots/slot_legs.png"
 
 [node name="SlotWeapon" type="TextureRect" parent="RootVBox/RingCenter/RingCanvas"]
 custom_minimum_size = Vector2(50, 50)
@@ -182,10 +182,10 @@ texture = ExtResource("5_slot_ink")
 expand_mode = 1
 script = ExtResource("2_eq_slot")
 slot_type = 0
-slot_caption = "Топірець"
-empty_icon_path = "res://ui/sprites/slots/slot_weapon.svg"
+slot_caption = "Права рука"
+empty_icon_path = "res://ui/sprites/slots/slot_weapon.png"
 
-[node name="SlotChest" type="TextureRect" parent="RootVBox/RingCenter/RingCanvas"]
+[node name="SlotOuterwear" type="TextureRect" parent="RootVBox/RingCenter/RingCanvas"]
 custom_minimum_size = Vector2(50, 50)
 layout_mode = 0
 offset_left = 47.0
@@ -195,9 +195,9 @@ offset_bottom = 89.0
 texture = ExtResource("5_slot_ink")
 expand_mode = 1
 script = ExtResource("2_eq_slot")
-slot_type = 3
-slot_caption = "Сорочка"
-empty_icon_path = "res://ui/sprites/slots/slot_chest.svg"
+slot_type = 7
+slot_caption = "Обладунок"
+empty_icon_path = "res://ui/sprites/slots/slot_outerwear.png"
 
 [node name="SlotAmulet" type="TextureRect" parent="RootVBox/RingCenter/RingCanvas"]
 custom_minimum_size = Vector2(50, 50)
@@ -211,9 +211,9 @@ expand_mode = 1
 script = ExtResource("2_eq_slot")
 slot_type = 9
 slot_caption = "Намисто"
-empty_icon_path = "res://ui/sprites/slots/slot_amulet.svg"
+empty_icon_path = "res://ui/sprites/slots/slot_amulet.png"
 
-[node name="SlotRing1" type="TextureRect" parent="RootVBox/RingCenter/RingCanvas"]
+[node name="SlotEarring1" type="TextureRect" parent="RootVBox/RingCenter/RingCanvas"]
 custom_minimum_size = Vector2(50, 50)
 layout_mode = 0
 offset_left = 76.0
@@ -223,11 +223,11 @@ offset_bottom = 158.0
 texture = ExtResource("5_slot_ink")
 expand_mode = 1
 script = ExtResource("2_eq_slot")
-slot_type = 6
-slot_caption = "Перстень 1"
-empty_icon_path = "res://ui/sprites/slots/slot_ring.svg"
+slot_type = 11
+slot_caption = "Сережка 1"
+empty_icon_path = "res://ui/sprites/slots/slot_earring.png"
 
-[node name="SlotRing2" type="TextureRect" parent="RootVBox/RingCenter/RingCanvas"]
+[node name="SlotEarring2" type="TextureRect" parent="RootVBox/RingCenter/RingCanvas"]
 custom_minimum_size = Vector2(50, 50)
 layout_mode = 0
 offset_left = 194.0
@@ -237,11 +237,11 @@ offset_bottom = 158.0
 texture = ExtResource("5_slot_ink")
 expand_mode = 1
 script = ExtResource("2_eq_slot")
-slot_type = 10
-slot_caption = "Перстень 2"
-empty_icon_path = "res://ui/sprites/slots/slot_ring.svg"
+slot_type = 12
+slot_caption = "Сережка 2"
+empty_icon_path = "res://ui/sprites/slots/slot_earring.png"
 
-[node name="SlotKnife" type="TextureRect" parent="RootVBox/RingCenter/RingCanvas"]
+[node name="SlotRing1" type="TextureRect" parent="RootVBox/RingCenter/RingCanvas"]
 custom_minimum_size = Vector2(50, 50)
 layout_mode = 0
 offset_left = 99.0
@@ -251,11 +251,11 @@ offset_bottom = 227.0
 texture = ExtResource("5_slot_ink")
 expand_mode = 1
 script = ExtResource("2_eq_slot")
-slot_type = 11
-slot_caption = "Ніж"
-empty_icon_path = "res://ui/sprites/slots/slot_knife.svg"
+slot_type = 6
+slot_caption = "Перстень 1"
+empty_icon_path = "res://ui/sprites/slots/slot_ring.png"
 
-[node name="SlotPouch" type="TextureRect" parent="RootVBox/RingCenter/RingCanvas"]
+[node name="SlotRing2" type="TextureRect" parent="RootVBox/RingCenter/RingCanvas"]
 custom_minimum_size = Vector2(50, 50)
 layout_mode = 0
 offset_left = 171.0
@@ -265,9 +265,9 @@ offset_bottom = 227.0
 texture = ExtResource("5_slot_ink")
 expand_mode = 1
 script = ExtResource("2_eq_slot")
-slot_type = 12
-slot_caption = "Мішечок"
-empty_icon_path = "res://ui/sprites/slots/slot_pouch.svg"
+slot_type = 10
+slot_caption = "Перстень 2"
+empty_icon_path = "res://ui/sprites/slots/slot_ring.png"
 
 [node name="RunesRow" type="HBoxContainer" parent="RootVBox"]
 unique_name_in_owner = true

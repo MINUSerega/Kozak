@@ -32,6 +32,8 @@ var is_paused: bool = false
 
 var _current_phase: DayPhase = DayPhase.DAY
 var _was_night: bool = false
+var _cached_player: Player = null
+var _player_lookup_cooldown: float = 0.0
 
 ## Повертає активний екземпляр менеджера часу
 static func get_instance() -> TimeManager:
@@ -49,9 +51,17 @@ func _process(delta: float) -> void:
 	if day_length_seconds <= 0.0:
 		return
 
-	# Просуваємо ігровий час лише під час активної ігрової сцени світу
-	if get_tree().get_first_node_in_group("Player") == null:
-		return
+	# Просуваємо ігровий час лише під час активної ігрової сцени світу (з кешем посилання без group-lookup щокадру)
+	if _cached_player == null or not is_instance_valid(_cached_player):
+		_player_lookup_cooldown -= delta
+		if _player_lookup_cooldown > 0.0:
+			return
+		_player_lookup_cooldown = 0.35
+		var found_p: Node = get_tree().get_first_node_in_group("Player")
+		if found_p is Player:
+			_cached_player = found_p as Player
+		else:
+			return
 
 	var hours_per_second: float = 24.0 / day_length_seconds
 	var prev_hour: float = time_of_day

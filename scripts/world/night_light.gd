@@ -28,6 +28,7 @@ var _is_lit: bool = false
 var _current_mix_alpha: float = 0.0
 var _base_light_rgb: Color = Color(1.0, 0.84, 0.56)
 var _base_texture_scale: float = 1.65
+var _base_glow_scale: Vector2 = Vector2.ONE
 var _flicker_seed: float = 0.0
 var _active_tween: Tween = null
 
@@ -36,6 +37,8 @@ func _ready() -> void:
 
 	if point_light == null:
 		point_light = _find_child_point_light()
+	if glow_sprite is Node2D:
+		_base_glow_scale = (glow_sprite as Node2D).scale
 
 	_configure_safe_light_mode()
 
@@ -74,19 +77,35 @@ func _exit_tree() -> void:
 
 func _process(delta: float) -> void:
 	if point_light == null or not is_instance_valid(point_light):
+		set_process(false)
 		return
 	if not _is_lit and _current_mix_alpha <= 0.001:
+		set_process(false)
 		return
 
 	var alpha_now: float = _current_mix_alpha
 	var scale_now: float = _base_texture_scale
+	var r_now: float = _base_light_rgb.r
+	var g_now: float = _base_light_rgb.g
+	var b_now: float = _base_light_rgb.b
 	if _is_lit and enable_flicker:
 		_flicker_seed += delta * flicker_speed
-		var wave: float = (sin(_flicker_seed) * 0.65 + sin(_flicker_seed * 2.15) * 0.35)
+		# Трьохгармонійна хвиля живого полум'я (плавне дихання + дрібне потріскування)
+		var wave: float = (
+			sin(_flicker_seed) * 0.55
+			+ sin(_flicker_seed * 2.17 + 1.3) * 0.30
+			+ sin(_flicker_seed * 4.63 + 2.7) * 0.15
+		)
 		alpha_now = clampf(_current_mix_alpha + wave * flicker_amplitude, 0.0, 0.95)
-		scale_now = _base_texture_scale * (1.0 + wave * 0.025)
+		scale_now = _base_texture_scale * (1.0 + wave * 0.028)
+		# Легкий живий зсув теплоти полум'я (золото ↔ бурштин)
+		g_now = clampf(_base_light_rgb.g + wave * 0.032, 0.0, 1.0)
+		b_now = clampf(_base_light_rgb.b + wave * 0.045, 0.0, 1.0)
+		if glow_sprite != null and is_instance_valid(glow_sprite) and glow_sprite.visible:
+			if glow_sprite is Node2D:
+				(glow_sprite as Node2D).scale = _base_glow_scale * (1.0 + wave * 0.035)
 
-	point_light.color = Color(_base_light_rgb.r, _base_light_rgb.g, _base_light_rgb.b, alpha_now)
+	point_light.color = Color(r_now, g_now, b_now, alpha_now)
 	point_light.texture_scale = scale_now
 
 func _find_child_point_light() -> PointLight2D:
@@ -125,8 +144,10 @@ func _set_lit_state(lit: bool, instant: bool) -> void:
 		if glow_sprite != null:
 			glow_sprite.modulate.a = target_alpha
 			glow_sprite.visible = lit
+		set_process(lit)
 		return
 
+	set_process(true)
 	if point_light != null and lit:
 		point_light.enabled = true
 	if glow_sprite != null and lit:
@@ -145,4 +166,5 @@ func _set_lit_state(lit: bool, instant: bool) -> void:
 				point_light.enabled = false
 			if glow_sprite != null and is_instance_valid(glow_sprite):
 				glow_sprite.visible = false
+			set_process(false)
 		)

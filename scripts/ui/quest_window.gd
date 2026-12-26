@@ -66,6 +66,7 @@ func open_quests(player: Player) -> void:
 	apply_localization()
 	refresh_quests()
 	show()
+	UIPalette.animate_window_open(self)
 
 func close_quests() -> void:
 	hide()

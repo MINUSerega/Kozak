@@ -38,6 +38,12 @@ var _command_history: Array[String] = []
 var _history_index: int = -1
 
 func _ready() -> void:
+	# У релізних білдах Адмін-панель [F1] повністю вимкнена (активна лише в редакторі та debug-збірках)
+	if not OS.is_debug_build():
+		set_process(false)
+		set_process_input(false)
+		set_process_unhandled_input(false)
+		return
 	layer = 100
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_build_ui()
@@ -53,6 +59,8 @@ func _process(delta: float) -> void:
 		_refresh_player_status()
 
 func _input(event: InputEvent) -> void:
+	if not OS.is_debug_build():
+		return
 	if event is InputEventKey:
 		var key_event: InputEventKey = event as InputEventKey
 		if key_event.pressed and not key_event.echo and key_event.physical_keycode == KEY_F1:

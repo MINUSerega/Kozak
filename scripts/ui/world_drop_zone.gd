@@ -5,6 +5,7 @@ class_name WorldDropZone
 signal item_dropped_outside(inventory_index: int)
 
 var _hint_panel: PanelContainer = null
+var _hint_label: Label = null
 
 func _ready() -> void:
 	name = "WorldDropZone"
@@ -12,6 +13,18 @@ func _ready() -> void:
 	# За замовчуванням пропускаємо всі кліки крізь себе, щоб гравець міг атакувати поза UI
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_build_hint()
+	var lm: LocalizationManager = LocalizationManager.get_instance()
+	if lm != null and not lm.language_changed.is_connected(_on_language_changed):
+		lm.language_changed.connect(_on_language_changed)
+
+func _exit_tree() -> void:
+	var lm: LocalizationManager = LocalizationManager.get_instance()
+	if lm != null and lm.language_changed.is_connected(_on_language_changed):
+		lm.language_changed.disconnect(_on_language_changed)
+
+func _on_language_changed(_locale: String) -> void:
+	if _hint_label != null:
+		_hint_label.text = LocalizationManager.t("INV_DROP_ZONE_HINT")
 
 func _build_hint() -> void:
 	_hint_panel = PanelContainer.new()
@@ -40,13 +53,13 @@ func _build_hint() -> void:
 	style.modulate_color = Color(1.05, 0.98, 0.88, 0.92)
 	_hint_panel.add_theme_stylebox_override("panel", style)
 
-	var lbl: Label = Label.new()
-	lbl.text = "Відпусти тут, щоб викинути предмет на землю"
-	lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	lbl.add_theme_font_size_override("font_size", 15)
-	lbl.add_theme_color_override("font_color", UIPalette.GOLD_BRIGHT)
-	_hint_panel.add_child(lbl)
+	_hint_label = Label.new()
+	_hint_label.text = LocalizationManager.t("INV_DROP_ZONE_HINT")
+	_hint_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_hint_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_hint_label.add_theme_font_size_override("font_size", 15)
+	_hint_label.add_theme_color_override("font_color", UIPalette.GOLD_BRIGHT)
+	_hint_panel.add_child(_hint_label)
 
 	_hint_panel.hide()
 	add_child(_hint_panel)

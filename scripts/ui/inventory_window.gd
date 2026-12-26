@@ -346,7 +346,7 @@ func _build_layout() -> void:
 	vbox.add_child(tools_row)
 
 	_search_edit = LineEdit.new()
-	_search_edit.placeholder_text = "Пошук за назвою..."
+	_search_edit.placeholder_text = LocalizationManager.t("INV_SEARCH_PLACEHOLDER")
 	_search_edit.clear_button_enabled = true
 	_search_edit.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_search_edit.size_flags_vertical = Control.SIZE_FILL
@@ -737,7 +737,6 @@ func _matches_filters(item: ItemData) -> bool:
 				return (
 					eq_slot == EquipmentData.EquipmentSlot.WEAPON
 					or eq_slot == EquipmentData.EquipmentSlot.OFFHAND
-					or eq_slot == EquipmentData.EquipmentSlot.KNIFE
 				)
 			return item.type == ItemData.ItemType.WEAPON
 		"armor":
@@ -750,7 +749,6 @@ func _matches_filters(item: ItemData) -> bool:
 					or eq_slot == EquipmentData.EquipmentSlot.LEGS
 					or eq_slot == EquipmentData.EquipmentSlot.FEET
 					or eq_slot == EquipmentData.EquipmentSlot.BELT
-					or eq_slot == EquipmentData.EquipmentSlot.POUCH
 				)
 			return item.type == ItemData.ItemType.ARMOR
 		"accessory":
@@ -759,6 +757,8 @@ func _matches_filters(item: ItemData) -> bool:
 				return (
 					eq_slot == EquipmentData.EquipmentSlot.ACCESSORY
 					or eq_slot == EquipmentData.EquipmentSlot.RING_2
+					or eq_slot == EquipmentData.EquipmentSlot.EARRING_1
+					or eq_slot == EquipmentData.EquipmentSlot.EARRING_2
 					or eq_slot == EquipmentData.EquipmentSlot.AMULET
 					or EquipmentData.is_rune_slot(eq_slot)
 				)

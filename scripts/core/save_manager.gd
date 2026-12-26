@@ -42,8 +42,7 @@ func _process(delta: float) -> void:
 	if _is_loading or not autosave_enabled:
 		return
 
-	var player: Player = _find_player()
-	if player == null:
+	if _bound_player == null or not is_instance_valid(_bound_player):
 		_autosave_dirty = false
 		_debounce_timer = 0.0
 		_periodic_timer = 0.0
@@ -92,12 +91,16 @@ func get_save_summary(slot: int = 1) -> String:
 	if meta_val is Dictionary:
 		var meta: Dictionary = meta_val as Dictionary
 		var lvl: int = int(meta.get("level", 1))
-		var time_str: String = str(meta.get("time_formatted", "День 1"))
-		return "Рівень %d • %s" % [lvl, time_str]
-	return "Збереження #%d" % slot
+		var time_str: String = str(meta.get("time_formatted", ""))
+		if time_str.is_empty():
+			time_str = LocalizationManager.tf("TIME_DAY_FMT", [int(meta.get("day", 1)), 8, 0], "День %d • %02d:%02d")
+		return LocalizationManager.tf("SAVE_SUMMARY_FMT", [lvl, time_str], "Рівень %d • %s")
+	return LocalizationManager.tf("SAVE_SLOT_FALLBACK_FMT", [slot], "Збереження #%d")
 
 ## Запуск нової гри зі скиданням часу доби
 func start_new_game(slot: int = 1) -> void:
+	if SceneTransition.is_busy():
+		return
 	active_slot = clampi(slot, 1, 10)
 	pending_load_slot = -1
 	_autosave_dirty = false
@@ -107,18 +110,18 @@ func start_new_game(slot: int = 1) -> void:
 	var promo_mgr: PromoCodeManager = PromoCodeManager.get_instance()
 	if promo_mgr != null:
 		promo_mgr.reset_for_new_game()
-	get_tree().paused = false
-	get_tree().change_scene_to_file("res://scenes/world/world.tscn")
+	SceneTransition.transition_to("res://scenes/world/world.tscn")
 
 ## Продовження збереженої гри з головного меню
 func continue_saved_game(slot: int = 1) -> bool:
+	if SceneTransition.is_busy():
+		return true
 	if not has_save(slot):
 		return false
 	active_slot = clampi(slot, 1, 10)
 	pending_load_slot = active_slot
 	_autosave_dirty = false
-	get_tree().paused = false
-	get_tree().change_scene_to_file("res://scenes/world/world.tscn")
+	SceneTransition.transition_to("res://scenes/world/world.tscn")
 	return true
 
 ## Викликається сценою світу після завантаження, щоб застосувати очікуване збереження
@@ -143,6 +146,10 @@ func bind_active_world(player: Player, world_node: Node) -> void:
 		_bound_player.player_died.connect(_on_immediate_autosave)
 		if _bound_player.experience != null:
 			_bound_player.experience.stat_points_changed.connect(_on_int_event_autosave)
+		if _bound_player.quests != null:
+			_bound_player.quests.quests_updated.connect(_on_event_autosave)
+		if _bound_player.skills != null:
+			_bound_player.skills.skills_updated.connect(_on_event_autosave)
 
 	if _bound_world != null and is_instance_valid(_bound_world) and _bound_world.has_signal("chunk_and_biome_changed"):
 		_bound_world.connect("chunk_and_biome_changed", _on_chunk_changed_autosave)
@@ -173,6 +180,12 @@ func save_game(slot: int = 1) -> bool:
 	var day_num: int = tm.current_day if tm != null else 1
 	var time_text: String = tm.get_formatted_time() if tm != null else "День 1 • 08:00"
 
+	var player_dict: Dictionary = player.to_dict()
+	# Якщо гравець загинув — зберігаємо безпечну точку відродження на хуторі, щоб уникнути циклу смерті під босом
+	if player.is_dead:
+		player_dict["position_x"] = player.spawn_point.x
+		player_dict["position_y"] = player.spawn_point.y
+
 	var payload: Dictionary = {
 		"version": SAVE_VERSION,
 		"saved_at_unix": int(Time.get_unix_time_from_system()),
@@ -182,23 +195,45 @@ func save_game(slot: int = 1) -> bool:
 			"time_formatted": time_text,
 			"gold": player.gold
 		},
-		"player": player.to_dict(),
+		"player": player_dict,
 		"time": tm.to_dict() if tm != null else {},
 		"promo": PromoCodeManager.get_instance().to_dict() if PromoCodeManager.get_instance() != null else {}
 	}
 
 	var json_text: String = JSON.stringify(payload, "\t")
 	var path: String = get_save_path(slot)
+	var tmp_path: String = path + ".tmp"
 	_create_backup_if_exists(path)
 
-	var file: FileAccess = FileAccess.open(path, FileAccess.WRITE)
-	if file == null:
-		push_error("SaveManager: Помилка відкриття файлу для запису -> " + path)
+	# Атомарний запис через тимчасовий файл (.tmp -> rename) захищає сейв при раптовому збої живлення
+	var tmp_file: FileAccess = FileAccess.open(tmp_path, FileAccess.WRITE)
+	if tmp_file == null:
+		push_error("SaveManager: Помилка відкриття тимчасового файлу для запису -> " + tmp_path)
 		game_saved.emit(slot, false)
 		return false
+	tmp_file.store_string(json_text)
+	tmp_file.flush()
+	tmp_file.close()
 
-	file.store_string(json_text)
-	file.close()
+	var abs_tmp: String = ProjectSettings.globalize_path(tmp_path)
+	var abs_dst: String = ProjectSettings.globalize_path(path)
+	var rename_err: Error = DirAccess.rename_absolute(abs_tmp, abs_dst)
+	if rename_err != OK:
+		# Fallback для платформ, де rename не перезаписує існуючий файл
+		if FileAccess.file_exists(path):
+			DirAccess.remove_absolute(abs_dst)
+		rename_err = DirAccess.rename_absolute(abs_tmp, abs_dst)
+	if rename_err != OK:
+		var direct_file: FileAccess = FileAccess.open(path, FileAccess.WRITE)
+		if direct_file == null:
+			push_error("SaveManager: Помилка запису файлу збереження -> " + path)
+			game_saved.emit(slot, false)
+			return false
+		direct_file.store_string(json_text)
+		direct_file.close()
+		if FileAccess.file_exists(tmp_path):
+			DirAccess.remove_absolute(abs_tmp)
+
 	game_saved.emit(slot, true)
 	return true
 
@@ -322,6 +357,10 @@ func _unbind_previous() -> void:
 			_bound_player.player_died.disconnect(_on_immediate_autosave)
 		if _bound_player.experience != null and _bound_player.experience.stat_points_changed.is_connected(_on_int_event_autosave):
 			_bound_player.experience.stat_points_changed.disconnect(_on_int_event_autosave)
+		if _bound_player.quests != null and _bound_player.quests.quests_updated.is_connected(_on_event_autosave):
+			_bound_player.quests.quests_updated.disconnect(_on_event_autosave)
+		if _bound_player.skills != null and _bound_player.skills.skills_updated.is_connected(_on_event_autosave):
+			_bound_player.skills.skills_updated.disconnect(_on_event_autosave)
 
 	if _bound_world != null and is_instance_valid(_bound_world) and _bound_world.has_signal("chunk_and_biome_changed"):
 		if _bound_world.is_connected("chunk_and_biome_changed", _on_chunk_changed_autosave):
@@ -343,7 +382,12 @@ func _on_immediate_autosave() -> void:
 	request_autosave(true)
 
 func _find_player() -> Player:
-	var found: Node = get_tree().get_first_node_in_group("Player")
+	if _bound_player != null and is_instance_valid(_bound_player):
+		return _bound_player
+	var tree: SceneTree = get_tree()
+	if tree == null:
+		return null
+	var found: Node = tree.get_first_node_in_group("Player")
 	if found is Player and is_instance_valid(found):
 		return found as Player
 	return null

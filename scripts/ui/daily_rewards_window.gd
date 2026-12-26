@@ -127,6 +127,7 @@ func open_daily(player: Player) -> void:
 	apply_localization()
 	refresh_all()
 	show()
+	UIPalette.animate_window_open(self)
 	call_deferred("_scroll_to_active_day")
 
 func close_daily() -> void:

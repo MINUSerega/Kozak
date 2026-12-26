@@ -45,6 +45,9 @@ func _ready() -> void:
 	var am: AudioManager = AudioManager.get_instance()
 	if am != null:
 		am.enter_menu_music()
+	var trans: SceneTransition = SceneTransition.get_instance()
+	if trans != null and not SceneTransition.is_busy():
+		trans.play_initial_fade_in(0.38)
 
 func _exit_tree() -> void:
 	var lm: LocalizationManager = LocalizationManager.get_instance()
@@ -141,10 +144,12 @@ func _input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 
 func _on_continue_pressed() -> void:
+	if SceneTransition.is_busy():
+		return
 	var save_mgr: SaveManager = SaveManager.get_instance()
 	if save_mgr != null and save_mgr.continue_saved_game(1):
 		return
-	get_tree().change_scene_to_file("res://scenes/world/world.tscn")
+	SceneTransition.transition_to("res://scenes/world/world.tscn")
 
 func _on_play_pressed() -> void:
 	var save_mgr: SaveManager = SaveManager.get_instance()
@@ -162,11 +167,13 @@ func _on_play_pressed() -> void:
 	_start_new_game_confirmed()
 
 func _start_new_game_confirmed() -> void:
+	if SceneTransition.is_busy():
+		return
 	var save_mgr: SaveManager = SaveManager.get_instance()
 	if save_mgr != null:
 		save_mgr.start_new_game()
 	else:
-		get_tree().change_scene_to_file("res://scenes/world/world.tscn")
+		SceneTransition.transition_to("res://scenes/world/world.tscn")
 
 func _on_settings_pressed() -> void:
 	if _settings_window != null:

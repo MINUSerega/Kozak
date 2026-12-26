@@ -4,6 +4,8 @@ class_name WorldManager
 
 ## Сигнал зміни поточного чанку та біому (для UI, музики та освітлення)
 signal chunk_and_biome_changed(chunk_index: int, biome_index: int)
+## Сигнал входу гравця в новий регіон безшовного світу (для ААА-банера локації)
+signal region_changed(region_id: String, title_key: String, subtitle_key: String, danger_tier: int)
 
 @export_category("Автоматичне налаштування Сцени")
 ## Натисни цю галочку в Інспекторі один раз, щоб скрипт автоматично створив усі 11 шарів Parallax2D
@@ -61,8 +63,18 @@ var _ChunkRegistry: Dictionary = {}
 # Збережений стан поточного чанку для кожного шару: { layer_name (String): int }
 var _ActiveLayerChunks: Dictionary = {}
 
+# Конфігурація регіонів безшовного світу зліва направо (розширюється разом із новими біомами)
+const WORLD_REGIONS: Array[Dictionary] = [
+	{"id": "region_village",    "min_x": -999999.0, "max_x": 2650.0,   "title_key": "REGION_VILLAGE_TITLE",    "sub_key": "REGION_VILLAGE_SUB",    "tier": 0},
+	{"id": "region_outskirts",  "min_x": 2650.0,    "max_x": 5800.0,   "title_key": "REGION_OUTSKIRTS_TITLE",  "sub_key": "REGION_OUTSKIRTS_SUB",  "tier": 1},
+	{"id": "region_deep_woods", "min_x": 5800.0,    "max_x": 7900.0,   "title_key": "REGION_DEEP_WOODS_TITLE", "sub_key": "REGION_DEEP_WOODS_SUB", "tier": 2},
+	{"id": "region_boss_lair",  "min_x": 7900.0,    "max_x": 999999.0, "title_key": "REGION_BOSS_LAIR_TITLE",  "sub_key": "REGION_BOSS_LAIR_SUB",  "tier": 3}
+]
+const REGION_HYSTERESIS_PX: float = 90.0
+
 var _current_world_chunk: int = -999999
 var _current_biome_index: int = -999999
+var _current_region_id: String = ""
 
 func _ready() -> void:
 	# У режимі редактора не ховаємо жодних об'єктів, щоб розробник міг вільно будувати сцену
@@ -84,6 +96,7 @@ func _ready() -> void:
 	# Завантажуємо збереження СИНХРОННО до першого кадру рендеру, щоб уникнути миготіння стартового села
 	_apply_pending_save_load()
 	_update_streaming(true)
+	_update_player_region(true)
 	if player is Player:
 		var p_node: Player = player as Player
 		if p_node.camera != null and world_right_limit > 0:
@@ -223,6 +236,43 @@ func _process(_delta: float) -> void:
 	if Engine.is_editor_hint() or player == null:
 		return
 	_update_streaming(false)
+	_update_player_region(false)
+
+## Відстежує поточний регіон світу по координаті X гравця з гістерезисом на межі зон
+func _update_player_region(silent: bool) -> void:
+	if player == null or not is_instance_valid(player):
+		return
+	var px: float = player.global_position.x
+	var matched: Dictionary = {}
+	for reg: Dictionary in WORLD_REGIONS:
+		var lo: float = float(reg["min_x"])
+		var hi: float = float(reg["max_x"])
+		if px >= lo and px < hi:
+			matched = reg
+			break
+	if matched.is_empty():
+		return
+
+	var new_id: String = str(matched["id"])
+	if new_id == _current_region_id:
+		return
+
+	# Гістерезис: на межі двох зон не спрацьовуємо, доки гравець не зайшов углиб на 90 px
+	if not silent and not _current_region_id.is_empty():
+		var lo_m: float = float(matched["min_x"])
+		var hi_m: float = float(matched["max_x"])
+		if (lo_m > -900000.0 and px < lo_m + REGION_HYSTERESIS_PX) or (hi_m < 900000.0 and px > hi_m - REGION_HYSTERESIS_PX):
+			return
+
+	_current_region_id = new_id
+	var t_key: String = str(matched["title_key"])
+	var s_key: String = str(matched["sub_key"])
+	var tier: int = int(matched["tier"])
+	region_changed.emit(new_id, t_key, s_key, tier)
+	if not silent and get_tree() != null:
+		var ui_node: Node = get_tree().get_first_node_in_group("GameUI")
+		if ui_node != null and ui_node.has_method("show_region_banner"):
+			ui_node.call("show_region_banner", new_id, t_key, s_key, tier)
 
 ## Створює всі 11 вузлів Parallax2D прямо в редакторі Godot одним кліком
 func _create_11_layers_in_editor() -> void:
