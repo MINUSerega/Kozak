@@ -484,6 +484,8 @@ func execute_command(raw_command: String) -> void:
 			_cmd_quest_markers(args)
 		"daily_next":
 			_cmd_daily_next()
+		"skill_xp":
+			_cmd_skill_xp(args)
 		"clear":
 			if _log_output != null:
 				_log_output.clear()
@@ -517,7 +519,21 @@ func _cmd_help() -> void:
 	_append_log("  [b]touch on|off[/b] — увімкнути/вимкнути сенсорні кнопки (тест Android/iOS)")
 	_append_log("  [b]quest_markers <demo|available|progress|turnin|off>[/b] — тест квест-маркерів над NPC")
 	_append_log("  [b]daily_next[/b] — відкрити +1 день у щоденних нагородах (тест 30-денного циклу)")
+	_append_log("  [b]skill_xp <amount>[/b] — додати досвід володіння зброєю (відкрити навички)")
 	_append_log("  [b]clear[/b] — очистити журнал")
+
+func _cmd_skill_xp(args: PackedStringArray) -> void:
+	var player: Player = _find_player()
+	if player == null or player.skills == null:
+		_append_log("[color=#ff6b6b]Гравець або SkillComponent не знайдено.[/color]")
+		return
+	var amt: int = maxi(1, args[1].to_int()) if args.size() >= 2 else 100
+	player.skills.add_mastery_xp(SkillComponent.DEFAULT_BRANCH, amt)
+	_append_log("[color=#7CFC00]Володіння клинками: +%d XP (Рівень %d, очок навичок: %d).[/color]" % [
+		amt,
+		player.skills.get_mastery_level(SkillComponent.DEFAULT_BRANCH),
+		player.skills.skill_points
+	])
 
 func _cmd_daily_next() -> void:
 	var player: Player = _find_player()

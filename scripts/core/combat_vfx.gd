@@ -146,6 +146,165 @@ static func spawn_footstep_dust(parent: Node, world_pos: Vector2, move_dir_x: fl
 				dust.queue_free()
 		)
 
+## Ефект бойового скілу клинка (потужний розсікаючий удар або круговий вихор на 360°)
+static func spawn_skill_slash(parent: Node, world_pos: Vector2, dir_x: float, is_whirlwind: bool = false) -> void:
+	if parent == null or not is_instance_valid(parent):
+		return
+	var root: Node2D = Node2D.new()
+	root.global_position = world_pos + Vector2(0.0, -90.0)
+	root.z_index = 13
+	parent.add_child(root)
+
+	var mat_add: CanvasItemMaterial = _get_mat_add_unshaded()
+	var particles: CPUParticles2D = CPUParticles2D.new()
+	particles.material = mat_add
+	particles.texture = _get_spark_streak_texture()
+	particles.one_shot = true
+	particles.explosiveness = 0.94
+	particles.amount = 34 if is_whirlwind else 24
+	particles.lifetime = 0.36 if is_whirlwind else 0.30
+	particles.emission_shape = CPUParticles2D.EMISSION_SHAPE_RING if is_whirlwind else CPUParticles2D.EMISSION_SHAPE_SPHERE
+	if is_whirlwind:
+		particles.emission_ring_radius = 65.0
+		particles.emission_ring_inner_radius = 35.0
+		particles.spread = 180.0
+		particles.direction = Vector2(1.0, 0.0)
+	else:
+		particles.emission_sphere_radius = 18.0
+		particles.direction = Vector2(signf(dir_x) if not is_zero_approx(dir_x) else 1.0, -0.22).normalized()
+		particles.spread = 46.0
+	particles.gravity = Vector2(0.0, 120.0)
+	particles.initial_velocity_min = 240.0
+	particles.initial_velocity_max = 460.0
+	particles.damping_min = 380.0
+	particles.damping_max = 560.0
+	particles.scale_amount_min = 0.85
+	particles.scale_amount_max = 1.45
+	particles.particle_flag_align_y = true
+
+	var grad: Gradient = Gradient.new()
+	grad.offsets = PackedFloat32Array([0.0, 0.30, 0.72, 1.0])
+	grad.colors = PackedColorArray([
+		Color(1.0, 0.98, 0.86, 1.0),
+		Color(1.0, 0.82, 0.32, 0.96),
+		Color(0.96, 0.48, 0.14, 0.65),
+		Color(0.85, 0.22, 0.06, 0.0)
+	])
+	particles.color_ramp = grad
+	root.add_child(particles)
+	particles.emitting = true
+
+	# Спалах-кільце/дуга розсічення
+	var glow: Sprite2D = Sprite2D.new()
+	glow.material = mat_add
+	glow.texture = _get_soft_glow_texture()
+	glow.modulate = Color(1.0, 0.88, 0.42, 0.75)
+	glow.position = Vector2(0.0, 0.0) if is_whirlwind else Vector2((signf(dir_x) if not is_zero_approx(dir_x) else 1.0) * 65.0, 0.0)
+	glow.scale = Vector2(1.8, 0.65) if is_whirlwind else Vector2(1.5, 0.85)
+	root.add_child(glow)
+
+	var tw: Tween = root.create_tween()
+	tw.set_parallel(true)
+	tw.tween_property(glow, "scale", Vector2(5.2, 1.4) if is_whirlwind else Vector2(3.6, 1.4), 0.22).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tw.tween_property(glow, "modulate:a", 0.0, 0.24).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+
+	var tree: SceneTree = root.get_tree()
+	if tree != null:
+		tree.create_timer(0.55).timeout.connect(func() -> void:
+			if is_instance_valid(root):
+				root.queue_free()
+		)
+
+## Ефект золотого бойового кличу (висхідна аура + хвиля сили навколо героя)
+static func spawn_skill_warcry(parent: Node, world_pos: Vector2) -> void:
+	if parent == null or not is_instance_valid(parent):
+		return
+	var root: Node2D = Node2D.new()
+	root.global_position = world_pos + Vector2(0.0, -75.0)
+	root.z_index = 13
+	parent.add_child(root)
+
+	var mat_add: CanvasItemMaterial = _get_mat_add_unshaded()
+	var aura: CPUParticles2D = CPUParticles2D.new()
+	aura.material = mat_add
+	aura.texture = _get_spark_streak_texture()
+	aura.one_shot = true
+	aura.explosiveness = 0.82
+	aura.amount = 28
+	aura.lifetime = 0.65
+	aura.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE
+	aura.emission_rect_extents = Vector2(46.0, 14.0)
+	aura.direction = Vector2(0.0, -1.0)
+	aura.spread = 24.0
+	aura.gravity = Vector2(0.0, -90.0)
+	aura.initial_velocity_min = 90.0
+	aura.initial_velocity_max = 220.0
+	aura.scale_amount_min = 0.70
+	aura.scale_amount_max = 1.30
+	aura.particle_flag_align_y = true
+
+	var grad: Gradient = Gradient.new()
+	grad.offsets = PackedFloat32Array([0.0, 0.30, 0.75, 1.0])
+	grad.colors = PackedColorArray([
+		Color(1.0, 0.96, 0.74, 0.95),
+		Color(1.0, 0.80, 0.28, 0.85),
+		Color(0.95, 0.56, 0.14, 0.45),
+		Color(0.85, 0.35, 0.06, 0.0)
+	])
+	aura.color_ramp = grad
+	root.add_child(aura)
+	aura.emitting = true
+
+	var pulse: Sprite2D = Sprite2D.new()
+	pulse.material = mat_add
+	pulse.texture = _get_soft_glow_texture()
+	pulse.modulate = Color(1.0, 0.86, 0.38, 0.78)
+	pulse.scale = Vector2(1.2, 1.2)
+	root.add_child(pulse)
+
+	var tw: Tween = root.create_tween()
+	tw.set_parallel(true)
+	tw.tween_property(pulse, "scale", Vector2(4.6, 4.6), 0.36).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	tw.tween_property(pulse, "modulate:a", 0.0, 0.38).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+
+	var tree: SceneTree = root.get_tree()
+	if tree != null:
+		tree.create_timer(0.80).timeout.connect(func() -> void:
+			if is_instance_valid(root):
+				root.queue_free()
+		)
+
+## Ефект золотого шлейфу ривка між стартовою і кінцевою точками по лінії Y = 0
+static func spawn_skill_dash_trail(parent: Node, from_pos: Vector2, to_pos: Vector2) -> void:
+	if parent == null or not is_instance_valid(parent):
+		return
+	var mid_pos: Vector2 = (from_pos + to_pos) * 0.5 + Vector2(0.0, -85.0)
+	var dist_x: float = maxf(40.0, absf(to_pos.x - from_pos.x))
+	var root: Node2D = Node2D.new()
+	root.global_position = mid_pos
+	root.z_index = 13
+	parent.add_child(root)
+
+	var mat_add: CanvasItemMaterial = _get_mat_add_unshaded()
+	var streak: Sprite2D = Sprite2D.new()
+	streak.material = mat_add
+	streak.texture = _get_soft_glow_texture()
+	streak.modulate = Color(1.0, 0.90, 0.52, 0.78)
+	streak.scale = Vector2(dist_x / 36.0, 0.72)
+	root.add_child(streak)
+
+	var tw: Tween = root.create_tween()
+	tw.set_parallel(true)
+	tw.tween_property(streak, "scale:y", 0.12, 0.28).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tw.tween_property(streak, "modulate:a", 0.0, 0.28).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+
+	var tree: SceneTree = root.get_tree()
+	if tree != null:
+		tree.create_timer(0.40).timeout.connect(func() -> void:
+			if is_instance_valid(root):
+				root.queue_free()
+		)
+
 static func _get_mat_add_unshaded() -> CanvasItemMaterial:
 	if _mat_add_unshaded == null:
 		_mat_add_unshaded = CanvasItemMaterial.new()

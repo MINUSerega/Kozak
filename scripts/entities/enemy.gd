@@ -62,7 +62,6 @@ var _boss_windup_timer: float = 0.0
 var _boss_breath_time: float = 0.0
 var _boss_base_tint: Color = Color.WHITE
 var _boss_music_active: bool = false
-var _boss_phase_adds: Array[Enemy] = []
 
 # --- СОЦІАЛЬНІСТЬ, ПАЧКА (ЛІДЕР + ОХОРОНА) ТА ЖИВА ПАМ'ЯТЬ ЧАНКІВ ---
 var social_radius: float = 0.0
@@ -190,14 +189,9 @@ func _physics_process(delta: float) -> void:
 		State.CHASE:
 			if not _is_player_untargetable():
 				_move_to_x(player.global_position.x)
-				var anchor_x: float = _get_home_anchor_x()
 				var dist_to_player: float = global_position.distance_to(player.global_position)
-				var dist_from_home: float = absf(global_position.x - anchor_x)
-				# Звичайні моби повертаються на пост, якщо їх відтягнути; Рейд-Бос переслідує без прив'язки до спавну
-				if not is_boss and (dist_to_player > chase_limit or dist_from_home > chase_limit * 1.6):
-					current_state = State.RETURN
-				# Якщо гравець підійшов на радіус удару
-				elif dist_to_player <= attack_range:
+				# Усі вороги (і звичайні, і РБ) переслідують ціль без повернення на спавн, доки гравець живий і видимий
+				if dist_to_player <= attack_range:
 					current_state = State.ATTACK
 			else:
 				current_state = State.RETURN
@@ -279,12 +273,13 @@ func take_damage(data: DamageData) -> void:
 	_time_since_last_combat = 0.0
 	_regen_tick_timer = 0.0
 	_killed_by_npc = (data != null and data.source is NpcBase)
-	# Якщо вдарив гравець — показуємо цього ворога в HUD таргет-барі й переслідуємо (якщо не Невидимість)
-	if data != null and data.source is Player:
+	# Якщо вдарив гравець — показуємо цього ворога в HUD таргет-барі, переслідуємо та кличемо пачку/союзників
+	var hit_by_player: bool = (data != null and data.source is Player)
+	if hit_by_player:
 		var ui_node: Node = get_tree().get_first_node_in_group("GameUI")
 		if ui_node != null and ui_node.has_method("set_target_enemy"):
 			ui_node.call("set_target_enemy", self)
-	if not _killed_by_npc and not _is_player_untargetable():
+	if hit_by_player and not _is_player_untargetable():
 		current_state = State.CHASE
 		if is_boss:
 			_enter_boss_combat_music()
@@ -313,7 +308,9 @@ func _perform_attack() -> void:
 		var dmg_data: DamageData = DamageData.new(dmg_amount, self, GameEnums.DamageType.PHYSICAL)
 		player.call("take_damage", dmg_data)
 
-## Перевірка відстані до гравця для агресивних мобів
+## Перевірка відстані до гравця для агресивних мобів.
+## ВАЖЛИВО: при простому виявленні агриться ЛИШЕ сам агресивний моб — нейтральна охорона й сусіди
+## підключаються лише після того, як гравець нанесе шкоду лідеру або комусь із пачки.
 func _check_aggro_logic() -> void:
 	if _is_player_untargetable(): 
 		return
@@ -327,8 +324,6 @@ func _check_aggro_logic() -> void:
 				var ui_node: Node = get_tree().get_first_node_in_group("GameUI")
 				if ui_node != null and ui_node.has_method("set_target_enemy"):
 					ui_node.call("set_target_enemy", self)
-			_alert_pack_members()
-			_alert_social_allies()
 
 ## Виклик сусідніх соціальних мобів тієї ж групи на допомогу (Lineage 2 Social Aggro)
 func _alert_social_allies() -> void:
@@ -604,6 +599,8 @@ func _on_death() -> void:
 					p_ref.quests.notify_enemy_killed(monster_id)
 				if p_ref.achievements != null:
 					p_ref.achievements.add_stat("enemies_killed", 1.0, p_ref)
+				if p_ref.skills != null:
+					p_ref.skills.add_mastery_xp(SkillComponent.DEFAULT_BRANCH, 40 if is_boss else 12)
 			
 		var drops: Array[ItemData] = GameDB.monsters.calculate_loot(monster_id) if GameDB.monsters != null else []
 		if drops.size() > 0 and get_tree().current_scene != null:
@@ -778,8 +775,8 @@ func _play_boss_lunge_tween() -> void:
 
 func _start_boss_heavy_windup() -> void:
 	_boss_windup_active = true
-	_boss_windup_timer = 0.72 if _boss_phase >= 3 else 0.90
-	_boss_special_cooldown = 4.6 if _boss_phase >= 3 else 6.5
+	_boss_windup_timer = 0.72 if _boss_phase >= 3 else (0.82 if _boss_phase == 2 else 0.90)
+	_boss_special_cooldown = 4.6 if _boss_phase >= 3 else (5.4 if _boss_phase == 2 else 6.5)
 	if sprite != null:
 		sprite.modulate = Color(1.45, 0.55, 0.35, 1.0)
 	_spawn_boss_shout(LocalizationManager.t("BOSS_SHOUT_LEAP"), Color(1.0, 0.45, 0.28, 1.0))
@@ -813,11 +810,12 @@ func _check_boss_phase_transitions() -> void:
 	var max_hp: float = maxf(1.0, stats.get_stat("max_health"))
 	var hp_ratio: float = health.current_health / max_hp
 
-	# Фаза 2 (≤ 70% HP): Поклик 2 охоронців на підмогу
+	# Фаза 2 (≤ 70% HP): Посилення темпу атак і частіші випади (без спавну охорони для тестового РБ)
 	if _boss_phase < 2 and hp_ratio <= 0.70:
 		_boss_phase = 2
+		attack_speed = _base_attack_speed * 1.12
+		move_speed = _base_move_speed * 1.10
 		_spawn_boss_shout(LocalizationManager.t("BOSS_PHASE_2_MSG"), Color(1.0, 0.72, 0.28, 1.0))
-		_spawn_boss_phase_adds()
 
 	# Фаза 3 (≤ 35% HP): Шаленство (+30% швидкість атаки, +25% швидкість руху, багряна аура)
 	if _boss_phase < 3 and hp_ratio <= 0.35:
@@ -829,28 +827,6 @@ func _check_boss_phase_transitions() -> void:
 			sprite.modulate = _boss_base_tint
 		_spawn_boss_shout(LocalizationManager.t("BOSS_PHASE_3_MSG"), Color(1.0, 0.32, 0.26, 1.0))
 
-func _spawn_boss_phase_adds() -> void:
-	if get_parent() == null or not ResourceLoader.exists(ENEMY_SCENE_PATH):
-		return
-	var packed: PackedScene = load(ENEMY_SCENE_PATH) as PackedScene
-	if packed == null:
-		return
-	for offset_x: float in [-210.0, 210.0]:
-		var add_mob: Enemy = packed.instantiate() as Enemy
-		if add_mob == null:
-			continue
-		add_mob.name = "%s_PhaseAdd_%d" % [name, _boss_phase_adds.size() + 1]
-		add_mob.monster_id = "enm_0001"
-		add_mob.is_pack_minion = true
-		add_mob.pack_leader = self
-		add_mob.pack_formation_offset_x = offset_x
-		add_mob.pack_minion_count_override = 0
-		add_mob.global_position = Vector2(maxf(80.0, global_position.x + offset_x), spawn_position.y)
-		add_mob.scale = Vector2(4.2, 4.2)
-		get_parent().add_child(add_mob)
-		add_mob.receive_assist_call()
-		_boss_phase_adds.append(add_mob)
-
 func _reset_boss_combat_state() -> void:
 	_boss_phase = 1
 	_boss_windup_active = false
@@ -860,10 +836,6 @@ func _reset_boss_combat_state() -> void:
 	_boss_base_tint = Color.WHITE
 	if sprite != null:
 		sprite.modulate = Color.WHITE
-	for add_mob: Enemy in _boss_phase_adds:
-		if is_instance_valid(add_mob):
-			add_mob.queue_free()
-	_boss_phase_adds.clear()
 	_exit_boss_combat_music()
 
 func _enter_boss_combat_music() -> void:

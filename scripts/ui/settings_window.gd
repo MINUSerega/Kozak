@@ -27,9 +27,10 @@ const UI_TOGGLE_DEFS: Array[Dictionary] = [
 const KEYBIND_DEFS: Array[Dictionary] = [
 	{"action": "ui_left",    "key": "KEY_ACT_LEFT"},
 	{"action": "ui_right",   "key": "KEY_ACT_RIGHT"},
-	{"action": "attack",     "key": "KEY_ACT_ATTACK"},
-	{"action": "interact",   "key": "KEY_ACT_INTERACT"},
-	{"action": "inventory",  "key": "KEY_ACT_INVENTORY"},
+	{"action": "attack",      "key": "KEY_ACT_ATTACK"},
+	{"action": "interact",    "key": "KEY_ACT_INTERACT"},
+	{"action": "pickup_loot", "key": "KEY_ACT_PICKUP_LOOT"},
+	{"action": "inventory",   "key": "KEY_ACT_INVENTORY"},
 	{"action": "codex",      "key": "KEY_ACT_CODEX"},
 	{"action": "toggle_hud", "key": "KEY_ACT_TOGGLE_HUD"}
 ]

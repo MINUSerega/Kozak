@@ -354,7 +354,7 @@ RECIPE_CAT_EQUIPMENT,Спорядження,Equipment,Ekwipunek,Echipament,Ausr�
 WORLD_PROMPT_TREE,[E] Зрубати дерево,[E] Chop Tree,[E] Zetnij drzewo,[E] Taie copacul,[E] Baum fällen,[E] Couper l'arbre
 WORLD_PROMPT_ORE,[E] Видобути руду,[E] Mine Ore,[E] Wydobądź rudę,[E] Extrage minereu,[E] Erz abbauen,[E] Miner le minerai
 WORLD_PROMPT_HERB,[E] Зібрати траву,[E] Gather Herb,[E] Zbierz zioło,[E] Culege planta,[E] Kraut sammeln,[E] Cueillir l'herbe
-WORLD_PROMPT_LOOT,[E] Підняти лут,[E] Pick up Loot,[E] Podnieś łup,[E] Ridică prada,[E] Beute aufheben,[E] Ramasser le butin
+WORLD_PROMPT_LOOT,[F] Підняти лут,[F] Pick up Loot,[F] Podnieś łup,[F] Ridică prada,[F] Beute aufheben,[F] Ramasser le butin
 
 # --- РОЗШИРЕНІ НАЛАШТУВАННЯ (ГРА, РЕЖИМ ВІКНА, ГАММА, ПРИВ'ЯЗКА КЛАВІШ, ОПИСИ) ---
 SET_TAB_GAME,ГРА,GAME,GRA,JOC,SPIEL,JEU
@@ -375,7 +375,8 @@ SET_KEY_PRESS_PROMPT,Натисніть клавішу...,Press a key...,Naciśn
 KEY_ACT_LEFT,Рух ліворуч (+ Стрілка ←),Move Left (+ Left Arrow),Ruch w lewo (+ Strzałka ←),Mișcare stânga (+ Săgeată ←),Nach links (+ Pfeil ←),Aller à gauche (+ Flèche ←)
 KEY_ACT_RIGHT,Рух праворуч (+ Стрілка →),Move Right (+ Right Arrow),Ruch w prawo (+ Strzałka →),Mișcare dreapta (+ Săgeată →),Nach rechts (+ Pfeil →),Aller à droite (+ Flèche →)
 KEY_ACT_ATTACK,Атака (+ ЛКМ поза UI),Attack (+ LMB outside UI),Atak (+ LPM poza UI),Atac (+ Click st. în afara UI),Angriff (+ LMT außerhalb UI),Attaque (+ Clic g. hors UI)
-KEY_ACT_INTERACT,Підняти лут / Взаємодія,Pick up Loot / Interact,Podnieś łup / Interakcja,Ridică prada / Acțiune,Beute aufheben / Interaktion,Ramasser / Interagir
+KEY_ACT_INTERACT,Взаємодія (NPC / Ресурси),Interact (NPC / Resources),Interakcja (NPC / Surowce),Interacțiune (NPC / Resurse),Interaktion (NPC / Rohstoffe),Interagir (PNJ / Ressources)
+KEY_ACT_PICKUP_LOOT,Підбір луту (+ ЛКМ по дропу),Pick up Loot (+ LMB on drop),Podnoszenie łupu (+ LPM na łup),Ridicare pradă (+ Click pe pradă),Beute aufheben (+ LMT auf Beute),Ramasser le butin (+ Clic g.)
 KEY_ACT_INVENTORY,Відкрити Інвентар,Open Inventory,Otwórz ekwipunek,Deschide inventarul,Inventar öffnen,Ouvrir l'inventaire
 KEY_ACT_CODEX,Відкрити Кодекс / Колекцію,Open Codex / Collection,Otwórz Kodeks / Kolekcję,Deschide Codexul / Colecția,Kodex / Sammlung öffnen,Ouvrir le Codex / Collection
 KEY_ACT_TOGGLE_HUD,Сховати / Показати весь UI,Hide / Show All UI,Ukryj / Pokaż cały UI,Ascunde / Afișează tot UI,Gesamtes UI aus-/einblenden,Masquer / Afficher toute l'UI
@@ -536,6 +537,49 @@ LVL_UP_DEF,Захист,Defense,Obrona,Apărare,Verteidigung,Défense
 # --- РЕЙД-БОСИ (РБ) ---
 BOSS_TAG,[РБ],[RB],[RB],[RB],[RB],[RB]
 BOSS_SHOUT_LEAP,☠ ОТРУЙНИЙ ВИПАД!,☠ VENOM LUNGE!,☠ JADOWITY SKOK!,☠ ATAC VENINOS!,☠ GIFTSPRUNG!,☠ BOND VENIMEUX !
-BOSS_PHASE_2_MSG,☠ ФАЗА 2: ПОКЛИК ЗГРАЇ!,☠ PHASE 2: SUMMON SWARM!,☠ FAZA 2: WEZWANIE ROJU!,☠ FAZA 2: CHEMAREA HOARDEI!,☠ PHASE 2: SCHWARMRUF!,☠ PHASE 2 : APPEL DE LA NUÉE !
+BOSS_PHASE_2_MSG,☠ ФАЗА 2: ПОСИЛЕННЯ!,☠ PHASE 2: EMPOWERED!,☠ FAZA 2: WZMOCNIENIE!,☠ FAZA 2: ÎNTĂRIRE!,☠ PHASE 2: VERSTÄRKT!,☠ PHASE 2 : RENFORCÉ !
 BOSS_PHASE_3_MSG,☠ ФАЗА 3: ШАЛЕНСТВО!,☠ PHASE 3: FRENZY!,☠ FAZA 3: SZAŁ!,☠ FAZA 3: FURIE!,☠ PHASE 3: RASEREI!,☠ PHASE 3 : FRÉNÉSIE !
 BOSS_DEFEATED_MSG,✦ РЕЙД-БОСА ЗДОЛАНО!,✦ RAID BOSS DEFEATED!,✦ RAID BOSS POKONANY!,✦ BOSS DE RAID ÎNVINS!,✦ RAID-BOSS BESIEGT!,✦ BOSS DE RAID VAINCU !
+
+# --- НАВИЧКИ ТА ВОЛОДІННЯ ЗБРОЄЮ (SKILLS) ---
+SM_SKILLS_SUB,Володіння зброєю,Weapon mastery,Biegłość broni,Măiestrie arme,Waffenbeherrschung,Maîtrise d'armes
+SKILL_WINDOW_TITLE,НАВИЧКИ ТА ВОЛОДІННЯ ЗБРОЄЮ,SKILLS & WEAPON MASTERY,UMIEJĘTNOŚCI I BIEGŁOŚĆ BRONI,ABILITĂȚI ȘI MĂIESTRIE ARME,FÄHIGKEITEN & WAFFENKUNDE,COMPÉTENCES ET MAÎTRISE
+SKILL_POINTS_FMT,Очки навичок: %d,Skill Points: %d,Punkty umiejętności: %d,Puncte abilități: %d,Fähigkeitspunkte: %d,Points de compétence : %d
+SKILL_MASTERY_BLADE_FMT,Володіння клинками — Рівень %d,Blade Mastery — Level %d,Biegłość ostrza — Poziom %d,Măiestrie lamă — Nivel %d,Klingenkunde — Stufe %d,Maîtrise des lames — Niv. %d
+SKILL_MASTERY_BONUS_FMT,Пасивний бонус: +%d фіз. атаки,Passive bonus: +%d Phys. Atk,Bonus pasywny: +%d Ataku fiz.,Bonus pasiv: +%d Atac fiz.,Passivbonus: +%d Phys. Angr.,Bonus passif : +%d Atq. phys.
+SKILL_MASTERY_HINT_FMT,Досвід володіння: %s  •  Бийтеся клинком щоб відкривати вміння. Перетягуйте іконки на Hotbar 1–6.,Mastery XP: %s  •  Fight with blades to unlock skills. Drag icons onto Hotbar 1–6.,PD biegłości: %s  •  Walcz ostrzem by odblokować skille. Przeciągnij na pasek 1–6.,XP măiestrie: %s  •  Luptă cu lama pentru a debloca abilități. Trage pe bara 1–6.,Waffen-EP: %s  •  Kämpfe mit Klingen für neue Skills. Ziehe Icons auf Leiste 1–6.,EXP maîtrise : %s  •  Combattez à la lame pour débloquer. Glissez sur la barre 1–6.
+SKILL_RANK_FMT,Ранг %d / %d,Rank %d / %d,Ranga %d / %d,Rang %d / %d,Rang %d / %d,Rang %d / %d
+SKILL_REQ_MASTERY_FMT,Потрібна майстерність Рів.%d,Requires Mastery Lv.%d,Wymaga biegłości Poz.%d,Necesită Măiestrie Niv.%d,Erfordert Kunde St.%d,Maîtrise Niv.%d requise
+SKILL_STAT_DMG_FMT,Шкода: %d%%,Damage: %d%%,Obrażenia: %d%%,Daune: %d%%,Schaden: %d%%,Dégâts : %d%%
+SKILL_STAT_BUFF_FMT,+%d%% атаки на %d с,+%d%% attack for %ds,+%d%% ataku na %ds,+%d%% atac timp de %ds,+%d%% Angriff für %ds,+%d%% attaque (%ds)
+SKILL_STAT_MP_FMT,Мана: %d MP,Mana: %d MP,Mana: %d MP,Mană: %d MP,Mana: %d MP,Mana : %d MP
+SKILL_STAT_CD_FMT,Відкат: %.1f с,Cooldown: %.1fs,Odnowienie: %.1fs,Reîncărcare: %.1fs,Abklingzeit: %.1fs,Recharge : %.1fs
+SKILL_BTN_UPGRADE,Покращити (+1),Upgrade (+1),Ulepsz (+1),Îmbunătățește (+1),Verbessern (+1),Améliorer (+1)
+SKILL_BTN_MAX,Макс. ранг,Max Rank,Maks. ranga,Rang maxim,Max. Rang,Rang max
+SKILL_NO_MANA,Недостатньо MP,Not enough MP,Za mało MP,Mană insuficientă,Nicht genug MP,Mana insuffisant
+SKILL_MASTERY_UP_MSG,✦ Володіння клинками підвищено до Рів.%d! (+1 очко навичок),✦ Blade Mastery reached Lv.%d! (+1 Skill Point),✦ Biegłość ostrza osiągnęła Poz.%d! (+1 pkt),✦ Măiestria lamei a ajuns la Niv.%d! (+1 punct),✦ Klingenkunde erreichte St.%d! (+1 Punkt),✦ Maîtrise des lames Niv.%d ! (+1 point)
+SKILL_UNLOCKED_MSG,✦ Відкрито нову навичку: %s!,✦ New skill unlocked: %s!,✦ Odblokowano umiejętność: %s!,✦ Abilitate nouă deblocată: %s!,✦ Neue Fähigkeit freigeschaltet: %s!,✦ Nouvelle compétence : %s !
+SKILL_ASSIGNED_HOTBAR_MSG,✦ «%s» додано на панель [%d],✦ «%s» added to Hotbar [%d],✦ «%s» dodano na pasek [%d],✦ «%s» adăugat pe bară [%d],✦ «%s» auf Leiste [%d] gelegt,✦ « %s » placé en [%d]
+HOTBAR_SKILL_TIP,%s (Ранг %d • %d MP) — клавіша [%d] (ПКМ прибрати),%s (Rank %d • %d MP) — key [%d] (RMB clear),%s (Ranga %d • %d MP) — klawisz [%d] (PPM usuń),%s (Rang %d • %d MP) — tasta [%d] (Click dr. șterge),%s (Rang %d • %d MP) — Taste [%d] (RMT entfernen),%s (Rang %d • %d MP) — touche [%d] (Clic d. retirer)
+skill_skl_0001_name,Розсікаючий удар,Heavy Cleave,Potężne Cięcie,Lovitură Puternică,Schwerer Hieb,Fente puissante
+skill_skl_0001_desc,Потужний рублячий замах клинком попереду героя з підвищеним шансом критичного удару.,A heavy forward cleave with increased critical strike chance.,Potężne cięcie przed bohaterem ze zwiększoną szansą na krytyk.,O lovitură puternică în față cu șansă sporită de critic.,Ein mächtiger Hieb nach vorn mit erhöhter Krit-Chance.,Une puissante taille vers l'avant aux chances critiques accrues.
+skill_skl_0002_name,Вихор шаблі,Whirlwind Slash,Wir Szabli,Vârtej de Sabie,Klingenwirbel,Tourbillon de sabre
+skill_skl_0002_desc,Круговий удар навколо героя що вражає всіх ворогів ліворуч і праворуч одночасно.,A spinning slash hitting all enemies on both left and right sides.,Okrężny cios raniący wszystkich wrogów z lewej i prawej strony.,Lovitură circulară ce lovește toți inamicii din stânga și dreapta.,Ein Rundumschlag der alle Gegner links und rechts gleichzeitig trifft.,Une frappe circulaire touchant tous les ennemis des deux côtés.
+skill_skl_0003_name,Бойовий клич,War Cry,Okrzyk Bojowy,Strigăt de Luptă,Kriegsschrei,Cri de guerre
+skill_skl_0003_desc,Запалює козацький гарт: тимчасово підвищує фізичну атаку й швидкість ударів.,Ignites battle fervor: temporarily boosts physical attack and attack speed.,Rozpala zapał bojowy: czasowo zwiększa atak fizyczny i szybkość.,Aprinde curajul: crește temporar atacul fizic și viteza loviturilor.,Entfacht Kampfgeist: erhöht vorübergehend Angriff und Angriffstempo.,Enflamme l'ardeur : augmente temporairement attaque et vitesse.
+skill_skl_0004_name,Козацький ривок,Cossack Dash,Kozacki Zryw,Avânt Căzăcesc,Kosaken-Vorstoß,Ruée cosaque
+skill_skl_0004_desc,Стрімкий випад уперед по лінії землі що прорізає всіх ворогів на шляху й допомагає ухилятись.,A swift ground dash slicing through all enemies in your path and dodging attacks.,Błyskawiczny zryw naprzód tnący wszystkich wrogów na drodze.,Un avânt rapid ce străpunge toți inamicii din cale și ajută la eschivă.,Ein schneller Vorstoß der alle Gegner auf dem Weg schneidet.,Une ruée éclair tranchant tous les ennemis sur votre passage.
+
+# --- БАФИ, АЛХІМІЯ ТА КУЛІНАРІЯ ---
+NPC_BTN_ALCHEMY,Алхімія,Alchemy,Alchemia,Alchimie,Alchemie,Alchimie
+NPC_BTN_COOKING,Кулінарія,Cooking,Gotowanie,Gătit,Kochen,Cuisine
+RECIPE_CAT_ALCHEMY,Алхімія,Alchemy,Alchemia,Alchimie,Alchemie,Alchimie
+RECIPE_CAT_COOKING,Кулінарія,Cooking,Gotowanie,Gătit,Kochen,Cuisine
+ALCHEMY_TITLE_FMT,АЛХІМІЯ — %s,ALCHEMY — %s,ALCHEMIA — %s,ALCHIMIE — %s,ALCHEMIE — %s,ALCHIMIE — %s
+COOKING_TITLE_FMT,КУЛІНАРІЯ — %s,COOKING — %s,GOTOWANIE — %s,GĂTIT — %s,KOCHEN — %s,CUISINE — %s
+ALCHEMY_DEFAULT_STATUS,Варіть цілющі зілля ману й бойові еліксири з трав та кристалів.,Brew healing potions mana and combat elixirs from herbs and crystals.,Warz mikstury zdrowia many i eliksiry bojowe z ziół i kryształów.,Prepară poțiuni de viață mană și elixire din ierburi și cristale.,Braue Heiltränke Mana und Kampfelixiere aus Kräutern und Kristallen.,Préparez potions de soin mana et élixirs d'herbes et cristaux.
+COOKING_DEFAULT_STATUS,Готуйте ситні страви та напої для тривалих бонусів у пригоді.,Cook hearty meals and brews for lasting buffs on your journey.,Gotuj sycące dania i napoje dające długotrwałe bonusy.,Gătește bucate calde și băuturi pentru bonusuri de durată.,Koche herzhafte Speisen und Getränke für anhaltende Boni.,Cuisinez des plats et boissons pour des bonus durables.
+BUFF_DESC_KULISH,+10 Фіз. атаки • +4 Реген ХП/с,+10 Phys. Atk • +4 HP Regen/s,+10 Ataku fiz. • +4 Reg. HP/s,+10 Atac fiz. • +4 Reg. HP/s,+10 Phys. Angr. • +4 LP-Reg./s,+10 Atq. phys. • +4 Régén. PV/s
+BUFF_DESC_UZVAR,+45 Швидкість бігу • +4 Реген МП/с,+45 Move Speed • +4 MP Regen/s,+45 Prędkości • +4 Reg. MP/s,+45 Viteză • +4 Reg. MP/s,+45 Lauftempo • +4 MP-Reg./s,+45 Vitesse • +4 Régén. PM/s
+BUFF_DESC_ELIXIR_ATK,+18 Фіз. атаки • +8% Шанс криту,+18 Phys. Atk • +8% Crit Chance,+18 Ataku fiz. • +8% Sz. kryta,+18 Atac fiz. • +8% Critic,+18 Phys. Angr. • +8% Krit,+18 Atq. phys. • +8% Crit.
+BUFF_DESC_ELIXIR_DEF,+12 Захисту • +60 Макс. ХП,+12 Armor • +60 Max HP,+12 Pancerza • +60 Maks. HP,+12 Armură • +60 HP Max.,+12 Rüstung • +60 Max. LP,+12 Armure • +60 PV max

@@ -17,10 +17,15 @@ enum ResourceType {
 @export var min_yield: int = 2
 @export var max_yield: int = 4
 @export var hits_required: int = 3
+## Тривалість збору ресурсу в секундах (рух A/D або удар ворога переривають дію)
+@export var gather_duration: float = 1.45
 @export var xp_reward: int = 12
 @export var respawn_time: float = 35.0
 
-var _hits_left: int = 3
+var _is_gathering: bool = false
+var _gather_elapsed: float = 0.0
+var _gather_tick_timer: float = 0.0
+var _active_duration: float = 1.45
 var _is_depleted: bool = false
 var _player_in_range: Player = null
 
@@ -35,10 +40,11 @@ func _ready() -> void:
 
 	if drop_item_id.is_empty():
 		drop_item_id = _get_default_item_id()
-	if resource_type == ResourceType.HERB and hits_required == 3:
-		hits_required = 1
+	if resource_type == ResourceType.HERB and is_equal_approx(gather_duration, 1.45):
+		gather_duration = 0.55
 
-	_hits_left = maxi(1, hits_required)
+	_active_duration = maxf(0.25, gather_duration)
+	set_process(false)
 	_ensure_structure()
 	_bind_settings()
 
@@ -122,8 +128,8 @@ func _ensure_structure() -> void:
 		_progress_bar.name = "GatherProgress"
 		add_child(_progress_bar)
 	UIPalette.style_overhead_hp_bar(_progress_bar, scale, bar_top_y)
-	_progress_bar.max_value = float(hits_required)
-	_progress_bar.value = float(_hits_left)
+	_progress_bar.max_value = _active_duration
+	_progress_bar.value = 0.0
 	_progress_bar.hide()
 
 ## Стилізований прототип дерева / рудної жили / трави (поки в редакторі не призначено власний спрайт)
@@ -190,37 +196,85 @@ func _bind_settings() -> void:
 		lm.language_changed.connect(_on_language_changed)
 
 func _unhandled_input(event: InputEvent) -> void:
-	if _is_depleted or _player_in_range == null or not is_instance_valid(_player_in_range) or _player_in_range.is_dead:
+	if _is_depleted or _is_gathering or _player_in_range == null or not is_instance_valid(_player_in_range) or _player_in_range.is_dead:
 		return
 	if get_viewport().gui_get_focus_owner() is LineEdit:
 		return
 
 	if event.is_action_pressed("interact"):
-		_perform_gather_hit()
-		get_viewport().set_input_as_handled()
+		if _start_gathering():
+			get_viewport().set_input_as_handled()
 
-func _perform_gather_hit() -> void:
-	# Нема місця в сумці — удари не зараховуються, щоб ресурс не зник без видачі здобутку
+func _start_gathering() -> bool:
+	if _player_in_range == null or not is_instance_valid(_player_in_range):
+		return false
+	if _player_in_range.is_busy_with_action():
+		return false
+	# Нема місця в сумці — не починаємо видобуток, щоб ресурс не зник без видачі здобутку
 	if not _has_room_for_drop():
-		if _player_in_range != null and is_instance_valid(_player_in_range):
-			_player_in_range.notify_inventory_full()
+		_player_in_range.notify_inventory_full()
+		return false
+	if not _player_in_range.begin_gathering(self):
+		return false
+
+	_is_gathering = true
+	_gather_elapsed = 0.0
+	_gather_tick_timer = 0.0
+	_active_duration = maxf(0.25, gather_duration)
+	set_process(true)
+
+	if _prompt_label != null:
+		_prompt_label.hide()
+	if _progress_bar != null:
+		_progress_bar.max_value = _active_duration
+		_progress_bar.value = 0.0
+		_progress_bar.show()
+
+	_trigger_gather_hit_feedback()
+	return true
+
+func _process(delta: float) -> void:
+	if not _is_gathering:
+		set_process(false)
+		return
+	if _player_in_range == null or not is_instance_valid(_player_in_range) or _player_in_range.is_dead or not _player_in_range.is_gathering:
+		cancel_gathering()
 		return
 
-	_hits_left -= 1
+	_gather_elapsed += delta
+	_gather_tick_timer += delta
+	if _progress_bar != null:
+		_progress_bar.value = minf(_active_duration, _gather_elapsed)
+
+	# Ритмічні удари й звук кожні ~0.48 с під час рубки дерева або видобутку руди
+	if _gather_tick_timer >= 0.48 and _gather_elapsed < _active_duration - 0.12:
+		_gather_tick_timer = 0.0
+		_trigger_gather_hit_feedback()
+
+	if _gather_elapsed >= _active_duration:
+		_complete_gathering()
+
+func _trigger_gather_hit_feedback() -> void:
 	_play_hit_shake()
 	AudioManager.play_sfx("gather_hit")
-
 	var settings: GameSettings = GameSettings.get_instance()
 	if settings != null:
 		settings.rumble_gamepad(0.20, 0.12, 0.07)
 
-	if _hits_left > 0:
-		if _progress_bar != null:
-			_progress_bar.value = float(_hits_left)
-			_progress_bar.show()
+## Перериває поточний збір ресурсу (викликається при русі гравця, ударі ворога або виході із зони)
+func cancel_gathering() -> void:
+	if not _is_gathering:
 		return
-
-	_complete_gathering()
+	_is_gathering = false
+	_gather_elapsed = 0.0
+	_gather_tick_timer = 0.0
+	set_process(false)
+	if _progress_bar != null:
+		_progress_bar.value = 0.0
+		_progress_bar.hide()
+	if _player_in_range != null and is_instance_valid(_player_in_range):
+		_player_in_range.end_gathering(self)
+	_refresh_ui_visibility()
 
 ## Перевіряє, чи є місце в сумці гравця хоча б для мінімальної кількості здобутку
 func _has_room_for_drop() -> bool:
@@ -235,7 +289,13 @@ func _has_room_for_drop() -> bool:
 	return _player_in_range.get_addable_quantity(probe) > 0
 
 func _complete_gathering() -> void:
+	_is_gathering = false
+	_gather_elapsed = 0.0
+	_gather_tick_timer = 0.0
+	set_process(false)
 	_is_depleted = true
+	if _player_in_range != null and is_instance_valid(_player_in_range):
+		_player_in_range.end_gathering(self)
 	if _prompt_label != null:
 		_prompt_label.hide()
 	if _progress_bar != null:
@@ -281,12 +341,14 @@ func _complete_gathering() -> void:
 
 func _respawn_node() -> void:
 	_is_depleted = false
-	_hits_left = maxi(1, hits_required)
+	_is_gathering = false
+	_gather_elapsed = 0.0
 	if _visual_root != null:
 		_visual_root.modulate = Color.WHITE
 		_visual_root.scale.y = 1.0
 	if _progress_bar != null:
-		_progress_bar.value = float(_hits_left)
+		_progress_bar.max_value = _active_duration
+		_progress_bar.value = 0.0
 		_progress_bar.hide()
 	_refresh_ui_visibility()
 
@@ -306,6 +368,7 @@ func _on_body_entered(body: Node2D) -> void:
 
 func _on_body_exited(body: Node2D) -> void:
 	if body == _player_in_range:
+		cancel_gathering()
 		_player_in_range = null
 		if _prompt_label != null:
 			_prompt_label.hide()
@@ -321,6 +384,7 @@ func _refresh_ui_visibility() -> void:
 	var can_show: bool = (
 		not hide_all
 		and not _is_depleted
+		and not _is_gathering
 		and _player_in_range != null
 		and is_instance_valid(_player_in_range)
 		and not _player_in_range.is_dead

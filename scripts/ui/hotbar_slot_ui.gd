@@ -7,6 +7,8 @@ signal slot_activated(slot_index: int)
 signal slot_clear_requested(slot_index: int)
 ## Сигнал прив'язки витратного предмета з інвентарю на цей слот
 signal item_assigned(slot_index: int, item_id: String)
+## Сигнал прив'язки активної навички на цей слот
+signal skill_assigned(slot_index: int, skill_id: String)
 ## Сигнал обміну двох слотів панелі швидкого доступу
 signal hotbar_swap_requested(from_slot: int, to_slot: int)
 
@@ -24,6 +26,7 @@ var _highlight_style: StyleBoxFlat = null
 var _bound_kind: String = ""
 var _bound_id: String = ""
 var _bound_item: ItemData = null
+var _bound_skill: SkillData = null
 var _bound_count: int = 0
 var _is_drag_hovered: bool = false
 var _flash_tween: Tween = null
@@ -139,6 +142,7 @@ func set_empty() -> void:
 	_bound_kind = ""
 	_bound_id = ""
 	_bound_item = null
+	_bound_skill = null
 	_bound_count = 0
 	if _default_slot_tex != null:
 		texture = _default_slot_tex
@@ -160,6 +164,7 @@ func set_bound_item(item_template: ItemData, total_count: int) -> void:
 	_bound_kind = "item"
 	_bound_id = item_template.id
 	_bound_item = item_template
+	_bound_skill = null
 	_bound_count = maxi(0, total_count)
 	_key_label.text = str(slot_index + 1)
 
@@ -185,6 +190,50 @@ func set_bound_item(item_template: ItemData, total_count: int) -> void:
 		_count_label.show()
 		tooltip_text = LocalizationManager.tf("HOTBAR_EMPTY_COUNT_TIP", [item_template.get_localized_name(), slot_index + 1])
 		modulate = Color(0.76, 0.75, 0.74, 0.88)
+
+## Встановлює прив'язану активну навичку зброї (іконка, вартість MP та підказка)
+func set_bound_skill(skill: SkillData, rank: int, has_enough_mana: bool) -> void:
+	_ensure_visual_layers()
+	if skill == null:
+		set_empty()
+		return
+
+	_bound_kind = "skill"
+	_bound_id = skill.id
+	_bound_item = null
+	_bound_skill = skill
+	_bound_count = rank
+	_key_label.text = str(slot_index + 1)
+
+	var rare_frame: Texture2D = ItemData.get_rarity_slot_texture(ItemData.Rarity.RARE)
+	if rare_frame != null:
+		texture = rare_frame
+	elif _default_slot_tex != null:
+		texture = _default_slot_tex
+
+	_icon_rect.texture = skill.get_icon()
+	var mp_int: int = int(roundf(skill.mana_cost))
+	if mp_int > 0:
+		_count_label.text = str(mp_int)
+		_count_label.show()
+	else:
+		_count_label.hide()
+
+	set_skill_mana_ready(has_enough_mana)
+	tooltip_text = LocalizationManager.tf("HOTBAR_SKILL_TIP", [skill.get_localized_title(), rank, mp_int, slot_index + 1])
+
+## Швидко оновлює підсвітку слота навички залежно від наявності мани (без повного перемальовування)
+func set_skill_mana_ready(has_enough_mana: bool) -> void:
+	if _bound_kind != "skill" or _icon_rect == null or _count_label == null:
+		return
+	if has_enough_mana:
+		_icon_rect.modulate = Color.WHITE
+		_count_label.add_theme_color_override("font_color", Color(0.54, 0.82, 1.0, 1.0))
+		modulate = Color.WHITE
+	else:
+		_icon_rect.modulate = Color(0.48, 0.50, 0.56, 0.72)
+		_count_label.add_theme_color_override("font_color", UIPalette.STAT_NEGATIVE)
+		modulate = Color(0.78, 0.78, 0.82, 0.90)
 
 ## Оновлює затемнену шторку кулдауну та відлік секунд у центрі слота
 func update_cooldown(remaining: float, total: float) -> void:
@@ -236,9 +285,19 @@ func _gui_input(event: InputEvent) -> void:
 			accept_event()
 
 func _get_drag_data(_at_position: Vector2) -> Variant:
-	if _bound_id.is_empty() or _bound_item == null:
+	if _bound_id.is_empty():
 		return null
-	set_drag_preview(UIPalette.create_item_drag_preview(_bound_item, 48.0))
+	if _bound_kind == "item" and _bound_item != null:
+		set_drag_preview(UIPalette.create_item_drag_preview(_bound_item, 48.0))
+	elif _bound_kind == "skill" and _bound_skill != null:
+		var preview: TextureRect = TextureRect.new()
+		preview.texture = _bound_skill.get_icon()
+		preview.custom_minimum_size = Vector2(46.0, 46.0)
+		preview.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		preview.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		set_drag_preview(preview)
+	else:
+		return null
 	return {
 		"source": "hotbar",
 		"hotbar_slot": slot_index,
@@ -256,6 +315,9 @@ func _can_drop_data(_at_position: Vector2, data: Variant) -> bool:
 	if src == "inventory":
 		var dragged_item: ItemData = payload.get("item") as ItemData
 		ok = dragged_item != null and dragged_item.type == ItemData.ItemType.CONSUMABLE
+	elif src == "skill":
+		var skill_id: String = str(payload.get("skill_id", ""))
+		ok = not skill_id.is_empty()
 	elif src == "hotbar":
 		var from_slot: int = int(payload.get("hotbar_slot", -1))
 		ok = from_slot >= 0 and from_slot != slot_index
@@ -279,6 +341,11 @@ func _drop_data(_at_position: Vector2, data: Variant) -> void:
 		var dragged_item: ItemData = payload.get("item") as ItemData
 		if dragged_item != null and dragged_item.type == ItemData.ItemType.CONSUMABLE:
 			item_assigned.emit(slot_index, dragged_item.id)
+			play_trigger_flash()
+	elif src == "skill":
+		var skill_id: String = str(payload.get("skill_id", ""))
+		if not skill_id.is_empty():
+			skill_assigned.emit(slot_index, skill_id)
 			play_trigger_flash()
 	elif src == "hotbar":
 		var from_slot: int = int(payload.get("hotbar_slot", -1))

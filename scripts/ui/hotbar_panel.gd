@@ -50,6 +50,8 @@ func _bind_or_create_slots() -> void:
 			slot_ui.slot_clear_requested.connect(_on_slot_clear_requested)
 		if not slot_ui.item_assigned.is_connected(_on_item_assigned):
 			slot_ui.item_assigned.connect(_on_item_assigned)
+		if not slot_ui.skill_assigned.is_connected(_on_skill_assigned):
+			slot_ui.skill_assigned.connect(_on_skill_assigned)
 		if not slot_ui.hotbar_swap_requested.is_connected(_on_hotbar_swap_requested):
 			slot_ui.hotbar_swap_requested.connect(_on_hotbar_swap_requested)
 		slot_ui.set_empty()
@@ -64,6 +66,8 @@ func bind_player(player: Player) -> void:
 			_player.hotbar_updated.disconnect(refresh_slots)
 		if _player.inventory_updated.is_connected(refresh_slots):
 			_player.inventory_updated.disconnect(refresh_slots)
+		if _player.mana_changed.is_connected(_on_player_mana_changed):
+			_player.mana_changed.disconnect(_on_player_mana_changed)
 
 	_player = player
 	if _player != null and is_instance_valid(_player):
@@ -71,6 +75,8 @@ func bind_player(player: Player) -> void:
 			_player.hotbar_updated.connect(refresh_slots)
 		if not _player.inventory_updated.is_connected(refresh_slots):
 			_player.inventory_updated.connect(refresh_slots)
+		if not _player.mana_changed.is_connected(_on_player_mana_changed):
+			_player.mana_changed.connect(_on_player_mana_changed)
 
 	refresh_slots()
 
@@ -106,8 +112,31 @@ func refresh_slots() -> void:
 			var rem: float = _player.get_item_cooldown_remaining(target_id)
 			var dur: float = _player.get_item_cooldown_duration(target_id)
 			_slots[i].update_cooldown(rem, dur)
+		elif kind == "skill" and not target_id.is_empty() and GameDB.skills != null and _player.skills != null:
+			var skill: SkillData = GameDB.skills.get_skill(target_id)
+			if skill != null and _player.skills.is_skill_unlocked(target_id):
+				var rank: int = _player.skills.get_skill_rank(target_id)
+				var has_mp: bool = _player.current_mana >= skill.mana_cost
+				_slots[i].set_bound_skill(skill, rank, has_mp)
+				_slots[i].update_cooldown(
+					_player.skills.get_cooldown_remaining(target_id),
+					_player.skills.get_cooldown_total(target_id)
+				)
+			else:
+				_slots[i].set_empty()
 		else:
 			_slots[i].set_empty()
+
+func _on_player_mana_changed(cur_mp: float, _max_mp: float) -> void:
+	if _player == null or not is_instance_valid(_player) or GameDB.skills == null:
+		return
+	for i: int in range(_slots.size()):
+		var entry: Dictionary = _player.get_hotbar_slot(i)
+		if str(entry.get("kind", "")) == "skill":
+			var sid: String = str(entry.get("id", ""))
+			var skill: SkillData = GameDB.skills.get_skill(sid)
+			if skill != null:
+				_slots[i].set_skill_mana_ready(cur_mp >= skill.mana_cost)
 
 func _process(_delta: float) -> void:
 	if not visible or _player == null or not is_instance_valid(_player):
@@ -116,13 +145,20 @@ func _process(_delta: float) -> void:
 		return
 	for i: int in range(_slots.size()):
 		var entry: Dictionary = _player.get_hotbar_slot(i)
-		if str(entry.get("kind", "")) == "item":
-			var item_id: String = str(entry.get("id", ""))
-			if not item_id.is_empty():
-				_slots[i].update_cooldown(
-					_player.get_item_cooldown_remaining(item_id),
-					_player.get_item_cooldown_duration(item_id)
-				)
+		var kind: String = str(entry.get("kind", ""))
+		var target_id: String = str(entry.get("id", ""))
+		if target_id.is_empty():
+			continue
+		if kind == "item":
+			_slots[i].update_cooldown(
+				_player.get_item_cooldown_remaining(target_id),
+				_player.get_item_cooldown_duration(target_id)
+			)
+		elif kind == "skill" and _player.skills != null:
+			_slots[i].update_cooldown(
+				_player.skills.get_cooldown_remaining(target_id),
+				_player.skills.get_cooldown_total(target_id)
+			)
 
 func _get_or_cache_item_template(item_id: String) -> ItemData:
 	if _item_templates.has(item_id):
@@ -145,6 +181,10 @@ func _on_slot_clear_requested(slot_idx: int) -> void:
 func _on_item_assigned(slot_idx: int, item_id: String) -> void:
 	if _player != null and is_instance_valid(_player):
 		_player.set_hotbar_item(slot_idx, item_id)
+
+func _on_skill_assigned(slot_idx: int, skill_id: String) -> void:
+	if _player != null and is_instance_valid(_player):
+		_player.set_hotbar_skill(slot_idx, skill_id)
 
 func _on_hotbar_swap_requested(from_idx: int, to_idx: int) -> void:
 	if _player != null and is_instance_valid(_player):

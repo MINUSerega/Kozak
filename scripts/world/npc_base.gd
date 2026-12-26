@@ -604,6 +604,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 
 	if event.is_action_pressed("interact"):
+		if _player_in_range.is_busy_with_action():
+			return
 		_start_interaction()
 		get_viewport().set_input_as_handled()
 
@@ -629,6 +631,18 @@ func is_merchant() -> bool:
 ## Чи відкриває цей NPC кузню (Крафт / Утилізація / Заточка)
 func is_blacksmith() -> bool:
 	return role_title == "Коваль" or npc_id == "npc_0003"
+
+## Чи відкриває цей NPC алхімічний стіл (Зілля та Еліксири)
+func is_alchemist() -> bool:
+	return role_title == "Мольфар" or npc_id == "npc_0004"
+
+## Чи відкриває цей NPC кулінарне вогнище (Їжа та напої з бафами)
+func is_cook() -> bool:
+	return role_title == "Шинкарка" or npc_id == "npc_0005"
+
+## Чи має цей NPC будь-яку ремісничу майстерню (Кузня / Алхімія / Кулінарія)
+func has_workshop() -> bool:
+	return is_blacksmith() or is_alchemist() or is_cook()
 
 ## Повертає локалізоване привітання залежно від поточного часу доби
 func get_current_greeting() -> String:

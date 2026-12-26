@@ -37,6 +37,7 @@ const DEFAULT_KEY_BINDINGS: Dictionary = {
 	"ui_right": KEY_D,
 	"attack": KEY_SPACE,
 	"interact": KEY_E,
+	"pickup_loot": KEY_F,
 	"inventory": KEY_I,
 	"codex": KEY_K,
 	"toggle_hud": KEY_F9
@@ -48,6 +49,7 @@ const REBINDABLE_ACTIONS: Array[String] = [
 	"ui_right",
 	"attack",
 	"interact",
+	"pickup_loot",
 	"inventory",
 	"codex",
 	"toggle_hud"
@@ -446,7 +448,7 @@ func apply_graphics() -> void:
 
 ## Налаштування прив'язок клавіатури (з урахуванням перепризначення) та геймпада
 func setup_input_bindings() -> void:
-	for required_act: String in ["toggle_hud", "codex", "interact", "inventory", "attack"]:
+	for required_act: String in ["toggle_hud", "codex", "interact", "pickup_loot", "inventory", "attack"]:
 		if not InputMap.has_action(required_act):
 			InputMap.add_action(required_act)
 
@@ -477,7 +479,7 @@ func setup_input_bindings() -> void:
 	_ensure_key_present("ui_right", KEY_RIGHT)
 
 	# 2. Очищаємо старі події геймпада перед повторним додаванням
-	var managed_actions: Array[String] = ["ui_left", "ui_right", "attack", "interact", "inventory", "codex", "ui_cancel", "toggle_hud"]
+	var managed_actions: Array[String] = ["ui_left", "ui_right", "attack", "interact", "pickup_loot", "inventory", "codex", "ui_cancel", "toggle_hud"]
 	for act_name: String in managed_actions:
 		if not InputMap.has_action(act_name):
 			continue
@@ -499,6 +501,7 @@ func setup_input_bindings() -> void:
 	_add_joy_button("attack", JOY_BUTTON_X)
 	_add_joy_button("attack", JOY_BUTTON_RIGHT_SHOULDER)
 	_add_joy_button("interact", JOY_BUTTON_A)
+	_add_joy_button("pickup_loot", JOY_BUTTON_LEFT_SHOULDER)
 	_add_joy_button("inventory", JOY_BUTTON_Y)
 	_add_joy_button("inventory", JOY_BUTTON_BACK)
 	_add_joy_button("ui_cancel", JOY_BUTTON_START)

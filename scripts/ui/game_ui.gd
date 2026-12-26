@@ -92,7 +92,9 @@ var _codex_window: CodexWindow = null
 var _quest_window: QuestWindow = null
 var _achievement_window: AchievementWindow = null
 var _daily_rewards_window: DailyRewardsWindow = null
+var _skills_window: SkillsWindow = null
 var _daily_badge_dot: Panel = null
+var _buff_bar_timer: float = 0.0
 var _ach_banner_panel: PanelContainer = null
 var _ach_banner_header: Label = null
 var _ach_banner_title: Label = null
@@ -170,7 +172,7 @@ func _ready() -> void:
 		_btn_daily_open.pressed.connect(toggle_daily_rewards)
 		_setup_daily_badge_dot()
 	if _btn_skills_open != null:
-		_btn_skills_open.pressed.connect(func() -> void: _show_coming_soon_toast("SM_SKILLS_TITLE"))
+		_btn_skills_open.pressed.connect(toggle_skills)
 	if _btn_quests_open != null:
 		_btn_quests_open.pressed.connect(toggle_quests)
 	if btn_target_close != null:
@@ -257,6 +259,13 @@ func bind_player(target_player: Player) -> void:
 			player_node.achievements.stats_updated.connect(_on_achievements_stats_updated)
 	if player_node.daily_rewards != null and not player_node.daily_rewards.daily_state_changed.is_connected(_on_daily_state_changed):
 		player_node.daily_rewards.daily_state_changed.connect(_on_daily_state_changed)
+	if player_node.skills != null:
+		if not player_node.skills.skills_updated.is_connected(_on_skills_updated):
+			player_node.skills.skills_updated.connect(_on_skills_updated)
+		if not player_node.skills.buffs_updated.is_connected(_refresh_hud_buff_bar):
+			player_node.skills.buffs_updated.connect(_refresh_hud_buff_bar)
+	if player_node.buffs != null and not player_node.buffs.buffs_updated.is_connected(_refresh_hud_buff_bar):
+		player_node.buffs.buffs_updated.connect(_refresh_hud_buff_bar)
 
 	if player_node.stats != null and player_node.health != null and health_bar != null:
 		var max_hp_init: float = player_node.stats.get_stat("max_health")
@@ -286,6 +295,17 @@ func _process(delta: float) -> void:
 	_update_adaptive_hud(delta)
 	_update_target_tracking(delta)
 
+	var has_any_buff: bool = (
+		player_node != null
+		and is_instance_valid(player_node)
+		and ((player_node.skills != null and player_node.skills.has_active_buffs()) or (player_node.buffs != null and player_node.buffs.has_active_buffs()))
+	)
+	if has_any_buff:
+		_buff_bar_timer += delta
+		if _buff_bar_timer >= 0.25:
+			_buff_bar_timer = 0.0
+			_refresh_hud_buff_bar()
+
 ## Плавне приглушення HUD у спокійній прогулянці (коли увімкнено «Адаптивний HUD»)
 func _update_adaptive_hud(delta: float) -> void:
 	if gameplay_hud == null:
@@ -305,6 +325,7 @@ func _update_adaptive_hud(delta: float) -> void:
 		or (_quest_window != null and _quest_window.visible)
 		or (_achievement_window != null and _achievement_window.visible)
 		or (_daily_rewards_window != null and _daily_rewards_window.visible)
+		or (_skills_window != null and _skills_window.visible)
 		or (_side_menu_drawer != null and _side_menu_drawer.is_menu_open())
 		or (_settings_window != null and _settings_window.visible)
 		or _is_any_npc_window_open()
@@ -714,6 +735,15 @@ func _setup_dynamic_ui_panels() -> void:
 		add_child(_daily_rewards_window)
 	_daily_rewards_window.closed.connect(_on_daily_rewards_closed)
 
+	_skills_window = get_node_or_null("SkillsWindow") as SkillsWindow
+	if _skills_window == null:
+		_skills_window = SkillsWindow.instantiate_scene()
+		add_child(_skills_window)
+		# Тримаємо HUDHotbar поверх SkillsWindow, щоб іконки скілів вільно перетягувалися на панель 1–6
+		if hud_hotbar != null and hud_hotbar.get_parent() == self:
+			move_child(_skills_window, hud_hotbar.get_index())
+	_skills_window.closed.connect(_on_skills_closed)
+
 	_build_achievement_banner()
 
 	if gameplay_hud != null:
@@ -732,6 +762,7 @@ func _setup_dynamic_ui_panels() -> void:
 	_side_menu_drawer.pet_requested.connect(_on_side_menu_pet_requested)
 	_side_menu_drawer.achievements_requested.connect(_on_side_menu_achievements_requested)
 	_side_menu_drawer.daily_requested.connect(_on_side_menu_daily_requested)
+	_side_menu_drawer.skills_requested.connect(_on_side_menu_skills_requested)
 	_side_menu_drawer.coming_soon_requested.connect(_on_side_menu_coming_soon_requested)
 	_side_menu_drawer.settings_requested.connect(_on_side_menu_settings_requested)
 	_side_menu_drawer.main_menu_requested.connect(_on_quit_pressed)
@@ -1361,8 +1392,9 @@ func _sync_touch_controls_state() -> void:
 	var quests_open: bool = _quest_window != null and _quest_window.visible
 	var ach_open: bool = _achievement_window != null and _achievement_window.visible
 	var daily_open: bool = _daily_rewards_window != null and _daily_rewards_window.visible
+	var skills_open: bool = _skills_window != null and _skills_window.visible
 	var side_menu_open: bool = _side_menu_drawer != null and _side_menu_drawer.is_menu_open()
-	_touch_controls.set_gameplay_active(not hide_all and not inv_open and not game_paused and not dead_open and not settings_open and not npc_ui_open and not codex_open and not quests_open and not ach_open and not daily_open and not side_menu_open)
+	_touch_controls.set_gameplay_active(not hide_all and not inv_open and not game_paused and not dead_open and not settings_open and not npc_ui_open and not codex_open and not quests_open and not ach_open and not daily_open and not skills_open and not side_menu_open)
 
 func _is_any_npc_window_open() -> bool:
 	return (
@@ -1443,6 +1475,8 @@ func toggle_codex() -> void:
 			_achievement_window.close_achievements()
 		if _daily_rewards_window != null and _daily_rewards_window.visible:
 			_daily_rewards_window.close_daily()
+		if _skills_window != null and _skills_window.visible:
+			_skills_window.close_skills()
 		close_npc_windows()
 		_codex_window.open_codex(player_node)
 		_sync_touch_controls_state()
@@ -1470,6 +1504,8 @@ func toggle_quests() -> void:
 			_achievement_window.close_achievements()
 		if _daily_rewards_window != null and _daily_rewards_window.visible:
 			_daily_rewards_window.close_daily()
+		if _skills_window != null and _skills_window.visible:
+			_skills_window.close_skills()
 		close_npc_windows()
 		_quest_window.open_quests(player_node)
 		_sync_touch_controls_state()
@@ -1497,6 +1533,8 @@ func toggle_achievements() -> void:
 			_quest_window.close_quests()
 		if _daily_rewards_window != null and _daily_rewards_window.visible:
 			_daily_rewards_window.close_daily()
+		if _skills_window != null and _skills_window.visible:
+			_skills_window.close_skills()
 		close_npc_windows()
 		_achievement_window.open_achievements(player_node)
 		_sync_touch_controls_state()
@@ -1524,12 +1562,118 @@ func toggle_daily_rewards() -> void:
 			_quest_window.close_quests()
 		if _achievement_window != null and _achievement_window.visible:
 			_achievement_window.close_achievements()
+		if _skills_window != null and _skills_window.visible:
+			_skills_window.close_skills()
 		close_npc_windows()
 		_daily_rewards_window.open_daily(player_node)
 		_sync_touch_controls_state()
 
 func _on_daily_rewards_closed() -> void:
 	_sync_touch_controls_state()
+
+## Відкриття або закриття вікна Навичок і Володіння зброєю (клавіша U, кнопка на HUD або Бокове меню)
+func toggle_skills() -> void:
+	if _skills_window == null or player_node == null or not is_instance_valid(player_node):
+		return
+	if _skills_window.visible:
+		_skills_window.close_skills()
+	else:
+		var settings: GameSettings = GameSettings.get_instance()
+		if settings != null and settings.hud_hidden:
+			settings.toggle_hud_hidden()
+		if _side_menu_drawer != null and _side_menu_drawer.is_menu_open():
+			_side_menu_drawer.close_menu(true)
+		if windows != null and windows.visible:
+			toggle_inventory()
+		if _codex_window != null and _codex_window.visible:
+			_codex_window.close_codex()
+		if _quest_window != null and _quest_window.visible:
+			_quest_window.close_quests()
+		if _achievement_window != null and _achievement_window.visible:
+			_achievement_window.close_achievements()
+		if _daily_rewards_window != null and _daily_rewards_window.visible:
+			_daily_rewards_window.close_daily()
+		close_npc_windows()
+		_skills_window.open_skills(player_node)
+		_sync_touch_controls_state()
+
+func _on_skills_closed() -> void:
+	_sync_touch_controls_state()
+
+func _on_skills_updated() -> void:
+	if _skills_window != null and _skills_window.visible:
+		_skills_window.refresh_all()
+	if hud_hotbar != null:
+		hud_hotbar.refresh_slots()
+
+## Оновлює панель активних бафів (HUDBuffBar під ім'ям героя) іконками та таймером (навички + їжа + еліксири)
+func _refresh_hud_buff_bar() -> void:
+	if hud_buff_bar == null:
+		return
+	for child: Node in hud_buff_bar.get_children():
+		hud_buff_bar.remove_child(child)
+		child.queue_free()
+	if player_node == null or not is_instance_valid(player_node):
+		return
+
+	var combined_buffs: Array[Dictionary] = []
+	if player_node.skills != null:
+		combined_buffs.append_array(player_node.skills.get_active_buffs())
+	if player_node.buffs != null:
+		combined_buffs.append_array(player_node.buffs.get_active_buffs())
+
+	for b: Dictionary in combined_buffs:
+		var rem_sec: float = float(b.get("remaining", 0.0))
+		if rem_sec <= 0.0:
+			continue
+		var sec_i: int = int(ceilf(rem_sec))
+		var time_str: String = ("%dm%02d" % [sec_i / 60, sec_i % 60]) if sec_i >= 60 else ("%ds" % sec_i)
+		var accent_col: Color = b.get("accent", UIPalette.GOLD_BRIGHT) as Color
+		var summary_key: String = str(b.get("summary_key", ""))
+		var tip_text: String = "%s (%s)" % [str(b.get("title", "")), time_str]
+		if not summary_key.is_empty():
+			tip_text += "\n" + LocalizationManager.t(summary_key)
+
+		var chip: PanelContainer = PanelContainer.new()
+		chip.custom_minimum_size = Vector2(46.0, 22.0)
+		chip.mouse_filter = Control.MOUSE_FILTER_PASS
+		chip.tooltip_text = tip_text
+		var st: StyleBoxFlat = StyleBoxFlat.new()
+		st.bg_color = Color(0.11, 0.095, 0.065, 0.90)
+		st.border_color = accent_col
+		st.set_border_width_all(1)
+		st.set_corner_radius_all(3)
+		st.content_margin_left = 4.0
+		st.content_margin_right = 5.0
+		st.content_margin_top = 1.0
+		st.content_margin_bottom = 1.0
+		chip.add_theme_stylebox_override("panel", st)
+
+		var row: HBoxContainer = HBoxContainer.new()
+		row.add_theme_constant_override("separation", 3)
+		row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		chip.add_child(row)
+
+		var icon_p: String = str(b.get("icon_path", ""))
+		if not icon_p.is_empty() and ResourceLoader.exists(icon_p):
+			var ico: TextureRect = TextureRect.new()
+			ico.custom_minimum_size = Vector2(15.0, 15.0)
+			ico.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			ico.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			ico.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			ico.texture = load(icon_p) as Texture2D
+			ico.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			row.add_child(ico)
+
+		var t_lbl: Label = Label.new()
+		t_lbl.text = time_str
+		t_lbl.set_meta("ignore_text_scale", true)
+		t_lbl.add_theme_font_size_override("font_size", 12)
+		t_lbl.add_theme_color_override("font_color", accent_col)
+		t_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		row.add_child(t_lbl)
+
+		hud_buff_bar.add_child(chip)
 
 func _on_daily_state_changed() -> void:
 	_refresh_daily_badge()
@@ -1834,6 +1978,7 @@ func _refresh_all_ui() -> void:
 	update_inventory_visuals()
 	_refresh_hud_info()
 	_refresh_daily_badge()
+	_refresh_hud_buff_bar()
 	_refresh_all_npc_quest_markers()
 	if hud_hotbar != null:
 		hud_hotbar.refresh_slots()
@@ -2060,6 +2205,10 @@ func _input(event: InputEvent) -> void:
 			_daily_rewards_window.close_daily()
 			get_viewport().set_input_as_handled()
 			return
+		if _skills_window != null and _skills_window.visible:
+			_skills_window.close_skills()
+			get_viewport().set_input_as_handled()
+			return
 		if _blacksmith_window != null and _blacksmith_window.visible and _blacksmith_window.handle_cancel_input():
 			get_viewport().set_input_as_handled()
 			return
@@ -2109,6 +2258,11 @@ func _input(event: InputEvent) -> void:
 					toggle_achievements()
 					get_viewport().set_input_as_handled()
 					return
+			if kev.physical_keycode == KEY_U:
+				if not game_paused and (_settings_window == null or not _settings_window.visible):
+					toggle_skills()
+					get_viewport().set_input_as_handled()
+					return
 			var modal_blocking: bool = (
 				game_paused
 				or (_settings_window != null and _settings_window.visible)
@@ -2116,6 +2270,7 @@ func _input(event: InputEvent) -> void:
 				or (_quest_window != null and _quest_window.visible)
 				or (_achievement_window != null and _achievement_window.visible)
 				or (_daily_rewards_window != null and _daily_rewards_window.visible)
+				or (_skills_window != null and _skills_window.visible)
 				or _is_any_npc_window_open()
 			)
 			if not modal_blocking and hud_hotbar != null:
@@ -2139,6 +2294,7 @@ func _input(event: InputEvent) -> void:
 			or (_quest_window != null and _quest_window.visible)
 			or (_achievement_window != null and _achievement_window.visible)
 			or (_daily_rewards_window != null and _daily_rewards_window.visible)
+			or (_skills_window != null and _skills_window.visible)
 		)
 		if not game_paused and not _is_any_npc_window_open() and not overlay_open and (_settings_window == null or not _settings_window.visible):
 			toggle_inventory()
@@ -2163,6 +2319,8 @@ func toggle_inventory() -> void:
 			_achievement_window.close_achievements()
 		if _daily_rewards_window != null and _daily_rewards_window.visible:
 			_daily_rewards_window.close_daily()
+		if _skills_window != null and _skills_window.visible:
+			_skills_window.close_skills()
 		_refresh_all_ui()
 	else:
 		selected_slot_index = -1
@@ -2237,6 +2395,8 @@ func _on_player_died() -> void:
 		_achievement_window.close_achievements()
 	if _daily_rewards_window != null and _daily_rewards_window.visible:
 		_daily_rewards_window.close_daily()
+	if _skills_window != null and _skills_window.visible:
+		_skills_window.close_skills()
 	if _item_action_card != null:
 		_item_action_card.close_card()
 	if _settings_window != null:
@@ -2273,6 +2433,8 @@ func toggle_side_menu() -> void:
 		_achievement_window.close_achievements()
 	if _daily_rewards_window != null and _daily_rewards_window.visible:
 		_daily_rewards_window.close_daily()
+	if _skills_window != null and _skills_window.visible:
+		_skills_window.close_skills()
 	if _is_any_npc_window_open():
 		close_npc_windows()
 
@@ -2315,6 +2477,11 @@ func _on_side_menu_daily_requested() -> void:
 	if _side_menu_drawer != null:
 		_side_menu_drawer.close_menu(true)
 	toggle_daily_rewards()
+
+func _on_side_menu_skills_requested() -> void:
+	if _side_menu_drawer != null:
+		_side_menu_drawer.close_menu(true)
+	toggle_skills()
 
 ## Виклик або відкликання супутника-лутера (клавіша P або плитка в Боковому меню)
 func toggle_pet() -> void:
@@ -2398,6 +2565,8 @@ func _on_menu_button_pressed() -> void:
 		_achievement_window.close_achievements()
 	if _daily_rewards_window != null and _daily_rewards_window.visible:
 		_daily_rewards_window.close_daily()
+	if _skills_window != null and _skills_window.visible:
+		_skills_window.close_skills()
 	if _is_any_npc_window_open():
 		close_npc_windows()
 	toggle_pause()

@@ -19,3 +19,8 @@ acc_0002,Золота Каблучка,ARMOR,UNCOMMON,Витончена зол�
 con_0001,Зілля Здоров'я,CONSUMABLE,COMMON,Відновлює частину здоров'я у бою.,res://assets/items/icons/con_0001.png,50,true,99,NONE,0,0,0,0,0,0,0,0,0,
 con_0002,Сувій Заточки Зброї,RESOURCE,RARE,Підвищує рівень заточки зброї у коваля. До +3 безпечно.,res://assets/items/icons/con_0002.png,150,true,99,NONE,0,0,0,0,0,0,0,0,0,
 con_0003,Сувій Заточки Броні,RESOURCE,RARE,Підвищує рівень заточки броні та біжутерії у коваля. До +3 безпечно.,res://assets/items/icons/con_0003.png,130,true,99,NONE,0,0,0,0,0,0,0,0,0,
+con_0004,Зілля Мани,CONSUMABLE,COMMON,Відновлює запас мани для активних навичок у бою.,res://assets/items/icons/con_0001.png,55,true,99,NONE,0,0,0,0,0,0,0,0,0,
+con_0005,Козацький Куліш,CONSUMABLE,UNCOMMON,"Гаряча страва шинку. На 2 хв: +10 Фіз. атаки та +4 Реген ХП/с.",res://assets/items/icons/res_0005.png,65,true,50,NONE,0,0,0,0,0,0,0,0,0,
+con_0006,Медовий Узвар,CONSUMABLE,UNCOMMON,"Запашний напій шинку. На 2 хв: +45 Швидкість бігу та +4 Реген МП/с.",res://assets/items/icons/con_0001.png,65,true,50,NONE,0,0,0,0,0,0,0,0,0,
+con_0007,Еліксир Сили,CONSUMABLE,RARE,"Алхімічний настій мольфара. На 90 с: +18 Фіз. атаки та +8% Шанс криту.",res://assets/items/icons/res_0006.png,120,true,50,NONE,0,0,0,0,0,0,0,0,0,
+con_0008,Еліксир Кам'яної Шкіри,CONSUMABLE,RARE,"Захисний еліксир мольфара. На 90 с: +12 Захисту та +60 Макс. ХП.",res://assets/items/icons/res_0006.png,120,true,50,NONE,0,0,0,0,0,0,0,0,0,

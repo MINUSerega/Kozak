@@ -8,6 +8,7 @@ signal codex_requested
 signal pet_requested
 signal achievements_requested
 signal daily_requested
+signal skills_requested
 signal coming_soon_requested(feature_title_key: String)
 signal settings_requested
 signal main_menu_requested
@@ -124,7 +125,7 @@ func _bind_scene_nodes() -> bool:
 		sections_grid.add_child(_create_compact_tile("SM_QUESTS_TITLE", "SM_QUESTS_SUB", "J", ICON_QUEST, false, func() -> void: coming_soon_requested.emit("SM_QUESTS_TITLE"))["button"] as Button)
 		sections_grid.add_child(_create_compact_tile("SM_PET_TITLE", "SM_PET_SUB", "P", ICON_PET, false, func() -> void: pet_requested.emit())["button"] as Button)
 		sections_grid.add_child(_create_compact_tile("SM_ACH_TITLE", "SM_ACH_SUB", "Y", ICON_ACHIEVEMENTS, false, func() -> void: achievements_requested.emit())["button"] as Button)
-		sections_grid.add_child(_create_compact_tile("SM_SKILLS_TITLE", "UI_COMING_SOON", "", ICON_SKILLS, false, func() -> void: coming_soon_requested.emit("SM_SKILLS_TITLE"))["button"] as Button)
+		sections_grid.add_child(_create_compact_tile("SM_SKILLS_TITLE", "SM_SKILLS_SUB", "U", ICON_SKILLS, false, func() -> void: skills_requested.emit())["button"] as Button)
 		sections_grid.add_child(_create_compact_tile("SM_DAILY_TITLE", "SM_DAILY_SUB", "", ICON_DAILY, false, func() -> void: daily_requested.emit())["button"] as Button)
 
 	if sys_grid.get_child_count() == 0:
@@ -405,7 +406,7 @@ func _build_ui() -> void:
 	var ach_row_tile: Dictionary = _create_compact_tile("SM_ACH_TITLE", "SM_ACH_SUB", "Y", ICON_ACHIEVEMENTS, false, func() -> void: achievements_requested.emit())
 	sections_grid.add_child(ach_row_tile["button"] as Button)
 
-	var skills_row_tile: Dictionary = _create_compact_tile("SM_SKILLS_TITLE", "UI_COMING_SOON", "", ICON_SKILLS, false, func() -> void: coming_soon_requested.emit("SM_SKILLS_TITLE"))
+	var skills_row_tile: Dictionary = _create_compact_tile("SM_SKILLS_TITLE", "SM_SKILLS_SUB", "U", ICON_SKILLS, false, func() -> void: skills_requested.emit())
 	sections_grid.add_child(skills_row_tile["button"] as Button)
 
 	var daily_row_tile: Dictionary = _create_compact_tile("SM_DAILY_TITLE", "SM_DAILY_SUB", "", ICON_DAILY, false, func() -> void: daily_requested.emit())

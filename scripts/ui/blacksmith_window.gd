@@ -11,6 +11,7 @@ const ICON_GOLD_PATH: String = "res://ui/sprites/icons/icon_coin_gold.png"
 
 var _current_npc: NpcBase = null
 var _player: Player = null
+var _workshop_mode: String = "blacksmith" # "blacksmith" | "alchemy" | "cooking"
 
 var _title_label: Label = null
 var _gold_label: Label = null
@@ -73,13 +74,17 @@ func _exit_tree() -> void:
 func _on_language_changed(_locale: String) -> void:
 	apply_localization()
 	if visible:
-		var npc_title: String = _current_npc.get_localized_name() if _current_npc != null and is_instance_valid(_current_npc) else LocalizationManager.t("BS_DEFAULT_TITLE")
-		_title_label.text = LocalizationManager.tf("BS_TITLE_FMT", [npc_title])
+		_update_workshop_header()
 		refresh_all_tabs()
 
 func apply_localization() -> void:
 	if _tabs != null:
-		_tabs.set_tab_title(0, LocalizationManager.t("BS_TAB_CRAFT"))
+		if _workshop_mode == "alchemy":
+			_tabs.set_tab_title(0, LocalizationManager.t("NPC_BTN_ALCHEMY"))
+		elif _workshop_mode == "cooking":
+			_tabs.set_tab_title(0, LocalizationManager.t("NPC_BTN_COOKING"))
+		else:
+			_tabs.set_tab_title(0, LocalizationManager.t("BS_TAB_CRAFT"))
 		_tabs.set_tab_title(1, LocalizationManager.t("BS_TAB_SALVAGE"))
 		_tabs.set_tab_title(2, LocalizationManager.t("BS_TAB_ENCHANT"))
 	if _btn_close != null:
@@ -199,18 +204,58 @@ func _create_tab_list(tabs: TabContainer, tab_title: String) -> VBoxContainer:
 	margin.add_child(vbox)
 	return vbox
 
-## Відкриття майстерні для гравця
+## Відкриття майстерні для гравця (Кузня Богдана / Алхімія Мольфара / Кулінарія Соломії)
 func open_workshop(npc: NpcBase, player: Player) -> void:
 	if player == null or not is_instance_valid(player):
 		return
 	_current_npc = npc
 	_player = player
+	if npc != null and npc.is_alchemist():
+		_workshop_mode = "alchemy"
+	elif npc != null and npc.is_cook():
+		_workshop_mode = "cooking"
+	else:
+		_workshop_mode = "blacksmith"
+
+	if _tabs != null and _tabs.get_tab_count() >= 3:
+		var is_smithy: bool = _workshop_mode == "blacksmith"
+		_tabs.set_tab_hidden(1, not is_smithy)
+		_tabs.set_tab_hidden(2, not is_smithy)
+		if not is_smithy:
+			_tabs.current_tab = 0
+
 	apply_localization()
-	var npc_title: String = npc.get_localized_name() if npc != null else LocalizationManager.t("BS_DEFAULT_TITLE")
-	_title_label.text = LocalizationManager.tf("BS_TITLE_FMT", [npc_title])
-	_set_status(LocalizationManager.t("BS_DEFAULT_STATUS"), UIPalette.TEXT_SECONDARY)
+	_update_workshop_header()
+	if _workshop_mode == "alchemy":
+		_set_status(LocalizationManager.t("ALCHEMY_DEFAULT_STATUS"), UIPalette.TEXT_SECONDARY)
+	elif _workshop_mode == "cooking":
+		_set_status(LocalizationManager.t("COOKING_DEFAULT_STATUS"), UIPalette.TEXT_SECONDARY)
+	else:
+		_set_status(LocalizationManager.t("BS_DEFAULT_STATUS"), UIPalette.TEXT_SECONDARY)
 	refresh_all_tabs()
 	show()
+
+func _update_workshop_header() -> void:
+	if _title_label == null:
+		return
+	var npc_title: String = _current_npc.get_localized_name() if _current_npc != null and is_instance_valid(_current_npc) else LocalizationManager.t("BS_DEFAULT_TITLE")
+	if _workshop_mode == "alchemy":
+		_title_label.text = LocalizationManager.tf("ALCHEMY_TITLE_FMT", [npc_title])
+	elif _workshop_mode == "cooking":
+		_title_label.text = LocalizationManager.tf("COOKING_TITLE_FMT", [npc_title])
+	else:
+		_title_label.text = LocalizationManager.tf("BS_TITLE_FMT", [npc_title])
+
+func _recipe_matches_station(recipe: RecipeData) -> bool:
+	if recipe == null:
+		return false
+	match _workshop_mode:
+		"alchemy":
+			return recipe.category == "Алхімія" or recipe.category == "Зілля та Сувої"
+		"cooking":
+			return recipe.category == "Кулінарія"
+		_:
+			return recipe.category != "Алхімія" and recipe.category != "Кулінарія"
 
 func handle_cancel_input() -> bool:
 	if _confirm_dialog != null and _confirm_dialog.visible:
@@ -246,6 +291,8 @@ func _populate_craft_tab() -> void:
 
 	var recipes: Array[RecipeData] = recipe_db.get_all_recipes()
 	for recipe: RecipeData in recipes:
+		if not _recipe_matches_station(recipe):
+			continue
 		var res_item: ItemData = item_db.get_template(recipe.result_item_id)
 		if res_item == null:
 			continue

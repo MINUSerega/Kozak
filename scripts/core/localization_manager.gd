@@ -258,6 +258,10 @@ static func recipe_category(raw_cat: String) -> String:
 			return t("RECIPE_CAT_MATERIALS", raw_cat)
 		"Зілля та Сувої":
 			return t("RECIPE_CAT_POTIONS_SCROLLS", raw_cat)
+		"Алхімія":
+			return t("RECIPE_CAT_ALCHEMY", raw_cat)
+		"Кулінарія":
+			return t("RECIPE_CAT_COOKING", raw_cat)
 		"Спорядження":
 			return t("RECIPE_CAT_EQUIPMENT", raw_cat)
 		_:

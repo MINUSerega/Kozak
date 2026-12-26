@@ -1,0 +1,197 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/skills_window.gd" id="1_script"]
+[ext_resource type="FontFile" path="res://ui/fonts/main_bold.ttf" id="2_font_bold"]
+[ext_resource type="Texture2D" path="res://ui/sprites/icons/icon_close_ink.png" id="3_icon_close"]
+[ext_resource type="Texture2D" path="res://ui/sprites/subpanel_ink.png" id="4_subpanel"]
+
+[sub_resource type="FontVariation" id="FontVariation_title"]
+base_font = ExtResource("2_font_bold")
+opentype_features = {
+1819178349: 1,
+1869509997: 0
+}
+
+[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_mastery"]
+content_margin_left = 16.0
+content_margin_top = 12.0
+content_margin_right = 16.0
+content_margin_bottom = 12.0
+texture = ExtResource("4_subpanel")
+texture_margin_left = 14.0
+texture_margin_top = 12.0
+texture_margin_right = 14.0
+texture_margin_bottom = 12.0
+modulate_color = Color(1.04, 0.98, 0.88, 0.88)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_bar_bg"]
+bg_color = Color(0.055, 0.052, 0.048, 0.9)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.45, 0.38, 0.27, 0.72)
+corner_radius_top_left = 3
+corner_radius_top_right = 3
+corner_radius_bottom_right = 3
+corner_radius_bottom_left = 3
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_bar_fill"]
+bg_color = Color(0.84, 0.7, 0.42, 1)
+corner_radius_top_left = 2
+corner_radius_top_right = 2
+corner_radius_bottom_right = 2
+corner_radius_bottom_left = 2
+
+[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_close"]
+
+[node name="SkillsWindow" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("1_script")
+
+[node name="CenterBox" type="CenterContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_bottom = -64.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="MainPanel" type="PanelContainer" parent="CenterBox"]
+custom_minimum_size = Vector2(900, 580)
+layout_mode = 2
+mouse_filter = 0
+
+[node name="RootVBox" type="VBoxContainer" parent="CenterBox/MainPanel"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="Header" type="HBoxContainer" parent="CenterBox/MainPanel/RootVBox"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="TitleLabel" type="Label" parent="CenterBox/MainPanel/RootVBox/Header"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.788, 0.675, 0.467, 1)
+theme_override_fonts/font = SubResource("FontVariation_title")
+theme_override_font_sizes/font_size = 16
+text = "НАВИЧКИ ТА ВОЛОДІННЯ ЗБРОЄЮ"
+
+[node name="SkillPointsLabel" type="Label" parent="CenterBox/MainPanel/RootVBox/Header"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.373, 0.831, 0.471, 1)
+theme_override_font_sizes/font_size = 15
+text = "Очки навичок: 0"
+
+[node name="CloseSpacer" type="Control" parent="CenterBox/MainPanel/RootVBox/Header"]
+custom_minimum_size = Vector2(24, 0)
+layout_mode = 2
+mouse_filter = 2
+
+[node name="Separator" type="HSeparator" parent="CenterBox/MainPanel/RootVBox"]
+layout_mode = 2
+
+[node name="MasteryPanel" type="PanelContainer" parent="CenterBox/MainPanel/RootVBox"]
+layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBoxTexture_mastery")
+
+[node name="MasteryVBox" type="VBoxContainer" parent="CenterBox/MainPanel/RootVBox/MasteryPanel"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="MasteryTopRow" type="HBoxContainer" parent="CenterBox/MainPanel/RootVBox/MasteryPanel/MasteryVBox"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="MasteryTitleLabel" type="Label" parent="CenterBox/MainPanel/RootVBox/MasteryPanel/MasteryVBox/MasteryTopRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.92, 0.83, 0.62, 1)
+theme_override_font_sizes/font_size = 17
+text = "Володіння клинками — Рівень 1"
+
+[node name="MasteryBonusLabel" type="Label" parent="CenterBox/MainPanel/RootVBox/MasteryPanel/MasteryVBox/MasteryTopRow"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.373, 0.831, 0.471, 1)
+theme_override_font_sizes/font_size = 14
+text = "Пасивний бонус: +0 фіз. атаки"
+
+[node name="MasteryBar" type="ProgressBar" parent="CenterBox/MainPanel/RootVBox/MasteryPanel/MasteryVBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 10)
+layout_mode = 2
+theme_override_styles/background = SubResource("StyleBoxFlat_bar_bg")
+theme_override_styles/fill = SubResource("StyleBoxFlat_bar_fill")
+max_value = 60.0
+show_percentage = false
+
+[node name="MasteryHintLabel" type="Label" parent="CenterBox/MainPanel/RootVBox/MasteryPanel/MasteryVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.7, 0.67, 0.62, 1)
+theme_override_font_sizes/font_size = 13
+text = "Досвід володіння: 0 / 60  •  Бийтеся клинком, щоб відкривати нові вміння та очки навичок. Перетягуйте іконки на Hotbar 1–6."
+autowrap_mode = 3
+
+[node name="SkillsScroll" type="ScrollContainer" parent="CenterBox/MainPanel/RootVBox"]
+layout_mode = 2
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+
+[node name="SkillsMargin" type="MarginContainer" parent="CenterBox/MainPanel/RootVBox/SkillsScroll"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/margin_left = 4
+theme_override_constants/margin_top = 4
+theme_override_constants/margin_right = 4
+theme_override_constants/margin_bottom = 4
+
+[node name="SkillsList" type="VBoxContainer" parent="CenterBox/MainPanel/RootVBox/SkillsScroll/SkillsMargin"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 10
+
+[node name="CornerCloseLayer" type="Control" parent="CenterBox/MainPanel"]
+layout_mode = 2
+mouse_filter = 2
+
+[node name="BtnCornerClose" type="Button" parent="CenterBox/MainPanel/CornerCloseLayer"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -30.0
+offset_top = -14.0
+offset_right = 4.0
+offset_bottom = 20.0
+grow_horizontal = 0
+tooltip_text = "Закрити [Esc]"
+focus_mode = 0
+mouse_default_cursor_shape = 2
+theme_override_colors/icon_normal_color = Color(0.86, 0.78, 0.64, 0.94)
+theme_override_colors/icon_pressed_color = Color(0.75, 0.62, 0.42, 1)
+theme_override_colors/icon_hover_color = Color(1.18, 1.08, 0.88, 1)
+theme_override_styles/normal = SubResource("StyleBoxEmpty_close")
+theme_override_styles/pressed = SubResource("StyleBoxEmpty_close")
+theme_override_styles/hover = SubResource("StyleBoxEmpty_close")
+theme_override_styles/disabled = SubResource("StyleBoxEmpty_close")
+theme_override_styles/focus = SubResource("StyleBoxEmpty_close")
+icon = ExtResource("3_icon_close")
+flat = true
+icon_alignment = 1
+expand_icon = true

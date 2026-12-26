@@ -213,13 +213,22 @@ func _on_attack_pressed() -> void:
 
 func _on_interact_pressed() -> void:
 	interact_pressed.emit()
-	# Надсилаємо стандартну дію "interact", щоб працювали LootBag, NPC та об'єкти світу
+	# Контекстна сенсорна кнопка виконує лише 1 дію: якщо поруч є лут — підбирає лут, інакше взаємодіє з NPC/ресурсом
+	var action_name: String = "interact"
+	var p_node: Node = get_tree().get_first_node_in_group("Player") if get_tree() != null else null
+	if p_node is Player and is_instance_valid(p_node):
+		var player: Player = p_node as Player
+		if player.is_busy_with_action():
+			return
+		if player.has_nearby_loot():
+			action_name = "pickup_loot"
+
 	var action_down: InputEventAction = InputEventAction.new()
-	action_down.action = "interact"
+	action_down.action = action_name
 	action_down.pressed = true
 	Input.parse_input_event(action_down)
 
 	var action_up: InputEventAction = InputEventAction.new()
-	action_up.action = "interact"
+	action_up.action = action_name
 	action_up.pressed = false
 	Input.parse_input_event(action_up)

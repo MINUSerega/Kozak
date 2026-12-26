@@ -271,7 +271,13 @@ func _show_main_dialogue_mode() -> void:
 	_refresh_npc_header_and_speech()
 	if _current_npc != null and is_instance_valid(_current_npc):
 		_btn_trade.visible = _current_npc.is_merchant()
-		_btn_workshop.visible = _current_npc.is_blacksmith()
+		_btn_workshop.visible = _current_npc.has_workshop()
+		if _current_npc.is_alchemist():
+			_btn_workshop.text = LocalizationManager.t("NPC_BTN_ALCHEMY")
+		elif _current_npc.is_cook():
+			_btn_workshop.text = LocalizationManager.t("NPC_BTN_COOKING")
+		else:
+			_btn_workshop.text = LocalizationManager.t("NPC_BTN_WORKSHOP")
 		_btn_talk.visible = not _current_npc.talk_lines.is_empty()
 	if _btn_quest_accept != null:
 		_btn_quest_accept.hide()

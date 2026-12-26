@@ -66,6 +66,8 @@ var codex: CodexComponent = null
 var quests: QuestComponent = null
 var achievements: AchievementComponent = null
 var daily_rewards: DailyRewardComponent = null
+var skills: SkillComponent = null
+var buffs: BuffComponent = null
 
 # --- ВУЗЛИ ГРАВЦЯ (Збережено структуру player.tscn) ---
 @onready var visuals: Node2D = $Visuals as Node2D
@@ -90,6 +92,7 @@ const PIXELS_PER_METER: float = 64.0
 const STAT_FLUSH_INTERVAL_SEC: float = 1.0
 
 var is_attacking: bool = false
+var is_gathering: bool = false
 var is_dead: bool = false
 var is_god_mode: bool = false
 var is_invisible: bool = false
@@ -97,6 +100,8 @@ var spawn_point: Vector2 = Vector2.ZERO
 var _default_weapon_texture: Texture2D = null
 var _touch_move_axis: float = 0.0
 var _loot_hold_timer: float = 0.0
+var _pickup_action_lock_timer: float = 0.0
+var _active_gather_node: Node = null
 var _last_inventory_full_notice_msec: int = -100000
 var _footstep_dust_timer: float = 0.06
 var _last_tracked_pos_x: float = 0.0
@@ -131,8 +136,11 @@ func _ready() -> void:
 	_setup_quest_component()
 	_setup_achievement_component()
 	_setup_daily_reward_component()
+	_setup_skill_component()
+	_setup_buff_component()
 	_bind_ui_settings()
 	_ensure_hotbar_initialized()
+	_bind_default_starter_skill_if_hotbar_empty()
 	call_deferred("_sync_pet_companion")
 	
 	spawn_point = global_position
@@ -243,6 +251,63 @@ func _setup_daily_reward_component() -> void:
 		daily_rewards = DailyRewardComponent.new()
 		daily_rewards.name = "DailyRewardComponent"
 		add_child(daily_rewards)
+
+func _setup_skill_component() -> void:
+	skills = get_node_or_null("SkillComponent") as SkillComponent
+	if skills == null:
+		skills = SkillComponent.new()
+		skills.name = "SkillComponent"
+		skills.stats_component = stats
+		add_child(skills)
+	elif skills.stats_component == null:
+		skills.stats_component = stats
+	skills.skills_updated.connect(_on_skills_updated)
+	skills.mastery_leveled_up.connect(_on_weapon_mastery_leveled_up)
+	skills.skill_unlocked.connect(_on_skill_unlocked)
+
+func _setup_buff_component() -> void:
+	buffs = get_node_or_null("BuffComponent") as BuffComponent
+	if buffs == null:
+		buffs = BuffComponent.new()
+		buffs.name = "BuffComponent"
+		buffs.stats_component = stats
+		buffs.health_component = health
+		add_child(buffs)
+	else:
+		if buffs.stats_component == null:
+			buffs.stats_component = stats
+		if buffs.health_component == null:
+			buffs.health_component = health
+
+func _on_skills_updated() -> void:
+	hotbar_updated.emit()
+
+func _on_weapon_mastery_leveled_up(_branch_id: String, new_level: int) -> void:
+	var tree: SceneTree = get_tree()
+	if tree == null:
+		return
+	var ui_node: Node = tree.get_first_node_in_group("GameUI")
+	if ui_node != null and ui_node.has_method("show_feed_notice"):
+		ui_node.call("show_feed_notice", LocalizationManager.tf("SKILL_MASTERY_UP_MSG", [new_level]), UIPalette.GOLD_BRIGHT)
+
+func _on_skill_unlocked(skill: SkillData) -> void:
+	if skill == null:
+		return
+	var tree: SceneTree = get_tree()
+	if tree == null:
+		return
+	var ui_node: Node = tree.get_first_node_in_group("GameUI")
+	if ui_node != null and ui_node.has_method("show_feed_notice"):
+		ui_node.call("show_feed_notice", LocalizationManager.tf("SKILL_UNLOCKED_MSG", [skill.get_localized_title()]), UIPalette.STAT_POSITIVE)
+
+func _bind_default_starter_skill_if_hotbar_empty() -> void:
+	_ensure_hotbar_initialized()
+	for slot_d: Dictionary in hotbar_slots:
+		if not slot_d.is_empty():
+			return
+	if skills != null and skills.is_skill_unlocked("skl_0001"):
+		hotbar_slots[0] = {"kind": "skill", "id": "skl_0001"}
+		hotbar_updated.emit()
 
 func _on_codex_collection_completed(_codex_id: String, _title: String, bonus_label: String) -> void:
 	var settings: GameSettings = GameSettings.get_instance()
@@ -403,6 +468,8 @@ func to_dict() -> Dictionary:
 		"quests": quests.to_dict() if quests != null else {},
 		"achievements": achievements.to_dict() if achievements != null else {},
 		"daily_rewards": daily_rewards.to_dict() if daily_rewards != null else {},
+		"skills": skills.to_dict() if skills != null else {},
+		"buffs": buffs.to_dict() if buffs != null else {},
 		"inventory": inv_array,
 		"equipped_items": equip_dict,
 		"hotbar_slots": hotbar_slots.duplicate(true),
@@ -443,6 +510,14 @@ func from_dict(data: Dictionary) -> void:
 	var daily_data: Variant = data.get("daily_rewards", {})
 	if daily_rewards != null and daily_data is Dictionary:
 		daily_rewards.from_dict(daily_data as Dictionary)
+
+	var skills_data: Variant = data.get("skills", {})
+	if skills != null and skills_data is Dictionary:
+		skills.from_dict(skills_data as Dictionary)
+
+	var buffs_data: Variant = data.get("buffs", {})
+	if buffs != null and buffs_data is Dictionary:
+		buffs.from_dict(buffs_data as Dictionary)
 
 	var item_db: ItemDB = GameDB.items
 	inventory.clear()
@@ -516,6 +591,61 @@ func _ensure_movement_inputs() -> void:
 	key_d.physical_keycode = KEY_D
 	if not InputMap.action_has_event("ui_right", key_d):
 		InputMap.action_add_event("ui_right", key_d)
+
+	if not InputMap.has_action("pickup_loot"):
+		InputMap.add_action("pickup_loot")
+	if InputMap.action_get_events("pickup_loot").is_empty():
+		var key_f: InputEventKey = InputEventKey.new()
+		key_f.physical_keycode = KEY_F
+		InputMap.action_add_event("pickup_loot", key_f)
+
+## Повертає true, якщо герой зараз зайнятий іншою дією (атака, збір ресурсу або підбір)
+func is_busy_with_action() -> bool:
+	return is_dead or is_attacking or is_gathering or _pickup_action_lock_timer > 0.0
+
+## Розпочинає дію збору ресурсу (блокує інші дії до завершення або переривання рухом)
+func begin_gathering(resource_node: Node) -> bool:
+	if resource_node == null or is_busy_with_action():
+		return false
+	is_gathering = true
+	_active_gather_node = resource_node
+	velocity.x = 0.0
+	if resource_node is Node2D and visuals != null:
+		var dir_to_node: float = (resource_node as Node2D).global_position.x - global_position.x
+		if absf(dir_to_node) > 4.0:
+			var sy: float = absf(visuals.scale.y)
+			visuals.scale.x = sy if dir_to_node > 0.0 else -sy
+			if sword_area != null:
+				sword_area.scale.x = 1.0 if dir_to_node > 0.0 else -1.0
+	return true
+
+## Коректно завершує дію збору ресурсу
+func end_gathering(resource_node: Node = null) -> void:
+	if resource_node == null or _active_gather_node == resource_node:
+		is_gathering = false
+		_active_gather_node = null
+
+## Перериває поточний збір ресурсу (при русі A/D, отриманні удару або смерті)
+func cancel_gathering() -> void:
+	if not is_gathering:
+		return
+	var node_ref: Node = _active_gather_node
+	is_gathering = false
+	_active_gather_node = null
+	if node_ref != null and is_instance_valid(node_ref) and node_ref.has_method("cancel_gathering"):
+		node_ref.call("cancel_gathering")
+
+## Перевіряє, чи лежить поруч лут, доступний для підбору (для контекстної кнопки на мобільних)
+func has_nearby_loot() -> bool:
+	if get_tree() == null:
+		return false
+	for node: Node in get_tree().get_nodes_in_group("Loot"):
+		if not (node is LootBag):
+			continue
+		var loot: LootBag = node as LootBag
+		if is_instance_valid(loot) and loot.can_be_collected() and absf(loot.global_position.x - global_position.x) <= LOOT_PICKUP_RANGE:
+			return true
+	return false
 
 ## Додавання предмета в інвентар з урахуванням ліміту стаків і кількості відкритих слотів.
 ## Повертає, скільки штук реально додано (0 — сумка повна). Передаваний предмет НЕ змінюється.
@@ -941,25 +1071,33 @@ func use_consumable_from_inventory(inventory_index: int) -> bool:
 	if get_item_cooldown_remaining(item.id) > 0.0:
 		return false
 
-	var is_mana_potion: bool = item.id == "con_0004" or item.id.to_lower().contains("mana") or item.id.to_lower().contains("_mp")
-	if is_mana_potion:
-		var max_mp: float = maxf(1.0, stats.get_stat("max_mana"))
-		if current_mana >= max_mp - 0.5:
+	# 1. Їжа та алхімічні еліксири накладають тимчасовий баф (відображається в HUDBuffBar)
+	if buffs != null and BuffComponent.is_buff_consumable(item.id):
+		if not buffs.apply_consumable_buff(item):
 			return false
-		var mana_amount: float = maxf(35.0, max_mp * 0.35)
-		var prev_mp: float = current_mana
-		restore_mana(mana_amount)
-		var gained_mp: int = int(roundf(current_mana - prev_mp))
-		var settings: GameSettings = GameSettings.get_instance()
-		if gained_mp > 0 and (settings == null or (not settings.hud_hidden and settings.show_heal_numbers)) and get_tree() != null and get_tree().current_scene != null:
-			DamageNumber.spawn(get_tree().current_scene, global_position + Vector2(0.0, -225.0), "+%d MP" % gained_mp, Color(0.45, 0.76, 1.0), false)
+		var settings_b: GameSettings = GameSettings.get_instance()
+		if (settings_b == null or not settings_b.hud_hidden) and get_tree() != null and get_tree().current_scene != null:
+			DamageNumber.spawn(get_tree().current_scene, global_position + Vector2(0.0, -230.0), "✦ " + item.get_localized_name(), UIPalette.GOLD_BRIGHT, false)
 	else:
-		var max_hp: float = maxf(1.0, stats.get_stat("max_health"))
-		if health.current_health >= max_hp:
-			return false
-		# Базове лікування для зілля (35% макс. ХП, мінімум 50 ХП)
-		var heal_amount: float = maxf(50.0, max_hp * 0.35)
-		health.heal(heal_amount)
+		var is_mana_potion: bool = item.id == "con_0004" or item.id.to_lower().contains("mana") or item.id.to_lower().contains("_mp")
+		if is_mana_potion:
+			var max_mp: float = maxf(1.0, stats.get_stat("max_mana"))
+			if current_mana >= max_mp - 0.5:
+				return false
+			var mana_amount: float = maxf(35.0, max_mp * 0.35)
+			var prev_mp: float = current_mana
+			restore_mana(mana_amount)
+			var gained_mp: int = int(roundf(current_mana - prev_mp))
+			var settings: GameSettings = GameSettings.get_instance()
+			if gained_mp > 0 and (settings == null or (not settings.hud_hidden and settings.show_heal_numbers)) and get_tree() != null and get_tree().current_scene != null:
+				DamageNumber.spawn(get_tree().current_scene, global_position + Vector2(0.0, -225.0), "+%d MP" % gained_mp, Color(0.45, 0.76, 1.0), false)
+		else:
+			var max_hp: float = maxf(1.0, stats.get_stat("max_health"))
+			if health.current_health >= max_hp:
+				return false
+			# Базове лікування для зілля (35% макс. ХП, мінімум 50 ХП)
+			var heal_amount: float = maxf(50.0, max_hp * 0.35)
+			health.heal(heal_amount)
 
 	item.quantity -= 1
 	if item.quantity <= 0:
@@ -1007,6 +1145,42 @@ func set_hotbar_item(slot_idx: int, item_id: String) -> bool:
 	if save_mgr != null:
 		save_mgr.request_autosave()
 	return true
+
+## Прив'язка відкритої активної навички на конкретний слот панелі 1–6
+func set_hotbar_skill(slot_idx: int, skill_id: String) -> bool:
+	_ensure_hotbar_initialized()
+	if slot_idx < 0 or slot_idx >= HOTBAR_SLOT_COUNT or skill_id.is_empty():
+		return false
+	if skills == null or not skills.is_skill_unlocked(skill_id):
+		return false
+
+	for i: int in range(HOTBAR_SLOT_COUNT):
+		if i != slot_idx and str(hotbar_slots[i].get("kind", "")) == "skill" and str(hotbar_slots[i].get("id", "")) == skill_id:
+			hotbar_slots[i] = {}
+
+	hotbar_slots[slot_idx] = {"kind": "skill", "id": skill_id}
+	hotbar_updated.emit()
+	var save_mgr: SaveManager = SaveManager.get_instance()
+	if save_mgr != null:
+		save_mgr.request_autosave()
+	return true
+
+## Призначає відкриту навичку в перший вільний слот панелі 1–6
+func assign_skill_to_first_free_hotbar_slot(skill_id: String) -> int:
+	_ensure_hotbar_initialized()
+	if skill_id.is_empty() or skills == null or not skills.is_skill_unlocked(skill_id):
+		return -1
+	for i: int in range(HOTBAR_SLOT_COUNT):
+		if str(hotbar_slots[i].get("kind", "")) == "skill" and str(hotbar_slots[i].get("id", "")) == skill_id:
+			return i
+	for i: int in range(HOTBAR_SLOT_COUNT):
+		if hotbar_slots[i].is_empty():
+			if set_hotbar_skill(i, skill_id):
+				return i
+			return -1
+	if set_hotbar_skill(0, skill_id):
+		return 0
+	return -1
 
 func assign_item_to_first_free_hotbar_slot(item_id: String) -> int:
 	_ensure_hotbar_initialized()
@@ -1058,7 +1232,13 @@ func use_hotbar_slot(slot_idx: int) -> bool:
 	var entry: Dictionary = hotbar_slots[slot_idx]
 	var kind: String = str(entry.get("kind", ""))
 	var target_id: String = str(entry.get("id", ""))
-	if kind != "item" or target_id.is_empty():
+	if target_id.is_empty():
+		return false
+
+	if kind == "skill":
+		return cast_skill(target_id)
+
+	if kind != "item":
 		return false
 	if get_item_cooldown_remaining(target_id) > 0.0:
 		return false
@@ -1068,6 +1248,182 @@ func use_hotbar_slot(slot_idx: int) -> bool:
 		if inv_item != null and inv_item.id == target_id:
 			return use_consumable_from_inventory(i)
 	return false
+
+## Застосування активної навички зброї (витрачає MP, запускає кулдаун, VFX та дає досвід майстерності)
+func cast_skill(skill_id: String) -> bool:
+	if is_busy_with_action() or skills == null or GameDB.skills == null:
+		return false
+	if not skills.is_skill_unlocked(skill_id):
+		return false
+	var skill: SkillData = GameDB.skills.get_skill(skill_id)
+	if skill == null:
+		return false
+	if skills.get_cooldown_remaining(skill_id) > 0.0:
+		return false
+
+	if current_mana < skill.mana_cost:
+		AudioManager.play_sfx("bag_full")
+		if get_tree() != null and get_tree().current_scene != null:
+			DamageNumber.spawn(get_tree().current_scene, global_position + Vector2(0.0, -220.0), LocalizationManager.t("SKILL_NO_MANA"), Color(0.48, 0.76, 1.0), false)
+		return false
+
+	if skill.mana_cost > 0.0:
+		spend_mana(skill.mana_cost)
+
+	var rank: int = skills.get_skill_rank(skill_id)
+	var cdr: float = stats.get_stat("cooldown_reduction") if stats != null else 0.0
+	var cd_sec: float = skill.get_effective_cooldown(rank, cdr)
+	skills.start_cooldown(skill_id, cd_sec)
+
+	match skill.skill_type:
+		SkillData.SkillType.HEAVY_STRIKE:
+			_execute_heavy_strike_skill(skill, rank)
+		SkillData.SkillType.WHIRLWIND:
+			_execute_whirlwind_skill(skill, rank)
+		SkillData.SkillType.BUFF:
+			_execute_buff_skill(skill, rank)
+		SkillData.SkillType.DASH_STRIKE:
+			_execute_dash_strike_skill(skill, rank)
+
+	hotbar_updated.emit()
+	return true
+
+func _get_facing_dir() -> float:
+	if visuals != null and visuals.scale.x < 0.0:
+		return -1.0
+	return 1.0
+
+func _deal_skill_damage_to_enemy(enemy: Enemy, skill: SkillData, rank: int) -> void:
+	if enemy == null or not is_instance_valid(enemy) or enemy.is_dead:
+		return
+	var base_dmg: float = stats.get_stat("physical_damage") if stats != null else 10.0
+	var crit_chance: float = (stats.get_stat("critical_chance") if stats != null else 0.05) + skill.crit_bonus
+	var crit_mult: float = stats.get_stat("critical_multiplier") if stats != null else 1.5
+	var life_steal: float = stats.get_stat("life_steal") if stats != null else 0.0
+
+	var is_crit: bool = randf() < clampf(crit_chance, 0.0, 1.0)
+	var mult: float = skill.get_scaled_damage_mult(rank)
+	var final_dmg: float = base_dmg * mult * (crit_mult if is_crit else 1.0)
+	var data: DamageData = DamageData.new(final_dmg, self, GameEnums.DamageType.PHYSICAL)
+	data.is_critical = is_crit
+	enemy.take_damage(data)
+	if life_steal > 0.0 and health != null:
+		health.heal(final_dmg * life_steal)
+	if skills != null:
+		skills.add_mastery_xp(skill.weapon_branch, 6)
+
+func _execute_heavy_strike_skill(skill: SkillData, rank: int) -> void:
+	is_attacking = true
+	AudioManager.play_sfx("sword_swing")
+	var dir_x: float = _get_facing_dir()
+	if weapon_sprite != null:
+		weapon_sprite.show()
+	if animation_player != null and animation_player.has_animation("attack"):
+		animation_player.speed_scale = 1.25
+		animation_player.play("attack")
+	await get_tree().create_timer(0.10).timeout
+	if not is_instance_valid(self):
+		return
+
+	if get_tree().current_scene != null:
+		CombatVFX.spawn_skill_slash(get_tree().current_scene, global_position, dir_x, false)
+	var hit_any: bool = false
+	for node: Node in get_tree().get_nodes_in_group("Enemy"):
+		if not (node is Enemy):
+			continue
+		var enemy: Enemy = node as Enemy
+		if not is_instance_valid(enemy) or enemy.is_dead:
+			continue
+		var dx: float = (enemy.global_position.x - global_position.x) * dir_x
+		var half_w: float = enemy.get_body_half_width()
+		if dx >= -half_w * 0.4 and dx <= skill.range_px + half_w:
+			_deal_skill_damage_to_enemy(enemy, skill, rank)
+			hit_any = true
+	if hit_any:
+		AudioManager.play_sfx("hit_crit")
+	if weapon_sprite != null:
+		weapon_sprite.hide()
+	await get_tree().create_timer(0.24).timeout
+	if is_instance_valid(self):
+		is_attacking = false
+
+func _execute_whirlwind_skill(skill: SkillData, rank: int) -> void:
+	is_attacking = true
+	AudioManager.play_sfx("sword_swing")
+	if weapon_sprite != null:
+		weapon_sprite.show()
+	if animation_player != null and animation_player.has_animation("attack"):
+		animation_player.speed_scale = 1.6
+		animation_player.play("attack")
+	await get_tree().create_timer(0.08).timeout
+	if not is_instance_valid(self):
+		return
+
+	if get_tree().current_scene != null:
+		CombatVFX.spawn_skill_slash(get_tree().current_scene, global_position, _get_facing_dir(), true)
+	var hit_any: bool = false
+	for node: Node in get_tree().get_nodes_in_group("Enemy"):
+		if not (node is Enemy):
+			continue
+		var enemy: Enemy = node as Enemy
+		if not is_instance_valid(enemy) or enemy.is_dead:
+			continue
+		var dist_x: float = absf(enemy.global_position.x - global_position.x)
+		if dist_x <= skill.range_px + enemy.get_body_half_width():
+			_deal_skill_damage_to_enemy(enemy, skill, rank)
+			hit_any = true
+	if hit_any:
+		AudioManager.play_sfx("hit_crit")
+	if weapon_sprite != null:
+		weapon_sprite.hide()
+	await get_tree().create_timer(0.28).timeout
+	if is_instance_valid(self):
+		is_attacking = false
+
+func _execute_buff_skill(skill: SkillData, rank: int) -> void:
+	skills.apply_skill_buff(skill, rank)
+	AudioManager.play_sfx("quest_complete")
+	if get_tree().current_scene != null:
+		CombatVFX.spawn_skill_warcry(get_tree().current_scene, global_position)
+		DamageNumber.spawn(get_tree().current_scene, global_position + Vector2(0.0, -230.0), "⚔ " + skill.get_localized_title().to_upper() + "!", UIPalette.GOLD_BRIGHT, true)
+	skills.add_mastery_xp(skill.weapon_branch, 5)
+
+func _execute_dash_strike_skill(skill: SkillData, rank: int) -> void:
+	is_attacking = true
+	AudioManager.play_sfx("sword_swing")
+	var dir_x: float = _get_facing_dir()
+	var start_pos: Vector2 = global_position
+	var max_x: float = float(camera.limit_right - 40) if camera != null else 11960.0
+	var target_x: float = clampf(start_pos.x + dir_x * skill.range_px, 48.0, maxf(48.0, max_x))
+	var end_pos: Vector2 = Vector2(target_x, start_pos.y)
+
+	if get_tree().current_scene != null:
+		CombatVFX.spawn_skill_dash_trail(get_tree().current_scene, start_pos, end_pos)
+
+	var tw: Tween = create_tween()
+	tw.tween_property(self, "global_position:x", target_x, 0.16).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	await tw.finished
+	if not is_instance_valid(self):
+		return
+
+	var min_x: float = minf(start_pos.x, target_x) - 35.0
+	var hi_x: float = maxf(start_pos.x, target_x) + 35.0
+	var hit_any: bool = false
+	for node: Node in get_tree().get_nodes_in_group("Enemy"):
+		if not (node is Enemy):
+			continue
+		var enemy: Enemy = node as Enemy
+		if not is_instance_valid(enemy) or enemy.is_dead:
+			continue
+		var hw: float = enemy.get_body_half_width()
+		if enemy.global_position.x + hw >= min_x and enemy.global_position.x - hw <= hi_x:
+			_deal_skill_damage_to_enemy(enemy, skill, rank)
+			hit_any = true
+	if hit_any:
+		AudioManager.play_sfx("hit_crit")
+	await get_tree().create_timer(0.14).timeout
+	if is_instance_valid(self):
+		is_attacking = false
 
 func _start_item_cooldown(item_id: String, duration: float) -> void:
 	if item_id.is_empty() or duration <= 0.0:
@@ -1082,7 +1438,7 @@ func get_item_cooldown_duration(item_id: String) -> float:
 	return maxf(0.01, float(_item_cooldown_totals.get(item_id, POTION_COOLDOWN_SECONDS)))
 
 func has_active_hotbar_cooldowns() -> bool:
-	return not _item_cooldowns.is_empty()
+	return (not _item_cooldowns.is_empty()) or (skills != null and skills.has_active_cooldowns())
 
 func _tick_item_cooldowns(delta: float) -> void:
 	if _item_cooldowns.is_empty():
@@ -1236,6 +1592,13 @@ func _physics_process(delta: float) -> void:
 	var is_typing: bool = get_viewport().gui_get_focus_owner() is LineEdit
 	var keyboard_axis: float = 0.0 if is_typing else Input.get_axis("ui_left", "ui_right")
 	var direction: float = _touch_move_axis if not is_zero_approx(_touch_move_axis) else keyboard_axis
+	if _pickup_action_lock_timer > 0.0:
+		_pickup_action_lock_timer = maxf(0.0, _pickup_action_lock_timer - delta)
+	# Якщо герой збирає ресурс і гравець натиснув рух — миттєво перериваємо збір
+	if is_gathering and not is_zero_approx(direction):
+		cancel_gathering()
+	if is_gathering:
+		direction = 0.0
 	var target_speed: float = 0.0
 	
 	if direction != 0.0:
@@ -1287,9 +1650,20 @@ func _physics_process(delta: float) -> void:
 	else:
 		_footstep_dust_timer = 0.06
 
-	# Пасивна регенерація мани та відлік кулдаунів зілля
+	# Пасивна регенерація ХП/МП та відлік кулдаунів зілля, навичок і бафів
 	_tick_item_cooldowns(delta)
+	if skills != null:
+		skills.tick(delta)
+	if buffs != null:
+		buffs.tick(delta)
 	if stats != null:
+		if health != null:
+			var max_hp_now: float = maxf(1.0, stats.get_stat("max_health"))
+			if health.current_health > 0.0 and health.current_health < max_hp_now:
+				var hp_regen: float = maxf(0.0, stats.get_stat("health_regeneration"))
+				if hp_regen > 0.0:
+					health.current_health = minf(max_hp_now, health.current_health + hp_regen * delta)
+					_on_health_updated(health.current_health, max_hp_now)
 		var max_mp: float = maxf(1.0, stats.get_stat("max_mana"))
 		if current_mana < max_mp:
 			var regen: float = maxf(0.0, stats.get_stat("mana_regeneration"))
@@ -1297,30 +1671,32 @@ func _physics_process(delta: float) -> void:
 				current_mana = minf(max_mp, current_mana + regen * delta)
 				mana_changed.emit(current_mana, max_mp)
 
-	# Утримання клавіші E — плавний почерговий підбір луту по 1 предмету
-	if Input.is_action_pressed("interact") and not (get_viewport().gui_get_focus_owner() is LineEdit):
+	# Утримання клавіші підбору луту (F) — почерговий підбір по 1 предмету (лише коли герой не зайнятий боєм/збором)
+	if Input.is_action_pressed("pickup_loot") and not is_attacking and not is_gathering and not (get_viewport().gui_get_focus_owner() is LineEdit):
 		if _loot_hold_timer > 0.0:
 			_loot_hold_timer -= delta
 		else:
 			if _try_pickup_nearest_loot():
-				_loot_hold_timer = 0.13
+				_pickup_action_lock_timer = 0.14
+				_loot_hold_timer = 0.16
 			else:
 				_loot_hold_timer = 0.25
 	else:
 		_loot_hold_timer = 0.0
 
-## Обробка підбору луту (E або клік по предмету), вибору цілі та атаки
+## Обробка підбору луту (F або клік по предмету), вибору цілі та атаки
 func _unhandled_input(event: InputEvent) -> void:
 	if is_dead:
 		return
 	if get_viewport().gui_get_focus_owner() is LineEdit:
 		return
 
-	if event.is_action_pressed("interact"):
-		if _try_pickup_nearest_loot():
+	if event.is_action_pressed("pickup_loot"):
+		if not is_attacking and not is_gathering and _try_pickup_nearest_loot():
+			_pickup_action_lock_timer = 0.14
 			_loot_hold_timer = 0.22
 			get_viewport().set_input_as_handled()
-			return
+		return
 
 	if event is InputEventMouseButton:
 		var mb: InputEventMouseButton = event as InputEventMouseButton
@@ -1328,11 +1704,13 @@ func _unhandled_input(event: InputEvent) -> void:
 			if get_viewport().gui_get_hovered_control() != null:
 				return
 			var world_click: Vector2 = get_global_mouse_position()
-			# Вибірковий підбір конкретного предмета кліком ЛКМ (без помаху зброєю навіть коли сумка повна)
+			# Вибірковий підбір конкретного предмета кліком ЛКМ (не перериває атаку/збір і не махає зброєю)
 			if mb.button_index == MOUSE_BUTTON_LEFT:
 				var clicked_loot: LootBag = _find_loot_at_world_pos(world_click)
 				if clicked_loot != null and absf(clicked_loot.global_position.x - global_position.x) <= LOOT_CLICK_PICKUP_RANGE:
-					clicked_loot.collect_by(self)
+					if not is_attacking and not is_gathering:
+						if clicked_loot.collect_by(self):
+							_pickup_action_lock_timer = 0.14
 					get_viewport().set_input_as_handled()
 					return
 
@@ -1354,7 +1732,7 @@ func _unhandled_input(event: InputEvent) -> void:
 				_notify_target_enemy(null)
 				return
 
-	if is_attacking:
+	if is_busy_with_action():
 		return
 	if event.is_action_pressed("attack"):
 		# Додатковий захист: якщо курсор миші зараз над будь-яким UI-елементом — атаку блокуємо
@@ -1474,6 +1852,7 @@ func set_invisible(enabled: bool) -> void:
 func take_damage(data: DamageData) -> void:
 	if is_dead or is_god_mode or health == null:
 		return
+	cancel_gathering()
 	health.take_damage(data)
 	if is_inside_tree() and visuals != null:
 		var base_alpha: float = 0.45 if is_invisible else 1.0
@@ -1485,6 +1864,7 @@ func take_damage(data: DamageData) -> void:
 func _on_death() -> void:
 	if is_dead:
 		return
+	cancel_gathering()
 	is_dead = true
 	collision_layer = 0
 	collision_mask = 0
@@ -1523,7 +1903,7 @@ func _on_health_updated(current: float, max_hp: float) -> void:
 	health_changed.emit(current)
 
 func perform_attack() -> void:
-	if is_dead or is_attacking:
+	if is_busy_with_action():
 		return
 	is_attacking = true
 	AudioManager.play_sfx("sword_swing")
@@ -1568,6 +1948,8 @@ func perform_attack() -> void:
 
 				if life_steal > 0.0 and health != null:
 					health.heal(final_dmg * life_steal)
+				if skills != null:
+					skills.add_mastery_xp(SkillComponent.DEFAULT_BRANCH, 6)
 		if hit_any and settings != null:
 			if crit_any:
 				settings.rumble_gamepad(0.55, 0.45, 0.14)

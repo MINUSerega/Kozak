@@ -1,0 +1,19 @@
+[remap]
+
+importer="csv_translation"
+type="Translation"
+uid="uid://bptp5hfo8u5a7"
+
+[deps]
+
+files=["res://data/source/skills.weapon.translation", "res://data/source/skills.skill.translation", "res://data/source/skills.required.translation", "res://data/source/skills.max.translation", "res://data/source/skills.mana.translation", "res://data/source/skills.cooldown.translation", "res://data/source/skills.damage.translation", "res://data/source/skills.range.translation", "res://data/source/skills.duration.translation", "res://data/source/skills.buff.translation", "res://data/source/skills.crit.translation", "res://data/source/skills.icon.translation", "res://data/source/skills.title.translation", "res://data/source/skills.description.translation"]
+
+source_file="res://data/source/skills.csv"
+dest_files=["res://data/source/skills.weapon.translation", "res://data/source/skills.skill.translation", "res://data/source/skills.required.translation", "res://data/source/skills.max.translation", "res://data/source/skills.mana.translation", "res://data/source/skills.cooldown.translation", "res://data/source/skills.damage.translation", "res://data/source/skills.range.translation", "res://data/source/skills.duration.translation", "res://data/source/skills.buff.translation", "res://data/source/skills.crit.translation", "res://data/source/skills.icon.translation", "res://data/source/skills.title.translation", "res://data/source/skills.description.translation"]
+
+[params]
+
+compress=1
+delimiter=0
+unescape_keys=false
+unescape_translations=true
