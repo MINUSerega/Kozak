@@ -3,6 +3,7 @@ class_name ItemActionCard
 
 ## Сигнали дій гравця з вибраним предметом (універсальні для ПК та сенсорних екранів)
 signal equip_requested(slot_index: int)
+signal unequip_requested(slot_type: int)
 signal use_requested(slot_index: int)
 signal hotbar_assign_requested(slot_index: int)
 signal drop_requested(slot_index: int)
@@ -14,6 +15,7 @@ const TEX_CARD_HEADER: String = "res://ui/sprites/card_header_ink.png"
 const TEX_SLOT_FRAME: String = "res://ui/sprites/slot_ink.png"
 
 var _current_slot_index: int = -1
+var _current_equipped_slot: int = -1
 var _current_item: ItemData = null
 
 # Ліва картка порівняння ("Споряджено")
@@ -405,6 +407,7 @@ func show_item(slot_index: int, item: ItemData, compared_equipped: EquipmentData
 		return
 
 	_current_slot_index = slot_index
+	_current_equipped_slot = -1
 	_current_item = item
 
 	var eq_item: EquipmentData = item as EquipmentData if item is EquipmentData else null
@@ -424,7 +427,7 @@ func show_item(slot_index: int, item: ItemData, compared_equipped: EquipmentData
 	_title_label.text = base_title if item.quantity <= 1 else (base_title + " x" + str(item.quantity))
 	_title_label.add_theme_color_override("font_color", ItemData.get_rarity_text_color(item.rarity))
 
-	_slot_label.text = _get_slot_label(eq_item.slot_type) if eq_item != null else _get_type_label(item.type)
+	_slot_label.text = _format_equipment_slot_caption(eq_item) if eq_item != null else _get_type_label(item.type)
 	_rarity_label.text = ItemData.get_rarity_label_uk(item.rarity)
 	_rarity_label.add_theme_color_override("font_color", ItemData.get_rarity_text_color(item.rarity))
 
@@ -495,7 +498,7 @@ func show_item(slot_index: int, item: ItemData, compared_equipped: EquipmentData
 
 		_eq_title_label.text = compared_equipped.get_display_name()
 		_eq_title_label.add_theme_color_override("font_color", ItemData.get_rarity_text_color(compared_equipped.rarity))
-		_eq_slot_label.text = _get_slot_label(compared_equipped.slot_type)
+		_eq_slot_label.text = _format_equipment_slot_caption(compared_equipped)
 		_eq_rarity_label.text = ItemData.get_rarity_label_uk(compared_equipped.rarity)
 		_eq_rarity_label.add_theme_color_override("font_color", ItemData.get_rarity_text_color(compared_equipped.rarity))
 
@@ -519,9 +522,73 @@ func show_item(slot_index: int, item: ItemData, compared_equipped: EquipmentData
 	show()
 	UIPalette.animate_window_open(self, null, 0.11)
 
+## Відображення картки вже одягненого предмета (перегляд опису/статів + кнопка «Зняти»)
+func show_equipped_item(slot_type: int, item: EquipmentData) -> void:
+	if item == null:
+		close_card()
+		return
+
+	_current_slot_index = -1
+	_current_equipped_slot = slot_type
+	_current_item = item
+
+	if _equipped_panel != null:
+		_equipped_panel.visible = false
+
+	_apply_rarity_header(_main_header_style, _main_icon_style, item.rarity)
+	_icon_rect.texture = item.get_icon()
+	if _main_enchant_label != null:
+		if item.enchant_level > 0:
+			_main_enchant_label.text = "+%d" % item.enchant_level
+			_main_enchant_label.show()
+		else:
+			_main_enchant_label.hide()
+
+	_title_label.text = item.get_display_name()
+	_title_label.add_theme_color_override("font_color", ItemData.get_rarity_text_color(item.rarity))
+
+	_slot_label.text = _format_equipment_slot_caption(item)
+	_rarity_label.text = ItemData.get_rarity_label_uk(item.rarity)
+	_rarity_label.add_theme_color_override("font_color", ItemData.get_rarity_text_color(item.rarity))
+
+	if _btn_corner_close != null:
+		_btn_corner_close.tooltip_text = LocalizationManager.t("UI_CLOSE")
+
+	var has_main_stats: bool = _populate_single_item_stats(_stats_vbox, item)
+	if _main_stats_sep != null:
+		_main_stats_sep.visible = has_main_stats
+
+	var loc_desc: String = item.get_localized_description().strip_edges()
+	var has_main_desc: bool = not loc_desc.is_empty()
+	_desc_label.text = loc_desc
+	_desc_label.visible = has_main_desc
+
+	var has_main_price: bool = item.price > 0
+	_price_label.text = LocalizationManager.tf("CARD_SELL_PRICE_ONE", [item.price])
+	_price_label.visible = has_main_price
+	if _main_desc_sep != null:
+		_main_desc_sep.visible = has_main_desc or has_main_price
+
+	if _touch_actions_sep != null:
+		_touch_actions_sep.visible = true
+	if _touch_actions_box != null:
+		_touch_actions_box.visible = true
+	if _btn_primary != null:
+		_btn_primary.text = LocalizationManager.t("CARD_BTN_UNEQUIP")
+		_btn_primary.show()
+	if _btn_drop != null:
+		_btn_drop.hide()
+	_ensure_hotbar_button()
+	if _btn_hotbar != null:
+		_btn_hotbar.hide()
+
+	show()
+	UIPalette.animate_window_open(self, null, 0.11)
+
 ## Закриття картки та скидання вибору
 func close_card() -> void:
 	_current_slot_index = -1
+	_current_equipped_slot = -1
 	_current_item = null
 	if _equipped_panel != null:
 		_equipped_panel.visible = false
@@ -726,6 +793,11 @@ func _clear_children(node: Node) -> void:
 		child.queue_free()
 
 func _on_primary_pressed() -> void:
+	if _current_equipped_slot >= 0:
+		var slot_to_unequip: int = _current_equipped_slot
+		close_card()
+		unequip_requested.emit(slot_to_unequip)
+		return
 	if _current_item == null or _current_slot_index < 0:
 		return
 	if _current_item is EquipmentData:
@@ -761,6 +833,12 @@ func _on_close_pressed() -> void:
 ## Колір назви предмета відповідно до рідкісності
 static func get_rarity_color(rarity: ItemData.Rarity) -> Color:
 	return ItemData.get_rarity_text_color(rarity)
+
+func _format_equipment_slot_caption(eq: EquipmentData) -> String:
+	var base_slot: String = _get_slot_label(eq.slot_type)
+	if eq.is_two_handed:
+		return "%s · %s" % [base_slot, LocalizationManager.t("CARD_TWO_HANDED_TAG")]
+	return base_slot
 
 func _get_slot_label(slot_type: EquipmentData.EquipmentSlot) -> String:
 	match slot_type:

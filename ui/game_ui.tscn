@@ -869,7 +869,7 @@ alignment = 1
 layout_mode = 2
 theme_override_colors/font_color = Color(0.894, 0.839, 0.733, 1)
 theme_override_font_sizes/font_size = 32
-text = "ВИ ПОЛЯГЛИ У БОЮ"
+text = "ВИ ПОЛЯГЛИ В БОЮ"
 horizontal_alignment = 1
 
 [node name="HSeparator" type="HSeparator" parent="DeathScreen/VBoxContainer" unique_id=1741098214]
@@ -880,7 +880,7 @@ custom_minimum_size = Vector2(340, 56)
 layout_mode = 2
 size_flags_horizontal = 4
 focus_mode = 0
-text = "Повернутись у хутір"
+text = "Повернутися на хутір"
 
 [node name="SystemMenu" type="Control" parent="." unique_id=522638095]
 visible = false

@@ -86,8 +86,8 @@ HUD_AUTOSAVE_OK,Автозбереження ✓,Autosaved ✓,Autozapis ✓,Sal
 HUD_TIP_INVENTORY,Інвентар [I],Inventory [I],Ekwipunek [I],Inventar [I],Inventar [I],Inventaire [I]
 HUD_TIP_CODEX,Кодекс / Колекція [K],Codex / Collection [K],Kodeks / Kolekcja [K],Codex / Colecție [K],Kodex / Sammlung [K],Codex / Collection [K]
 HUD_TIP_MENU,Меню [Esc],Menu [Esc],Menu [Esc],Meniu [Esc],Menü [Esc],Menu [Esc]
-HUD_DEATH_TITLE,ВИ ПОЛЯГЛИ У БОЮ,YOU HAVE FALLEN,POLEGŁEŚ W WALCE,AI CĂZUT ÎN LUPTĂ,DU BIST GEFALLEN,VOUS ÊTES TOMBÉ AU COMBAT
-HUD_DEATH_RESPAWN,Повернутись у хутір,Return to Village,Wróć do osady,Întoarce-te în sat,Ins Dorf zurückkehren,Retourner au village
+HUD_DEATH_TITLE,ВИ ПОЛЯГЛИ В БОЮ,YOU HAVE FALLEN,POLEGŁEŚ W WALCE,AI CĂZUT ÎN LUPTĂ,DU BIST GEFALLEN,VOUS ÊTES TOMBÉ AU COMBAT
+HUD_DEATH_RESPAWN,Повернутися на хутір,Return to Village,Wróć do osady,Întoarce-te în sat,Ins Dorf zurückkehren,Retourner au village
 HUD_PAUSE_TITLE,МЕНЮ,MENU,MENU,MENIU,MENÜ,MENU
 HUD_LV_SHORT,Рів.%d,Lv.%d,Poz.%d,Niv.%d,St.%d,Niv.%d
 TIME_DAY_FMT,День %d • %02d:%02d,Day %d • %02d:%02d,Dzień %d • %02d:%02d,Ziua %d • %02d:%02d,Tag %d • %02d:%02d,Jour %d • %02d:%02d
@@ -238,8 +238,8 @@ SLOT_LONG_RING,Перстень,Ring,Pierścień,Inel,Ring,Anneau
 SLOT_LONG_RUNE,Руна / Реліквія,Rune / Relic,Runa / Relikt,Rună / Relicvă,Rune / Relikt,Rune / Relique
 SLOT_LONG_DEFAULT,Спорядження,Equipment,Ekwipunek,Echipament,Ausrüstung,Équipement
 SLOT_EMPTY_TIP,"%s (порожньо)\nПеретягни сюди спорядження","%s (empty)\nDrag equipment here","%s (pusty)\nPrzeciągnij tutaj ekwipunek","%s (gol)\nTrage echipamentul aici","%s (leer)\nAusrüstung hierher ziehen","%s (vide)\nGlissez un équipement ici"
-SLOT_EQUIPPED_TIP,"%s (%s · %s)\nПКМ або перетягни в сумку — зняти","%s (%s · %s)\nRight-click or drag to bag to unequip","%s (%s · %s)\nPPM lub przeciągnij do torby — zdejmij","%s (%s · %s)\nClick dreapta sau trage în geantă — dezechipează","%s (%s · %s)\nRechtsklick oder in Beutel ziehen — ablegen","%s (%s · %s)\nClic droit ou glisser dans le sac — retirer"
-SLOT_TWO_HANDED_TIP,"%s (Дворучна · %s)\nПКМ або подвійний клік — зняти","%s (Two-Handed · %s)\nRight-click or double-click to unequip","%s (Dwuręczna · %s)\nPPM lub dwuklik — zdejmij","%s (Două mâini · %s)\nClick dreapta sau dublu-clic — dezechipează","%s (Zweihändig · %s)\nRechtsklick oder Doppelklick — ablegen","%s (Deux mains · %s)\nClic droit ou double-clic — retirer"
+SLOT_EQUIPPED_TIP,"%s (%s · %s)\nЛКМ — оглянути · ПКМ — зняти","%s (%s · %s)\nClick to inspect · Right-click to unequip","%s (%s · %s)\nLPM — podgląd · PPM — zdejmij","%s (%s · %s)\nClick — inspectează · Click dreapta — dezechipează","%s (%s · %s)\nKlick — ansehen · Rechtsklick — ablegen","%s (%s · %s)\nClic — inspecter · Clic droit — retirer"
+SLOT_TWO_HANDED_TIP,"%s (Дворучна · %s)\nЛКМ — оглянути · ПКМ — зняти","%s (Two-Handed · %s)\nClick to inspect · Right-click to unequip","%s (Dwuręczna · %s)\nLPM — podgląd · PPM — zdejmij","%s (Două mâini · %s)\nClick — inspectează · Click dreapta — dezechipează","%s (Zweihändig · %s)\nKlick — ansehen · Rechtsklick — ablegen","%s (Deux mains · %s)\nClic — inspecter · Clic droit — retirer"
 RARITY_COMMON,Звичайне,Common,Zwykły,Comun,Gewöhnlich,Commun
 RARITY_UNCOMMON,Незвичайне,Uncommon,Niezwykły,Neobișnuit,Ungewöhnlich,Peu commun
 RARITY_RARE,Рідкісне,Rare,Rzadki,Rar,Selten,Rare
@@ -257,6 +257,8 @@ CARD_SELL_PRICE_ONE,Ціна: %d,Price: %d,Cena: %d,Preț: %d,Preis: %d,Prix : %
 CARD_NO_DESC,Опис відсутній.,No description.,Brak opisu.,Fără descriere.,Keine Beschreibung.,Aucune description.
 CARD_BTN_REPLACE,Замінити спорядження,Replace Gear,Zamień sprzęt,Înlocuiește,Ausrüstung tauschen,Remplacer
 CARD_BTN_EQUIP,Одягнути,Equip,Załóż,Echipează,Anlegen,Équiper
+CARD_BTN_UNEQUIP,Зняти,Unequip,Zdejmij,Dezechipează,Ablegen,Retirer
+CARD_TWO_HANDED_TAG,Дворучна,Two-Handed,Dwuręczna,Două mâini,Zweihändig,Deux mains
 CARD_BTN_USE,Використати,Use,Użyj,Folosește,Benutzen,Utiliser
 CARD_BTN_DROP,Викинути на землю,Drop on Ground,Wyrzuć na ziemię,Aruncă pe jos,Auf den Boden werfen,Jeter au sol
 CARD_EFFECT_LABEL,Ефект,Effect,Efekt,Efect,Effekt,Effet
@@ -600,7 +602,7 @@ REGION_DEEP_WOODS_TITLE,Темний Бір,Dark Pinewoods,Ciemny Bór,Pădurea 
 REGION_DEEP_WOODS_SUB,Небезпечна зона • Рів. 5–8,Danger Zone • Lv. 5–8,Strefa zagrożenia • Poz. 5–8,Zonă periculoasă • Niv. 5–8,Gefahrenzone • St. 5–8,Zone dangereuse • Niv. 5–8
 REGION_BOSS_LAIR_TITLE,Лігво Павука-Володаря,Spider Overlord's Lair,Legowisko Władcy Pająków,Bârlogul Păianjenului,Bau des Spinnenfürsten,Antre du Seigneur Araignée
 REGION_BOSS_LAIR_SUB,☠ Лігво Рейд-Боса • Рів. 10,☠ Raid Boss Lair • Lv. 10,☠ Legowisko Bossa • Poz. 10,☠ Bârlog Raid Boss • Niv. 10,☠ Raid-Boss-Bau • St. 10,☠ Antre de Boss • Niv. 10
-DEATH_SUBTITLE,Тіло й дух виснажено. Поверніться на хутір щоб відновити сили.,Body and spirit are spent. Return to the village to recover your strength.,Ciało i duch osłabły. Wróć do osady aby odzyskać siły.,Trupul și duhul sunt sleite. Întoarce-te în sat să-ți refaci puterile.,Körper und Geist sind erschöpft. Kehre ins Dorf zurück um Kraft zu schöpfen.,Corps et esprit sont épuisés. Retournez au village pour reprendre des forces.
+DEATH_SUBTITLE,Тіло й дух виснажено — час відновити сили.,Body and spirit are spent — time to recover your strength.,Ciało i duch osłabły — czas odzyskać siły.,Trupul și duhul sunt sleite — e timpul să-ți refaci puterile.,Körper und Geist sind erschöpft — Zeit Kraft zu schöpfen.,Corps et esprit sont épuisés — il est temps de reprendre des forces.
 DEATH_RESPAWNED_MSG,✦ Сили відновлено на хуторі,✦ Strength restored at the village,✦ Siły odzyskane w osadzie,✦ Puterile refăcute în sat,✦ Kräfte im Dorf wiederhergestellt,✦ Forces restaurées au village
 
 # --- ЕКРАН ЗАВАНТАЖЕННЯ ТА ПІДКАЗКИ ---

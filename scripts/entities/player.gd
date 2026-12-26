@@ -92,6 +92,8 @@ const PIXELS_PER_METER: float = 64.0
 const STAT_FLUSH_INTERVAL_SEC: float = 1.0
 const INPUT_BUFFER_WINDOW_SEC: float = 0.16
 const TURNAROUND_ACCEL_MULTIPLIER: float = 2.2
+const CAMERA_TURN_DEADZONE_PX: float = 110.0
+const CAMERA_LOOK_MAX_SPEED: float = 135.0
 
 var is_attacking: bool = false
 var is_gathering: bool = false
@@ -115,6 +117,9 @@ var _pending_walk_px: float = 0.0
 var _stat_flush_timer: float = 0.0
 var _overhead_hp_trail: TrailingBarOverlay = null
 var _camera_look_offset_x: float = 0.0
+var _camera_look_vel: float = 0.0
+var _camera_look_dir: float = 1.0
+var _camera_turn_accum_px: float = 0.0
 var _respawn_invuln_timer: float = 0.0
 var _hp_regen_emit_accum: float = 0.0
 var _mp_regen_emit_accum: float = 0.0
@@ -181,31 +186,51 @@ func snap_camera_immediately() -> void:
 	if camera == null or not is_instance_valid(camera):
 		return
 	_camera_look_offset_x = 0.0
+	_camera_look_vel = 0.0
+	_camera_turn_accum_px = 0.0
+	_camera_look_dir = _get_facing_dir()
 	camera.offset.x = 0.0
 	camera.make_current()
 	camera.align()
 	camera.reset_smoothing()
 	camera.force_update_scroll()
 
-## Плавний ААА look-ahead камери в бік руху героя, щоб завчасно бачити ворогів і босів попереду
+## Шовковий ААА look-ahead камери з мертвою зоною розвороту (110 px) і плавним розгоном/гальмуванням
 func _update_camera_look_ahead(delta: float) -> void:
 	if camera == null or not is_instance_valid(camera):
 		return
 	if camera_look_ahead_px <= 0.5:
 		if not is_zero_approx(_camera_look_offset_x):
 			_camera_look_offset_x = 0.0
+			_camera_look_vel = 0.0
 			camera.offset.x = 0.0
 		return
 
-	var target_x: float = _camera_look_offset_x
+	# Перемикаємо напрямок камери лише після реального пробігу в новий бік (ігноруємо тупцювання A↔D на місці)
 	if absf(velocity.x) > 35.0:
-		target_x = signf(velocity.x) * camera_look_ahead_px
+		var move_dir: float = signf(velocity.x)
+		if move_dir == _camera_look_dir:
+			_camera_turn_accum_px = 0.0
+		else:
+			_camera_turn_accum_px += absf(velocity.x) * delta
+			if _camera_turn_accum_px >= CAMERA_TURN_DEADZONE_PX:
+				_camera_look_dir = move_dir
+				_camera_turn_accum_px = 0.0
 	else:
-		# У спокої камера м'яко лишається з легким зміщенням у бік погляду героя
-		target_x = _get_facing_dir() * (camera_look_ahead_px * 0.42)
+		_camera_turn_accum_px = maxf(0.0, _camera_turn_accum_px - 220.0 * delta)
 
-	var smooth_speed: float = 2.8 if absf(velocity.x) > 35.0 else 1.5
-	_camera_look_offset_x = lerpf(_camera_look_offset_x, target_x, 1.0 - exp(-smooth_speed * delta))
+	var target_x: float = _camera_look_dir * camera_look_ahead_px
+	var diff: float = target_x - _camera_look_offset_x
+	if absf(diff) < 0.25 and absf(_camera_look_vel) < 1.0:
+		_camera_look_offset_x = target_x
+		_camera_look_vel = 0.0
+		camera.offset.x = _camera_look_offset_x
+		return
+
+	# Плавний S-curve розгін і гальмування з м'якою стелею швидкості (без різких ривків для очей)
+	var desired_vel: float = clampf(diff * 2.0, -CAMERA_LOOK_MAX_SPEED, CAMERA_LOOK_MAX_SPEED)
+	_camera_look_vel = lerpf(_camera_look_vel, desired_vel, 1.0 - exp(-4.8 * delta))
+	_camera_look_offset_x += _camera_look_vel * delta
 	camera.offset.x = _camera_look_offset_x
 
 ## Підключення або автоматичне створення компонента досвіду та рівнів

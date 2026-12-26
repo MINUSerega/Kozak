@@ -21,6 +21,7 @@
 
 [node name="World" type="Node2D" unique_id=1162491093]
 script = ExtResource("1_2o6r5")
+world_right_limit = 0
 spawn_default_village_npcs = false
 spawn_default_resource_nodes = false
 

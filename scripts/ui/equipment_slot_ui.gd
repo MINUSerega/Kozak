@@ -3,7 +3,9 @@ class_name EquipmentSlotUI
 
 ## Сигнал одягання предмета перетягуванням з інвентарю на цей слот
 signal equip_drop_requested(inventory_index: int, target_slot: int)
-## Сигнал зняття одягненого предмета кліком/тапом
+## Сигнал вибору одягненого предмета лівим кліком / тапом для перегляду картки
+signal equip_slot_selected(slot_type: int)
+## Сигнал зняття одягненого предмета правим кліком / подвійним кліком / подвійним тапом
 signal unequip_requested(slot_type: int)
 
 const SLOT_FRAME_PATH: String = "res://ui/sprites/slot_ink.png"
@@ -13,6 +15,7 @@ const SLOT_SIZE: Vector2 = Vector2(50.0, 50.0)
 @export var slot_caption: String = "Зброя"
 @export var empty_icon_path: String = ""
 var equipped_item: EquipmentData = null
+var is_selected: bool = false
 
 var _default_slot_tex: Texture2D = null
 var _rarity_bg: ColorRect = null
@@ -115,9 +118,11 @@ func _build_children() -> void:
 	_enchant_label.hide()
 	add_child(_enchant_label)
 
-## Оновлення вигляду слота екіпірування (підтримує примарне відображення дворучної зброї у Лівій руці)
-func refresh_slot(item: EquipmentData, is_two_handed_ghost: bool = false) -> void:
+## Оновлення вигляду слота екіпірування (підтримує примарне відображення дворучної зброї у Лівій руці та підсвітку вибору)
+func refresh_slot(item: EquipmentData, is_two_handed_ghost: bool = false, selected: bool = false) -> void:
 	equipped_item = item
+	is_selected = selected and (item != null)
+	mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND if item != null else Control.CURSOR_ARROW
 	if _empty_label == null or _icon_rect == null or _enchant_label == null:
 		return
 
@@ -132,11 +137,12 @@ func refresh_slot(item: EquipmentData, is_two_handed_ghost: bool = false) -> voi
 			_icon_rect.modulate = Color(0.76, 0.72, 0.66, 0.42)
 			if _rarity_bg != null:
 				_rarity_bg.visible = false
-			if _rarity_border != null:
-				_rarity_border.visible = false
+			if _rarity_border != null and _rarity_border_style != null:
+				_rarity_border_style.border_color = UIPalette.GOLD_BRIGHT
+				_rarity_border.visible = is_selected
 			_enchant_label.hide()
 			tooltip_text = LocalizationManager.tf("SLOT_TWO_HANDED_TIP", [item.get_display_name(), slot_caption])
-			modulate = Color(0.92, 0.90, 0.86, 0.95)
+			modulate = Color(1.04, 1.02, 0.98, 0.98) if is_selected else Color(0.92, 0.90, 0.86, 0.95)
 			return
 
 		_icon_rect.modulate = Color.WHITE
@@ -145,8 +151,12 @@ func refresh_slot(item: EquipmentData, is_two_handed_ghost: bool = false) -> voi
 			texture = rarity_tex
 			if _rarity_bg != null:
 				_rarity_bg.visible = false
-			if _rarity_border != null:
-				_rarity_border.visible = false
+			if _rarity_border != null and _rarity_border_style != null:
+				if is_selected:
+					_rarity_border_style.border_color = UIPalette.GOLD_BRIGHT
+					_rarity_border.visible = true
+				else:
+					_rarity_border.visible = false
 		else:
 			if _default_slot_tex != null:
 				texture = _default_slot_tex
@@ -154,7 +164,7 @@ func refresh_slot(item: EquipmentData, is_two_handed_ghost: bool = false) -> voi
 				_rarity_bg.color = ItemData.get_rarity_bg_color(item.rarity)
 				_rarity_bg.visible = true
 			if _rarity_border != null and _rarity_border_style != null:
-				_rarity_border_style.border_color = ItemData.get_rarity_border_color(item.rarity)
+				_rarity_border_style.border_color = UIPalette.GOLD_BRIGHT if is_selected else ItemData.get_rarity_border_color(item.rarity)
 				_rarity_border.visible = true
 		if item.enchant_level > 0:
 			_enchant_label.text = "+%d" % item.enchant_level
@@ -166,7 +176,7 @@ func refresh_slot(item: EquipmentData, is_two_handed_ghost: bool = false) -> voi
 			ItemData.get_rarity_label_uk(item.rarity),
 			slot_caption
 		])
-		modulate = Color.WHITE
+		modulate = Color(1.06, 1.04, 1.0, 1.0) if is_selected else Color.WHITE
 	else:
 		if _default_slot_tex != null:
 			texture = _default_slot_tex
@@ -190,14 +200,20 @@ func _gui_input(event: InputEvent) -> void:
 		return
 	if event is InputEventMouseButton:
 		var mb: InputEventMouseButton = event as InputEventMouseButton
-		if mb.pressed and (mb.button_index == MOUSE_BUTTON_RIGHT or (mb.button_index == MOUSE_BUTTON_LEFT and mb.double_click)):
-			unequip_requested.emit(slot_type)
-			accept_event()
+		if mb.pressed:
+			if mb.button_index == MOUSE_BUTTON_RIGHT or (mb.button_index == MOUSE_BUTTON_LEFT and mb.double_click):
+				unequip_requested.emit(slot_type)
+				accept_event()
+			elif mb.button_index == MOUSE_BUTTON_LEFT:
+				equip_slot_selected.emit(slot_type)
 	elif event is InputEventScreenTouch:
 		var touch: InputEventScreenTouch = event as InputEventScreenTouch
-		if touch.pressed and touch.double_tap:
-			unequip_requested.emit(slot_type)
-			accept_event()
+		if touch.pressed:
+			if touch.double_tap:
+				unequip_requested.emit(slot_type)
+				accept_event()
+			else:
+				equip_slot_selected.emit(slot_type)
 
 func _get_drag_data(_at_position: Vector2) -> Variant:
 	if equipped_item == null:

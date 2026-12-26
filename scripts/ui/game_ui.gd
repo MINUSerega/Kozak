@@ -68,6 +68,7 @@ extends CanvasLayer
 var player_node: Player = null
 var game_paused: bool = false
 var selected_slot_index: int = -1
+var selected_equip_slot: int = -1
 var _fps_timer: float = 0.0
 var _adaptive_hud_idle_timer: float = 0.0
 var _adaptive_hud_dimmed: bool = false
@@ -552,6 +553,7 @@ func _setup_dynamic_ui_panels() -> void:
 			_item_action_card = ItemActionCard.instantiate_scene()
 			_inventory_dock.add_child(_item_action_card)
 		_item_action_card.equip_requested.connect(_on_equip_requested)
+		_item_action_card.unequip_requested.connect(_on_unequip_requested)
 		_item_action_card.use_requested.connect(_on_use_requested)
 		_item_action_card.hotbar_assign_requested.connect(_on_hotbar_assign_requested)
 		_item_action_card.drop_requested.connect(_on_drop_requested)
@@ -561,6 +563,7 @@ func _setup_dynamic_ui_panels() -> void:
 		if _character_window == null:
 			_character_window = CharacterWindow.instantiate_scene()
 			_inventory_dock.add_child(_character_window)
+		_character_window.equip_slot_selected.connect(_on_equip_slot_selected)
 		_character_window.unequip_requested.connect(_on_unequip_requested)
 		_character_window.equip_drop_requested.connect(_on_equip_drop_requested)
 		_character_window.allocate_stat_requested.connect(_on_allocate_stat_requested)
@@ -884,6 +887,10 @@ func _exit_tree() -> void:
 func _on_language_changed(_locale: String) -> void:
 	_apply_ui_localization()
 	_refresh_all_ui()
+	if selected_equip_slot >= 0 and _item_action_card != null and _item_action_card.visible and player_node != null and is_instance_valid(player_node):
+		var eq_now: EquipmentData = player_node.equipped_items.get(selected_equip_slot) as EquipmentData
+		if eq_now != null:
+			_item_action_card.show_equipped_item(selected_equip_slot, eq_now)
 
 func _apply_ui_localization() -> void:
 	if _btn_daily_open != null:
@@ -1609,11 +1616,14 @@ func _select_inventory_slot(slot_index: int) -> void:
 	if player_node == null or not is_instance_valid(player_node):
 		return
 
+	selected_equip_slot = -1
 	if slot_index < 0 or slot_index >= player_node.inventory.size():
 		selected_slot_index = -1
 		if _item_action_card != null:
 			_item_action_card.close_card()
 		update_inventory_visuals()
+		if _character_window != null:
+			_character_window.refresh_from_player(player_node, -1)
 		return
 
 	selected_slot_index = slot_index
@@ -1622,6 +1632,45 @@ func _select_inventory_slot(slot_index: int) -> void:
 		var eq_cmp: EquipmentData = player_node.get_equipped_for_comparison(sel_item as EquipmentData) if sel_item is EquipmentData else null
 		_item_action_card.show_item(slot_index, sel_item, eq_cmp)
 	update_inventory_visuals()
+	if _character_window != null:
+		_character_window.refresh_from_player(player_node, -1)
+
+## Вибір уже одягненого предмета у вікні Персонажа для перегляду його характеристик та зняття
+func _on_equip_slot_selected(slot_type: int) -> void:
+	if player_node == null or not is_instance_valid(player_node):
+		return
+
+	var effective_slot: int = slot_type
+	var eq_item: EquipmentData = player_node.equipped_items.get(slot_type) as EquipmentData
+	if eq_item == null and slot_type == EquipmentData.EquipmentSlot.OFFHAND:
+		var two_h: EquipmentData = player_node.get_two_handed_weapon()
+		if two_h != null:
+			eq_item = two_h
+			effective_slot = EquipmentData.EquipmentSlot.WEAPON
+
+	if eq_item == null:
+		selected_equip_slot = -1
+		if _item_action_card != null:
+			_item_action_card.close_card()
+		if _character_window != null:
+			_character_window.refresh_from_player(player_node, -1)
+		return
+
+	# Повторний клік по вже відкритому одягненому слоту закриває картку
+	if selected_equip_slot == effective_slot and _item_action_card != null and _item_action_card.visible:
+		selected_equip_slot = -1
+		_item_action_card.close_card()
+		if _character_window != null:
+			_character_window.refresh_from_player(player_node, -1)
+		return
+
+	selected_slot_index = -1
+	selected_equip_slot = effective_slot
+	if _item_action_card != null:
+		_item_action_card.show_equipped_item(effective_slot, eq_item)
+	update_inventory_visuals()
+	if _character_window != null:
+		_character_window.refresh_from_player(player_node, selected_equip_slot)
 
 ## Оновлення відображення всіх слотів інвентарю (8 колонок, пошук, фільтри, підсвітка вибору)
 func update_inventory_visuals() -> void:
@@ -1702,6 +1751,10 @@ func _apply_character_panel_state(is_open: bool) -> void:
 		_character_window.visible = is_open
 	if _inventory_window != null:
 		_inventory_window.set_character_panel_open(is_open)
+	if not is_open and selected_equip_slot >= 0:
+		selected_equip_slot = -1
+		if _item_action_card != null:
+			_item_action_card.close_card()
 
 ## Застосовує правий відступ і єдину відстань між усіма вікнами інвентарної групи
 func _apply_inventory_dock_layout() -> void:
@@ -1723,7 +1776,11 @@ func _refresh_all_ui() -> void:
 	if _quest_window != null and _quest_window.visible:
 		_quest_window.refresh_quests()
 	if _character_window != null and player_node != null:
-		_character_window.refresh_from_player(player_node)
+		if selected_equip_slot >= 0 and not (player_node.equipped_items.get(selected_equip_slot) is EquipmentData):
+			selected_equip_slot = -1
+			if _item_action_card != null:
+				_item_action_card.close_card()
+		_character_window.refresh_from_player(player_node, selected_equip_slot)
 	if _side_menu_drawer != null and _side_menu_drawer.is_menu_open() and player_node != null:
 		_side_menu_drawer.refresh_from_player(player_node)
 
@@ -1745,6 +1802,7 @@ func _on_equip_requested(slot_index: int) -> void:
 	if player_node != null and is_instance_valid(player_node):
 		if player_node.equip_from_inventory(slot_index):
 			selected_slot_index = -1
+			selected_equip_slot = -1
 			if _item_action_card != null:
 				_item_action_card.close_card()
 			_refresh_all_ui()
@@ -1770,18 +1828,23 @@ func _on_drop_requested(slot_index: int) -> void:
 	if player_node != null and is_instance_valid(player_node):
 		if player_node.drop_from_inventory(slot_index):
 			selected_slot_index = -1
+			selected_equip_slot = -1
 			if _item_action_card != null:
 				_item_action_card.close_card()
 			_refresh_all_ui()
 
 func _on_item_card_closed() -> void:
 	selected_slot_index = -1
+	selected_equip_slot = -1
 	update_inventory_visuals()
+	if _character_window != null and player_node != null and is_instance_valid(player_node):
+		_character_window.refresh_from_player(player_node, -1)
 
 func _on_equip_drop_requested(slot_index: int, target_slot: int) -> void:
 	if player_node != null and is_instance_valid(player_node):
 		if player_node.equip_from_inventory_to_slot(slot_index, target_slot):
 			selected_slot_index = -1
+			selected_equip_slot = -1
 			if _item_action_card != null:
 				_item_action_card.close_card()
 			_refresh_all_ui()
@@ -1790,6 +1853,7 @@ func _on_item_swap_requested(from_index: int, to_index: int) -> void:
 	if player_node != null and is_instance_valid(player_node):
 		if player_node.swap_inventory_items(from_index, to_index):
 			selected_slot_index = -1
+			selected_equip_slot = -1
 			if _item_action_card != null:
 				_item_action_card.close_card()
 			_refresh_all_ui()
@@ -1818,6 +1882,7 @@ func _on_delete_modal_confirmed(indices: Array[int], is_partial_stack: bool, qty
 func _on_sort_requested(sort_mode: int, descending: bool) -> void:
 	if player_node != null and is_instance_valid(player_node):
 		selected_slot_index = -1
+		selected_equip_slot = -1
 		if _item_action_card != null:
 			_item_action_card.close_card()
 		player_node.sort_inventory(sort_mode, descending)
@@ -1825,7 +1890,14 @@ func _on_sort_requested(sort_mode: int, descending: bool) -> void:
 
 func _on_unequip_requested(slot_type: int) -> void:
 	if player_node != null and is_instance_valid(player_node):
-		player_node.unequip_to_inventory(slot_type)
+		var effective_slot: int = slot_type
+		if slot_type == EquipmentData.EquipmentSlot.OFFHAND and not player_node.equipped_items.has(slot_type) and player_node.get_two_handed_weapon() != null:
+			effective_slot = EquipmentData.EquipmentSlot.WEAPON
+		if player_node.unequip_to_inventory(slot_type):
+			if selected_equip_slot == effective_slot or selected_equip_slot == slot_type:
+				selected_equip_slot = -1
+				if _item_action_card != null:
+					_item_action_card.close_card()
 		_refresh_all_ui()
 
 func _on_allocate_stat_requested(stat_name: String) -> void:
@@ -1998,6 +2070,7 @@ func toggle_inventory() -> void:
 		UIPalette.animate_window_open(windows, _inventory_dock)
 	else:
 		selected_slot_index = -1
+		selected_equip_slot = -1
 		if _inventory_window != null:
 			_inventory_window.reset_search_focus()
 			_inventory_window.clear_trash_selection()
@@ -2030,7 +2103,7 @@ func _on_health_changed(new_health: float) -> void:
 			_player_hp_trail.set_health_value(new_health, max_hp_now)
 		_update_hp_label(new_health, max_hp_now)
 	if _character_window != null and windows != null and windows.visible and player_node != null:
-		_character_window.refresh_from_player(player_node)
+		_character_window.refresh_from_player(player_node, selected_equip_slot)
 
 func _on_mana_changed(new_mana: float, max_mp: float) -> void:
 	if mana_bar != null:
@@ -2068,15 +2141,16 @@ func _on_experience_changed(_cur_xp: int, _next_xp: int) -> void:
 	_wake_adaptive_hud()
 	_refresh_hud_info()
 	if _character_window != null and windows != null and windows.visible and player_node != null:
-		_character_window.refresh_from_player(player_node)
+		_character_window.refresh_from_player(player_node, selected_equip_slot)
 
 func _on_stats_changed() -> void:
 	if _character_window != null and windows != null and windows.visible and player_node != null:
-		_character_window.refresh_from_player(player_node)
+		_character_window.refresh_from_player(player_node, selected_equip_slot)
 
 func _on_player_died() -> void:
 	set_target_enemy(null)
 	selected_slot_index = -1
+	selected_equip_slot = -1
 	close_npc_windows()
 	if _codex_window != null and _codex_window.visible:
 		_codex_window.close_codex()

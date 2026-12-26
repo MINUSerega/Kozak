@@ -1,6 +1,8 @@
 extends PanelContainer
 class_name CharacterWindow
 
+## Сигнал вибору слота спорядження для перегляду картки одягненого предмета
+signal equip_slot_selected(slot_type: int)
 ## Сигнал зняття предмета зі слота екіпірування назад в інвентар
 signal unequip_requested(slot_type: int)
 ## Сигнал одягання предмета перетягуванням з інвентарю на слот або панель гравця
@@ -82,6 +84,7 @@ var _free_points_value_label: Label = null
 var _bonuses_vbox: VBoxContainer = null
 var _bonus_icon_tex: Texture2D = null
 var _last_player_ref: Player = null
+var _selected_equip_slot: int = -1
 
 # Кеш квадратних слотів екіпірування: { EquipmentSlot (int): EquipmentSlotUI }
 var _equip_slots: Dictionary = {}
@@ -131,6 +134,8 @@ func _bind_scene_nodes() -> bool:
 				var slot_ui: EquipmentSlotUI = child as EquipmentSlotUI
 				if not slot_ui.equip_drop_requested.is_connected(_on_equip_slot_drop):
 					slot_ui.equip_drop_requested.connect(_on_equip_slot_drop)
+				if not slot_ui.equip_slot_selected.is_connected(_on_equip_slot_selected):
+					slot_ui.equip_slot_selected.connect(_on_equip_slot_selected)
 				if not slot_ui.unequip_requested.is_connected(_on_equip_slot_unequip):
 					slot_ui.unequip_requested.connect(_on_equip_slot_unequip)
 				_equip_slots[slot_ui.slot_type] = slot_ui
@@ -179,7 +184,7 @@ func _exit_tree() -> void:
 func _on_language_changed(_locale: String) -> void:
 	apply_localization()
 	if _last_player_ref != null and is_instance_valid(_last_player_ref):
-		refresh_from_player(_last_player_ref)
+		refresh_from_player(_last_player_ref, _selected_equip_slot)
 
 func apply_localization() -> void:
 	if _header_label != null:
@@ -528,12 +533,16 @@ func _create_equip_slot(slot_id: int, caption: String, icon_path: String = "") -
 	slot_ui.slot_caption = caption
 	slot_ui.empty_icon_path = icon_path
 	slot_ui.equip_drop_requested.connect(_on_equip_slot_drop)
+	slot_ui.equip_slot_selected.connect(_on_equip_slot_selected)
 	slot_ui.unequip_requested.connect(_on_equip_slot_unequip)
 	_equip_slots[slot_id] = slot_ui
 	return slot_ui
 
 func _on_equip_slot_drop(inventory_index: int, target_slot: int) -> void:
 	equip_drop_requested.emit(inventory_index, target_slot)
+
+func _on_equip_slot_selected(slot_type: int) -> void:
+	equip_slot_selected.emit(slot_type)
 
 func _on_equip_slot_unequip(slot_type: int) -> void:
 	unequip_requested.emit(slot_type)
@@ -558,10 +567,11 @@ func _drop_data(_at_position: Vector2, data: Variant) -> void:
 		equip_drop_requested.emit(inv_idx, -1)
 
 ## Повне оновлення інтерфейсу персонажа з актуальних даних Player
-func refresh_from_player(player: Player) -> void:
+func refresh_from_player(player: Player, selected_equip_slot: int = -1) -> void:
 	if player == null or not is_instance_valid(player):
 		return
 	_last_player_ref = player
+	_selected_equip_slot = selected_equip_slot
 
 	var free_pts: int = player.experience.unspent_stat_points if player.experience != null else 0
 
@@ -575,11 +585,13 @@ func refresh_from_player(player: Player) -> void:
 		if slot_ui == null:
 			continue
 		if player.equipped_items.has(slot_id) and player.equipped_items[slot_id] is EquipmentData:
-			slot_ui.refresh_slot(player.equipped_items[slot_id] as EquipmentData, false)
+			var is_sel: bool = (selected_equip_slot >= 0 and slot_id == selected_equip_slot)
+			slot_ui.refresh_slot(player.equipped_items[slot_id] as EquipmentData, false, is_sel)
 		elif slot_id == EquipmentData.EquipmentSlot.OFFHAND and two_handed_wpn != null:
-			slot_ui.refresh_slot(two_handed_wpn, true)
+			var is_ghost_sel: bool = (selected_equip_slot == EquipmentData.EquipmentSlot.WEAPON)
+			slot_ui.refresh_slot(two_handed_wpn, true, is_ghost_sel)
 		else:
-			slot_ui.refresh_slot(null, false)
+			slot_ui.refresh_slot(null, false, false)
 
 	# Оновлення первинних атрибутів та лічильника вільних очок
 	if _free_points_value_label != null:
