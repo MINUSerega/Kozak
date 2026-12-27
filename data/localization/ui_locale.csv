@@ -445,9 +445,12 @@ INV_FULL_NOTICE,Сумка повна — звільніть місце,Bag is f
 SET_HIT_SPARKS,Іскри при влучанні,Hit Sparks,Iskry przy trafieniu,Scântei la lovitură,Trefferfunken,Étincelles d'impact
 SET_DESC_HIT_SPARKS,"Показувати іскри при влучанні ударів у бою. Можна вимкнути для чистішого кадру або вищої продуктивності.","Show spark particles on combat hits. Disable for a cleaner screen or better performance.","Pokazuj iskry przy trafieniach w walce. Możesz wyłączyć dla czystszego ekranu lub lepszej wydajności.","Afișează scântei la loviturile din luptă. Poți dezactiva pentru un ecran mai curat sau performanță mai bună.","Zeigt Funken bei Kampftreffern. Für ein ruhigeres Bild oder höhere Leistung deaktivierbar.","Affiche des étincelles lors des coups en combat. Désactivez pour un écran plus épuré ou de meilleures performances."
 HOTBAR_EMPTY_TIP,"Слот [%d] — порожній\nПеретягніть сюди зілля з інвентарю","Slot [%d] — empty\nDrag a potion from inventory here","Slot [%d] — pusty\nPrzeciągnij tu miksturę z ekwipunku","Slot [%d] — gol\nTrage o poțiune din inventar aici","Slot [%d] — leer\nTrank aus dem Inventar hierher ziehen","Emplacement [%d] — vide\nGlissez une potion depuis l'inventaire"
-HOTBAR_ITEM_TIP,"%s ×%d\n[%d] або клік — використати • ПКМ — очистити","%s ×%d\n[%d] or click — use • RMB — clear","%s ×%d\n[%d] lub klik — użyj • PPM — wyczyść","%s ×%d\n[%d] sau click — folosește • Click dr. — șterge","%s ×%d\n[%d] oder Klick — benutzen • RMT — leeren","%s ×%d\n[%d] ou clic — utiliser • Clic dr. — vider"
-HOTBAR_EMPTY_COUNT_TIP,"%s (закінчилось)\n[%d] • ПКМ — очистити слот","%s (out of stock)\n[%d] • RMB — clear slot","%s (brak w plecaku)\n[%d] • PPM — wyczyść slot","%s (epuizat)\n[%d] • Click dr. — șterge slotul","%s (aufgebraucht)\n[%d] • RMT — Slot leeren","%s (épuisé)\n[%d] • Clic dr. — vider l'emplacement"
-CARD_BTN_HOTBAR,На панель (1–6),Add to Hotbar (1–6),Na pasek (1–6),Pe bară (1–6),Auf Leiste (1–6),Barre rapide (1–6)
+HOTBAR_ITEM_TIP,"%s ×%d\n[%d] або клік — використати\nПеретягніть за межі панелі, щоб прибрати",,,,,
+HOTBAR_EMPTY_COUNT_TIP,"%s (закінчилось)\n[%d] • Перетягніть за межі панелі, щоб прибрати",,,,,
+HOTBAR_AUTO_POTION_TIP,"%s ×%d\n[%d] / ЛКМ — випити • %s\nПеретягніть за межі панелі, щоб прибрати",,,,,
+HOTBAR_AUTO_ON,"Авто: УВІМК (ПКМ — вимк.)",,,,,
+HOTBAR_AUTO_OFF,"Авто: ВИМК (ПКМ — увімк.)",,,,,
+CARD_BTN_HOTBAR,"На панель (1–0)",,,,,
 
 # --- ЖУРНАЛ КВЕСТІВ ---
 QST_JOURNAL_TITLE,ЖУРНАЛ КВЕСТІВ,QUEST JOURNAL,DZIENNIK ZADAŃ,JURNAL DE MISIUNI,QUEST-TAGEBUCH,JOURNAL DES QUÊTES
@@ -569,7 +572,7 @@ SKILL_NO_MANA,Недостатньо MP,Not enough MP,Za mało MP,Mană insufici
 SKILL_MASTERY_UP_MSG,✦ Володіння клинками підвищено до Рів.%d! (+1 очко навичок),✦ Blade Mastery reached Lv.%d! (+1 Skill Point),✦ Biegłość ostrza osiągnęła Poz.%d! (+1 pkt),✦ Măiestria lamei a ajuns la Niv.%d! (+1 punct),✦ Klingenkunde erreichte St.%d! (+1 Punkt),✦ Maîtrise des lames Niv.%d ! (+1 point)
 SKILL_UNLOCKED_MSG,✦ Відкрито нову навичку: %s!,✦ New skill unlocked: %s!,✦ Odblokowano umiejętność: %s!,✦ Abilitate nouă deblocată: %s!,✦ Neue Fähigkeit freigeschaltet: %s!,✦ Nouvelle compétence : %s !
 SKILL_ASSIGNED_HOTBAR_MSG,✦ «%s» додано на панель [%d],✦ «%s» added to Hotbar [%d],✦ «%s» dodano na pasek [%d],✦ «%s» adăugat pe bară [%d],✦ «%s» auf Leiste [%d] gelegt,✦ « %s » placé en [%d]
-HOTBAR_SKILL_TIP,%s (Ранг %d • %d MP) — клавіша [%d] (ПКМ прибрати),%s (Rank %d • %d MP) — key [%d] (RMB clear),%s (Ranga %d • %d MP) — klawisz [%d] (PPM usuń),%s (Rang %d • %d MP) — tasta [%d] (Click dr. șterge),%s (Rang %d • %d MP) — Taste [%d] (RMT entfernen),%s (Rang %d • %d MP) — touche [%d] (Clic d. retirer)
+HOTBAR_SKILL_TIP,"%s (Ранг %d • %d MP) — клавіша [%d]\nПеретягніть за межі панелі, щоб прибрати",,,,,
 skill_skl_0001_name,Розсікаючий удар,Heavy Cleave,Potężne Cięcie,Lovitură Puternică,Schwerer Hieb,Fente puissante
 skill_skl_0001_desc,Потужний рублячий замах клинком попереду героя з підвищеним шансом критичного удару.,A heavy forward cleave with increased critical strike chance.,Potężne cięcie przed bohaterem ze zwiększoną szansą na krytyk.,O lovitură puternică în față cu șansă sporită de critic.,Ein mächtiger Hieb nach vorn mit erhöhter Krit-Chance.,Une puissante taille vers l'avant aux chances critiques accrues.
 skill_skl_0002_name,Вихор шаблі,Whirlwind Slash,Wir Szabli,Vârtej de Sabie,Klingenwirbel,Tourbillon de sabre
@@ -613,7 +616,7 @@ DEATH_RESPAWNED_MSG,✦ Сили відновлено на хуторі,✦ Stre
 # --- ЕКРАН ЗАВАНТАЖЕННЯ ТА ПІДКАЗКИ ---
 LOAD_TITLE,Завантаження...,Loading...,Ładowanie...,Se încarcă...,Wird geladen...,Chargement...
 LOAD_TIP_0,Порада: натисніть [F] щоб підбирати лут із землі або викличте супутника клавішею [P].,Tip: press [F] to pick up loot from the ground or summon your pet with [P].,Wskazówka: naciśnij [F] aby podnosić łupy lub wezwij towarzysza klawiszem [P].,Sfat: apasă [F] pentru a ridica prada sau cheamă însoțitorul cu tasta [P].,Tipp: Drücke [F] zum Aufheben von Beute oder rufe deinen Gefährten mit [P].,Astuce : appuyez sur [F] pour ramasser le butin ou appelez votre familier avec [P].
-LOAD_TIP_1,Порада: перетягніть активні навички з вікна [U] та зілля з інвентарю на панель [1–6].,Tip: drag active skills from [U] and potions from your bag onto the [1–6] hotbar.,Wskazówka: przeciągnij umiejętności z [U] i mikstury na pasek [1–6].,Sfat: trage abilitățile din [U] și poțiunile pe bara rapidă [1–6].,Tipp: Ziehe aktive Fähigkeiten aus [U] und Tränke auf die Leiste [1–6].,Astuce : glissez vos compétences [U] et potions sur la barre rapide [1–6].
+LOAD_TIP_1,"Порада: перетягніть активні навички з вікна [U] та зілля з інвентарю на панель [1–0].",,,,,
 LOAD_TIP_2,Порада: у Шинкарки Соломії можна зварити ситний Куліш та Узвар для тривалих бафів.,Tip: Innkeeper Solomiya cooks hearty Kulish and Uzvar granting lasting buffs.,Wskazówka: u Karczmarki Solomii ugotujesz sycący Kulisz i Uzwar z długimi bonusami.,Sfat: la Hangița Solomia poți găti Culiș și Uzvar pentru bonusuri de durată.,Tipp: Wirtin Solomija kocht herzhaften Kulisch und Uzwar für anhaltende Boni.,Astuce : Solomiya prépare du Koulich et de l'Ouzvar offrant des bonus durables.
 LOAD_TIP_3,Порада: Мольфар Орест готує бойові еліксири Сили та Кам'яної Шкіри проти Рейд-Босів.,Tip: Molfar Orest brews Strength and Stone Skin elixirs for Raid Boss fights.,Wskazówka: Molfar Orest warzy eliksiry Siły i Kamiennej Skóry na walki z Bossami.,Sfat: Molfar Orest prepară elixire de Forță și Piele de Piatră pentru Raid Boși.,Tipp: Molfar Orest braut Stärke- und Steinhaut-Elixiere für Raid-Boss-Kämpfe.,Astuce : le Molfar Orest brasse des élixirs de Force et Peau de Pierre contre les Boss.
 LOAD_TIP_4,Порада: Коваль Богдан безпечно заточує спорядження до +3 без ризику зламати річ.,Tip: Blacksmith Bohdan safely enchants gear up to +3 with no risk of breaking.,Wskazówka: Kowal Bohdan bezpiecznie ulepsza sprzęt do +3 bez ryzyka zniszczenia.,Sfat: Fierarul Bohdan îmbunătățește sigur echipamentul până la +3 fără risc.,Tipp: Schmied Bohdan verzaubert Ausrüstung bis +3 völlig ohne Bruchrisiko.,Astuce : le Forgeron Bohdan enchante sûrement votre équipement jusqu'à +3.
@@ -624,3 +627,8 @@ SAVE_SUMMARY_FMT,Рівень %d • %s,Level %d • %s,Poziom %d • %s,Nivel %
 SAVE_SLOT_FALLBACK_FMT,Збереження #%d,Save #%d,Zapis #%d,Salvare #%d,Spielstand #%d,Sauvegarde #%d
 CODEX_PREFIX,КОДЕКС,CODEX,KODEKS,CODEX,KODEX,CODEX
 INV_DROP_ZONE_HINT,Відпусти тут щоб викинути предмет на землю,Drop here to discard item onto the ground,Upuść tutaj aby wyrzucić przedmiot na ziemię,Lasă aici pentru a arunca obiectul pe jos,Hier loslassen um Gegenstand abzulegen,Déposez ici pour jeter l'objet au sol
+SET_AUTO_POTION_HEADER,"Авто-зілля (Панель 1–0)",,,,,
+SET_AUTO_HP_THRESHOLD,"Поріг Авто-ХП (Здоров'я)",,,,,
+SET_AUTO_MP_THRESHOLD,"Поріг Авто-МП (Мана)",,,,,
+SET_DESC_AUTO_HP,"Автоматично випиває зілля здоров'я (коли Авто-ХП увімкнено ПКМ на панелі), щойно ХП падає нижче вказаного відсотка.",,,,,
+SET_DESC_AUTO_MP,"Автоматично випиває зілля мани (коли Авто-МП увімкнено ПКМ на панелі), щойно МП падає нижче вказаного відсотка.",,,,,

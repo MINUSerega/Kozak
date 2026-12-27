@@ -62,6 +62,8 @@ var language: String = "uk"
 var adaptive_hud: bool = false
 var show_tutorial_hints: bool = true
 var screen_shake_enabled: bool = true
+var auto_hp_threshold_percent: int = 80
+var auto_mp_threshold_percent: int = 70
 
 # --- ЗВУК ---
 var master_volume: float = 1.0
@@ -174,6 +176,8 @@ func load_settings() -> void:
 	adaptive_hud = bool(cfg.get_value("general", "adaptive_hud", false))
 	show_tutorial_hints = bool(cfg.get_value("general", "show_tutorial_hints", true))
 	screen_shake_enabled = bool(cfg.get_value("general", "screen_shake_enabled", true))
+	auto_hp_threshold_percent = clampi(int(cfg.get_value("general", "auto_hp_threshold_percent", 80)), 10, 95)
+	auto_mp_threshold_percent = clampi(int(cfg.get_value("general", "auto_mp_threshold_percent", 70)), 10, 95)
 
 	master_volume = clampf(float(cfg.get_value("audio", "master_volume", 1.0)), 0.0, 1.0)
 	music_volume = clampf(float(cfg.get_value("audio", "music_volume", 0.8)), 0.0, 1.0)
@@ -224,6 +228,8 @@ func save_settings() -> void:
 	cfg.set_value("general", "adaptive_hud", adaptive_hud)
 	cfg.set_value("general", "show_tutorial_hints", show_tutorial_hints)
 	cfg.set_value("general", "screen_shake_enabled", screen_shake_enabled)
+	cfg.set_value("general", "auto_hp_threshold_percent", auto_hp_threshold_percent)
+	cfg.set_value("general", "auto_mp_threshold_percent", auto_mp_threshold_percent)
 
 	cfg.set_value("audio", "master_volume", master_volume)
 	cfg.set_value("audio", "music_volume", music_volume)
@@ -270,6 +276,8 @@ func to_dict() -> Dictionary:
 		"adaptive_hud": adaptive_hud,
 		"show_tutorial_hints": show_tutorial_hints,
 		"screen_shake_enabled": screen_shake_enabled,
+		"auto_hp_threshold_percent": auto_hp_threshold_percent,
+		"auto_mp_threshold_percent": auto_mp_threshold_percent,
 		"master_volume": master_volume,
 		"music_volume": music_volume,
 		"sfx_volume": sfx_volume,
@@ -307,6 +315,8 @@ func from_dict(data: Dictionary, apply_immediately: bool = true) -> void:
 	adaptive_hud = bool(data.get("adaptive_hud", adaptive_hud))
 	show_tutorial_hints = bool(data.get("show_tutorial_hints", show_tutorial_hints))
 	screen_shake_enabled = bool(data.get("screen_shake_enabled", screen_shake_enabled))
+	auto_hp_threshold_percent = clampi(int(data.get("auto_hp_threshold_percent", auto_hp_threshold_percent)), 10, 95)
+	auto_mp_threshold_percent = clampi(int(data.get("auto_mp_threshold_percent", auto_mp_threshold_percent)), 10, 95)
 
 	master_volume = clampf(float(data.get("master_volume", master_volume)), 0.0, 1.0)
 	music_volume = clampf(float(data.get("music_volume", music_volume)), 0.0, 1.0)
@@ -352,6 +362,8 @@ func reset_to_defaults(save_immediately: bool = true) -> void:
 	adaptive_hud = false
 	show_tutorial_hints = true
 	screen_shake_enabled = true
+	auto_hp_threshold_percent = 80
+	auto_mp_threshold_percent = 70
 
 	master_volume = 1.0
 	music_volume = 0.8

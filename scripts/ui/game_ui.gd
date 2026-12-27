@@ -556,7 +556,6 @@ func _setup_dynamic_ui_panels() -> void:
 			_item_action_card = ItemActionCard.instantiate_scene()
 			_inventory_dock.add_child(_item_action_card)
 		_item_action_card.equip_requested.connect(_on_equip_requested)
-		_item_action_card.unequip_requested.connect(_on_unequip_requested)
 		_item_action_card.use_requested.connect(_on_use_requested)
 		_item_action_card.hotbar_assign_requested.connect(_on_hotbar_assign_requested)
 		_item_action_card.drop_requested.connect(_on_drop_requested)
@@ -2057,6 +2056,10 @@ func _input(event: InputEvent) -> void:
 					KEY_4, KEY_KP_4: hb_idx = 3
 					KEY_5, KEY_KP_5: hb_idx = 4
 					KEY_6, KEY_KP_6: hb_idx = 5
+					KEY_7, KEY_KP_7: hb_idx = 6
+					KEY_8, KEY_KP_8: hb_idx = 7
+					KEY_9, KEY_KP_9: hb_idx = 8
+					KEY_0, KEY_KP_0: hb_idx = 9
 				if hb_idx >= 0:
 					hud_hotbar.trigger_slot(hb_idx)
 					_wake_adaptive_hud()

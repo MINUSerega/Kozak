@@ -797,8 +797,12 @@ func _execute_boss_heavy_strike() -> void:
 
 	if _is_player_untargetable():
 		return
+	var dist_to_player: float = global_position.distance_to(player.global_position)
+	# Якщо гравець поруч — відчуває легкий поштовх землі від важкого удару РБ
+	if dist_to_player <= attack_range * 2.2 and player.has_method("add_camera_shake"):
+		player.call("add_camera_shake", 8.0 if dist_to_player <= attack_range * 1.25 else 4.5, 0.24)
 	# Якщо гравець встиг відбігти під час телеграфу — він чесно ухилився від важкого удару!
-	if global_position.distance_to(player.global_position) <= attack_range * 1.25:
+	if dist_to_player <= attack_range * 1.25:
 		var base_dmg: float = stats.get_stat("physical_damage") if stats != null else 30.0
 		var heavy_dmg: float = base_dmg * 1.65
 		var dmg_data: DamageData = DamageData.new(heavy_dmg, self, GameEnums.DamageType.PHYSICAL)
@@ -823,6 +827,8 @@ func _check_boss_phase_transitions() -> void:
 		attack_speed = _base_attack_speed * 1.12
 		move_speed = _base_move_speed * 1.10
 		_spawn_boss_shout(LocalizationManager.t("BOSS_PHASE_2_MSG"), Color(1.0, 0.72, 0.28, 1.0))
+		if player != null and is_instance_valid(player) and player.has_method("add_camera_shake"):
+			player.call("add_camera_shake", 6.5, 0.26)
 
 	# Фаза 3 (≤ 35% HP): Шаленство (+30% швидкість атаки, +25% швидкість руху, багряна аура)
 	if _boss_phase < 3 and hp_ratio <= 0.35:
@@ -833,6 +839,8 @@ func _check_boss_phase_transitions() -> void:
 		if sprite != null and not _boss_windup_active:
 			sprite.modulate = _boss_base_tint
 		_spawn_boss_shout(LocalizationManager.t("BOSS_PHASE_3_MSG"), Color(1.0, 0.32, 0.26, 1.0))
+		if player != null and is_instance_valid(player) and player.has_method("add_camera_shake"):
+			player.call("add_camera_shake", 8.0, 0.30)
 
 func _reset_boss_combat_state() -> void:
 	_boss_phase = 1

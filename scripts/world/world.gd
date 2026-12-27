@@ -16,7 +16,7 @@ signal region_changed(region_id: String, title_key: String, subtitle_key: String
 		build_parallax_layers = false
 
 @export_category("Параметри Чанків та Біомів")
-## Права межа камери та світу (збільшуй у міру домальовування нових локацій праворуч)
+## Права межа камери (0 = без обмеження праворуч; > 0 = точна права межа камери в пікселях)
 @export var world_right_limit: int = 12000
 ## Ширина одного віртуального монітора (чанку) у пікселях
 @export var chunk_width: float = 4000.0
@@ -99,8 +99,9 @@ func _ready() -> void:
 	_update_player_region(true)
 	if player is Player:
 		var p_node: Player = player as Player
-		if p_node.camera != null and world_right_limit > 0:
-			p_node.camera.limit_right = maxi(p_node.camera.limit_right, world_right_limit)
+		if p_node.camera != null:
+			# 0 у world_right_limit означає «без обмеження праворуч»; інакше застосовуємо точну межу світу
+			p_node.camera.limit_right = world_right_limit if world_right_limit > 0 else 10000000
 		p_node.snap_camera_immediately()
 		var ui_node: Node = get_tree().get_first_node_in_group("GameUI")
 		if ui_node != null and ui_node.has_method("bind_player"):

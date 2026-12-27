@@ -770,9 +770,9 @@ anchor_left = 0.5
 anchor_top = 1.0
 anchor_right = 0.5
 anchor_bottom = 1.0
-offset_left = -181.0
+offset_left = -297.0
 offset_top = -74.0
-offset_right = 181.0
+offset_right = 297.0
 offset_bottom = -10.0
 grow_horizontal = 2
 grow_vertical = 0
@@ -830,6 +830,38 @@ texture = ExtResource("37_slot_ink")
 expand_mode = 1
 script = ExtResource("35_hotbar_slot")
 slot_index = 5
+
+[node name="HotbarSlot7" type="TextureRect" parent="HUDHotbar/HotbarSlots" unique_id=1982041317]
+custom_minimum_size = Vector2(52, 52)
+layout_mode = 2
+texture = ExtResource("37_slot_ink")
+expand_mode = 1
+script = ExtResource("35_hotbar_slot")
+slot_index = 6
+
+[node name="HotbarSlot8" type="TextureRect" parent="HUDHotbar/HotbarSlots" unique_id=1982041318]
+custom_minimum_size = Vector2(52, 52)
+layout_mode = 2
+texture = ExtResource("37_slot_ink")
+expand_mode = 1
+script = ExtResource("35_hotbar_slot")
+slot_index = 7
+
+[node name="HotbarSlot9" type="TextureRect" parent="HUDHotbar/HotbarSlots" unique_id=1982041319]
+custom_minimum_size = Vector2(52, 52)
+layout_mode = 2
+texture = ExtResource("37_slot_ink")
+expand_mode = 1
+script = ExtResource("35_hotbar_slot")
+slot_index = 8
+
+[node name="HotbarSlot10" type="TextureRect" parent="HUDHotbar/HotbarSlots" unique_id=1982041320]
+custom_minimum_size = Vector2(52, 52)
+layout_mode = 2
+texture = ExtResource("37_slot_ink")
+expand_mode = 1
+script = ExtResource("35_hotbar_slot")
+slot_index = 9
 
 [node name="DeathScreen" type="Control" parent="." unique_id=936126744]
 visible = false

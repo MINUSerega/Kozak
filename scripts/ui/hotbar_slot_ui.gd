@@ -3,7 +3,9 @@ class_name HotbarSlotUI
 
 ## Сигнал активації слота (ЛКМ / тап або клавіша 1–6)
 signal slot_activated(slot_index: int)
-## Сигнал очищення слота (ПКМ або витягування за межі панелі)
+## Сигнал перемикання Авто-ХП / Авто-МП (ПКМ по банці здоров'я або мани)
+signal slot_auto_toggle_requested(slot_index: int)
+## Сигнал очищення слота (витягування за межі панелі)
 signal slot_clear_requested(slot_index: int)
 ## Сигнал прив'язки витратного предмета з інвентарю на цей слот
 signal item_assigned(slot_index: int, item_id: String)
@@ -22,14 +24,107 @@ var _cooldown_curtain: ColorRect = null
 var _cooldown_label: Label = null
 var _highlight_border: Panel = null
 var _highlight_style: StyleBoxFlat = null
+var _auto_ring: _AutoPerimeterOverlay = null
 
 var _bound_kind: String = ""
 var _bound_id: String = ""
 var _bound_item: ItemData = null
 var _bound_skill: SkillData = null
 var _bound_count: int = 0
+var _auto_enabled: bool = false
 var _is_drag_hovered: bool = false
 var _flash_tween: Tween = null
+
+## Анімована підсвітка периметра слота (синхронізоване золоте біжуче світло для Авто-ХП / Авто-МП)
+class _AutoPerimeterOverlay extends Control:
+	var _active: bool = false
+	var _primary_color: Color = UIPalette.GOLD_BRIGHT
+	var _spark_color: Color = Color(1.0, 0.97, 0.86, 1.0)
+	var _is_depleted: bool = false
+
+	func _ready() -> void:
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		set_process(false)
+		hide()
+
+	func configure(active: bool, depleted: bool) -> void:
+		_active = active
+		_is_depleted = depleted
+		_primary_color = UIPalette.GOLD_BRIGHT
+		_spark_color = Color(1.0, 0.97, 0.86, 1.0)
+		visible = _active
+		set_process(_active)
+		queue_redraw()
+
+	func _process(_delta: float) -> void:
+		if not _active or not is_visible_in_tree():
+			return
+		queue_redraw()
+
+	func _get_synced_phase() -> float:
+		var now_sec: float = float(Time.get_ticks_msec()) * 0.001
+		var speed: float = 0.14 if _is_depleted else 0.36
+		return fposmod(now_sec * speed, 1.0)
+
+	func _point_on_perimeter(t: float, r: Rect2) -> Vector2:
+		var u: float = fposmod(t, 1.0)
+		var perim: float = (r.size.x + r.size.y) * 2.0
+		var dist: float = u * perim
+		if dist <= r.size.x:
+			return Vector2(r.position.x + dist, r.position.y)
+		dist -= r.size.x
+		if dist <= r.size.y:
+			return Vector2(r.position.x + r.size.x, r.position.y + dist)
+		dist -= r.size.y
+		if dist <= r.size.x:
+			return Vector2(r.position.x + r.size.x - dist, r.position.y + r.size.y)
+		dist -= r.size.x
+		return Vector2(r.position.x, r.position.y + r.size.y - dist)
+
+	func _draw() -> void:
+		if not _active:
+			return
+		var inset: float = 1.5
+		var r: Rect2 = Rect2(Vector2(inset, inset), size - Vector2(inset * 2.0, inset * 2.0))
+		if r.size.x <= 4.0 or r.size.y <= 4.0:
+			return
+
+		var phase: float = _get_synced_phase()
+		var breath: float = 0.5 + 0.5 * sin(phase * TAU * 2.0)
+		if _is_depleted:
+			# Авто увімкнено, але банки закінчились — стриманий приглушений контур очікування
+			var pause_col: Color = Color(0.88, 0.66, 0.34, lerpf(0.32, 0.62, breath))
+			draw_rect(r, pause_col, false, 1.6, true)
+			return
+
+		# 1. М'яка дихаюча базова рамка + делікатне внутрішнє сяйво по контуру
+		var base_col: Color = Color(_primary_color.r, _primary_color.g, _primary_color.b, lerpf(0.45, 0.78, breath))
+		draw_rect(r, base_col, false, 2.0, true)
+		var inner_r: Rect2 = Rect2(r.position + Vector2(1.5, 1.5), r.size - Vector2(3.0, 3.0))
+		var glow_col: Color = Color(_primary_color.r, _primary_color.g, _primary_color.b, lerpf(0.14, 0.28, breath))
+		draw_rect(inner_r, glow_col, false, 1.5, true)
+
+		# 2. Дві симетричні світлові іскри, що плавно й синхронно біжать по периметру слота
+		const TRAIL_STEPS: int = 12
+		const TRAIL_SPAN: float = 0.22
+		for comet_idx: int in range(2):
+			var head_t: float = fposmod(phase + float(comet_idx) * 0.5, 1.0)
+			for s: int in range(TRAIL_STEPS):
+				var frac0: float = float(s) / float(TRAIL_STEPS)
+				var frac1: float = float(s + 1) / float(TRAIL_STEPS)
+				var p0: Vector2 = _point_on_perimeter(head_t - frac0 * TRAIL_SPAN, r)
+				var p1: Vector2 = _point_on_perimeter(head_t - frac1 * TRAIL_SPAN, r)
+				var fade: float = pow(1.0 - frac0, 1.8)
+				var seg_col: Color = _primary_color.lerp(_spark_color, pow(1.0 - frac0, 2.5))
+				seg_col.a = fade * 0.96
+				draw_line(p0, p1, seg_col, lerpf(1.2, 2.6, 1.0 - frac0), true)
+			var head_p: Vector2 = _point_on_perimeter(head_t, r)
+			draw_circle(head_p, 2.2, Color(_spark_color.r, _spark_color.g, _spark_color.b, 0.98))
+
+## Повертає цифру клавіші на слоті (1..9, 0 для 10-го слота)
+static func get_key_number(idx: int) -> int:
+	return (idx + 1) % 10
 
 func _ready() -> void:
 	custom_minimum_size = Vector2(52.0, 52.0)
@@ -85,6 +180,11 @@ func _ensure_visual_layers() -> void:
 		_highlight_border.hide()
 		add_child(_highlight_border)
 
+	if _auto_ring == null:
+		_auto_ring = _AutoPerimeterOverlay.new()
+		_auto_ring.name = "AutoPerimeterOverlay"
+		add_child(_auto_ring)
+
 	if _key_label == null:
 		_key_label = Label.new()
 		_key_label.name = "KeyLabel"
@@ -99,7 +199,7 @@ func _ensure_visual_layers() -> void:
 		_key_label.add_theme_color_override("font_color", UIPalette.GOLD_BRIGHT)
 		_key_label.add_theme_color_override("font_outline_color", UIPalette.TEXT_OUTLINE)
 		_key_label.add_theme_constant_override("outline_size", 3)
-		_key_label.text = str(slot_index + 1)
+		_key_label.text = str(get_key_number(slot_index))
 		add_child(_key_label)
 
 	if _count_label == null:
@@ -144,18 +244,21 @@ func set_empty() -> void:
 	_bound_item = null
 	_bound_skill = null
 	_bound_count = 0
+	_auto_enabled = false
+	if _auto_ring != null:
+		_auto_ring.configure(false, false)
 	if _default_slot_tex != null:
 		texture = _default_slot_tex
 	_icon_rect.texture = null
 	_icon_rect.modulate = Color.WHITE
 	_count_label.hide()
-	_key_label.text = str(slot_index + 1)
+	_key_label.text = str(get_key_number(slot_index))
 	update_cooldown(0.0, 1.0)
-	tooltip_text = LocalizationManager.tf("HOTBAR_EMPTY_TIP", [slot_index + 1])
+	tooltip_text = LocalizationManager.tf("HOTBAR_EMPTY_TIP", [get_key_number(slot_index)])
 	modulate = Color(0.90, 0.89, 0.86, 0.88)
 
-## Встановлює прив'язаний витратний предмет і його поточну кількість у сумці
-func set_bound_item(item_template: ItemData, total_count: int) -> void:
+## Встановлює прив'язаний витратний предмет, його поточну кількість у сумці та статус Авто-ХП / Авто-МП
+func set_bound_item(item_template: ItemData, total_count: int, is_auto_enabled: bool = false) -> void:
 	_ensure_visual_layers()
 	if item_template == null:
 		set_empty()
@@ -166,7 +269,11 @@ func set_bound_item(item_template: ItemData, total_count: int) -> void:
 	_bound_item = item_template
 	_bound_skill = null
 	_bound_count = maxi(0, total_count)
-	_key_label.text = str(slot_index + 1)
+	_key_label.text = str(get_key_number(slot_index))
+
+	var auto_kind: InventoryComponent.AutoPotionKind = InventoryComponent.get_auto_potion_kind(item_template.id)
+	var supports_auto: bool = auto_kind != InventoryComponent.AutoPotionKind.NONE
+	_auto_enabled = supports_auto and is_auto_enabled
 
 	var rarity_tex: Texture2D = ItemData.get_rarity_slot_texture(item_template.rarity)
 	if rarity_tex != null:
@@ -180,7 +287,6 @@ func set_bound_item(item_template: ItemData, total_count: int) -> void:
 		_count_label.text = str(_bound_count)
 		_count_label.add_theme_color_override("font_color", UIPalette.TEXT_PRIMARY)
 		_count_label.show()
-		tooltip_text = LocalizationManager.tf("HOTBAR_ITEM_TIP", [item_template.get_localized_name(), _bound_count, slot_index + 1])
 		modulate = Color.WHITE
 	else:
 		# Якщо зілля закінчились — слот лишається прив'язаним (приглушеним) і сам оживе після поповнення сумки
@@ -188,8 +294,24 @@ func set_bound_item(item_template: ItemData, total_count: int) -> void:
 		_count_label.text = "0"
 		_count_label.add_theme_color_override("font_color", UIPalette.STAT_NEGATIVE)
 		_count_label.show()
-		tooltip_text = LocalizationManager.tf("HOTBAR_EMPTY_COUNT_TIP", [item_template.get_localized_name(), slot_index + 1])
 		modulate = Color(0.76, 0.75, 0.74, 0.88)
+
+	if supports_auto:
+		if _auto_ring != null:
+			_auto_ring.configure(_auto_enabled, _bound_count <= 0)
+		var auto_status_txt: String = LocalizationManager.t("HOTBAR_AUTO_ON", "Авто: УВІМК (ПКМ — вимк.)") if _auto_enabled else LocalizationManager.t("HOTBAR_AUTO_OFF", "Авто: ВИМК (ПКМ — увімк.)")
+		tooltip_text = LocalizationManager.tf(
+			"HOTBAR_AUTO_POTION_TIP",
+			[item_template.get_localized_name(), _bound_count, get_key_number(slot_index), auto_status_txt],
+			"%s ×%d\n[%d] / ЛКМ — випити • %s\nПеретягніть за межі панелі, щоб прибрати"
+		)
+	else:
+		if _auto_ring != null:
+			_auto_ring.configure(false, false)
+		if _bound_count > 0:
+			tooltip_text = LocalizationManager.tf("HOTBAR_ITEM_TIP", [item_template.get_localized_name(), _bound_count, get_key_number(slot_index)])
+		else:
+			tooltip_text = LocalizationManager.tf("HOTBAR_EMPTY_COUNT_TIP", [item_template.get_localized_name(), get_key_number(slot_index)])
 
 ## Встановлює прив'язану активну навичку зброї (іконка, вартість MP та підказка)
 func set_bound_skill(skill: SkillData, rank: int, has_enough_mana: bool) -> void:
@@ -203,7 +325,10 @@ func set_bound_skill(skill: SkillData, rank: int, has_enough_mana: bool) -> void
 	_bound_item = null
 	_bound_skill = skill
 	_bound_count = rank
-	_key_label.text = str(slot_index + 1)
+	_auto_enabled = false
+	if _auto_ring != null:
+		_auto_ring.configure(false, false)
+	_key_label.text = str(get_key_number(slot_index))
 
 	var rare_frame: Texture2D = ItemData.get_rarity_slot_texture(ItemData.Rarity.RARE)
 	if rare_frame != null:
@@ -220,7 +345,7 @@ func set_bound_skill(skill: SkillData, rank: int, has_enough_mana: bool) -> void
 		_count_label.hide()
 
 	set_skill_mana_ready(has_enough_mana)
-	tooltip_text = LocalizationManager.tf("HOTBAR_SKILL_TIP", [skill.get_localized_title(), rank, mp_int, slot_index + 1])
+	tooltip_text = LocalizationManager.tf("HOTBAR_SKILL_TIP", [skill.get_localized_title(), rank, mp_int, get_key_number(slot_index)])
 
 ## Швидко оновлює підсвітку слота навички залежно від наявності мани (без повного перемальовування)
 func set_skill_mana_ready(has_enough_mana: bool) -> void:
@@ -276,7 +401,10 @@ func _gui_input(event: InputEvent) -> void:
 				slot_activated.emit(slot_index)
 				accept_event()
 			elif mb.button_index == MOUSE_BUTTON_RIGHT and not _bound_id.is_empty():
-				slot_clear_requested.emit(slot_index)
+				if _bound_kind == "item" and InventoryComponent.get_auto_potion_kind(_bound_id) != InventoryComponent.AutoPotionKind.NONE:
+					slot_auto_toggle_requested.emit(slot_index)
+				else:
+					slot_activated.emit(slot_index)
 				accept_event()
 	elif event is InputEventScreenTouch:
 		var touch: InputEventScreenTouch = event as InputEventScreenTouch

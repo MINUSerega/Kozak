@@ -237,7 +237,7 @@ func _on_assign_hotbar_pressed(skill_id: String) -> void:
 		if s != null and tree != null:
 			var ui_node: Node = tree.get_first_node_in_group("GameUI")
 			if ui_node != null and ui_node.has_method("show_feed_notice"):
-				ui_node.call("show_feed_notice", LocalizationManager.tf("SKILL_ASSIGNED_HOTBAR_MSG", [s.get_localized_title(), slot_idx + 1]), UIPalette.GOLD_BRIGHT)
+				ui_node.call("show_feed_notice", LocalizationManager.tf("SKILL_ASSIGNED_HOTBAR_MSG", [s.get_localized_title(), HotbarSlotUI.get_key_number(slot_idx)]), UIPalette.GOLD_BRIGHT)
 
 func _on_upgrade_pressed(skill_id: String) -> void:
 	if _player == null or not is_instance_valid(_player) or _player.skills == null:

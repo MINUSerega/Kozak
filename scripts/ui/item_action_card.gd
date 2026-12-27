@@ -3,7 +3,6 @@ class_name ItemActionCard
 
 ## Сигнали дій гравця з вибраним предметом (універсальні для ПК та сенсорних екранів)
 signal equip_requested(slot_index: int)
-signal unequip_requested(slot_type: int)
 signal use_requested(slot_index: int)
 signal hotbar_assign_requested(slot_index: int)
 signal drop_requested(slot_index: int)
@@ -15,7 +14,6 @@ const TEX_CARD_HEADER: String = "res://ui/sprites/card_header_ink.png"
 const TEX_SLOT_FRAME: String = "res://ui/sprites/slot_ink.png"
 
 var _current_slot_index: int = -1
-var _current_equipped_slot: int = -1
 var _current_item: ItemData = null
 
 # Ліва картка порівняння ("Споряджено")
@@ -407,7 +405,6 @@ func show_item(slot_index: int, item: ItemData, compared_equipped: EquipmentData
 		return
 
 	_current_slot_index = slot_index
-	_current_equipped_slot = -1
 	_current_item = item
 
 	var eq_item: EquipmentData = item as EquipmentData if item is EquipmentData else null
@@ -522,14 +519,13 @@ func show_item(slot_index: int, item: ItemData, compared_equipped: EquipmentData
 	show()
 	UIPalette.animate_window_open(self, null, 0.11)
 
-## Відображення картки вже одягненого предмета (перегляд опису/статів + кнопка «Зняти»)
-func show_equipped_item(slot_type: int, item: EquipmentData) -> void:
+## Відображення картки вже одягненого предмета (чистий перегляд характеристик і опису без кнопок дій)
+func show_equipped_item(_slot_type: int, item: EquipmentData) -> void:
 	if item == null:
 		close_card()
 		return
 
 	_current_slot_index = -1
-	_current_equipped_slot = slot_type
 	_current_item = item
 
 	if _equipped_panel != null:
@@ -570,12 +566,11 @@ func show_equipped_item(slot_type: int, item: EquipmentData) -> void:
 		_main_desc_sep.visible = has_main_desc or has_main_price
 
 	if _touch_actions_sep != null:
-		_touch_actions_sep.visible = true
+		_touch_actions_sep.visible = false
 	if _touch_actions_box != null:
-		_touch_actions_box.visible = true
+		_touch_actions_box.visible = false
 	if _btn_primary != null:
-		_btn_primary.text = LocalizationManager.t("CARD_BTN_UNEQUIP")
-		_btn_primary.show()
+		_btn_primary.hide()
 	if _btn_drop != null:
 		_btn_drop.hide()
 	_ensure_hotbar_button()
@@ -588,7 +583,6 @@ func show_equipped_item(slot_type: int, item: EquipmentData) -> void:
 ## Закриття картки та скидання вибору
 func close_card() -> void:
 	_current_slot_index = -1
-	_current_equipped_slot = -1
 	_current_item = null
 	if _equipped_panel != null:
 		_equipped_panel.visible = false
@@ -793,11 +787,6 @@ func _clear_children(node: Node) -> void:
 		child.queue_free()
 
 func _on_primary_pressed() -> void:
-	if _current_equipped_slot >= 0:
-		var slot_to_unequip: int = _current_equipped_slot
-		close_card()
-		unequip_requested.emit(slot_to_unequip)
-		return
 	if _current_item == null or _current_slot_index < 0:
 		return
 	if _current_item is EquipmentData:

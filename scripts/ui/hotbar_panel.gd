@@ -46,6 +46,8 @@ func _bind_or_create_slots() -> void:
 		slot_ui.slot_index = i
 		if not slot_ui.slot_activated.is_connected(_on_slot_activated):
 			slot_ui.slot_activated.connect(_on_slot_activated)
+		if not slot_ui.slot_auto_toggle_requested.is_connected(_on_slot_auto_toggle_requested):
+			slot_ui.slot_auto_toggle_requested.connect(_on_slot_auto_toggle_requested)
 		if not slot_ui.slot_clear_requested.is_connected(_on_slot_clear_requested):
 			slot_ui.slot_clear_requested.connect(_on_slot_clear_requested)
 		if not slot_ui.item_assigned.is_connected(_on_item_assigned):
@@ -64,6 +66,8 @@ func bind_player(player: Player) -> void:
 	if _player != null and is_instance_valid(_player):
 		if _player.hotbar_updated.is_connected(refresh_slots):
 			_player.hotbar_updated.disconnect(refresh_slots)
+		if _player.hotbar_slot_auto_triggered.is_connected(_on_hotbar_slot_auto_triggered):
+			_player.hotbar_slot_auto_triggered.disconnect(_on_hotbar_slot_auto_triggered)
 		if _player.inventory_updated.is_connected(refresh_slots):
 			_player.inventory_updated.disconnect(refresh_slots)
 		if _player.mana_changed.is_connected(_on_player_mana_changed):
@@ -73,6 +77,8 @@ func bind_player(player: Player) -> void:
 	if _player != null and is_instance_valid(_player):
 		if not _player.hotbar_updated.is_connected(refresh_slots):
 			_player.hotbar_updated.connect(refresh_slots)
+		if not _player.hotbar_slot_auto_triggered.is_connected(_on_hotbar_slot_auto_triggered):
+			_player.hotbar_slot_auto_triggered.connect(_on_hotbar_slot_auto_triggered)
 		if not _player.inventory_updated.is_connected(refresh_slots):
 			_player.inventory_updated.connect(refresh_slots)
 		if not _player.mana_changed.is_connected(_on_player_mana_changed):
@@ -108,7 +114,8 @@ func refresh_slots() -> void:
 		if kind == "item" and not target_id.is_empty():
 			var tmpl: ItemData = _get_or_cache_item_template(target_id)
 			var total_qty: int = _player.count_item_by_id(target_id)
-			_slots[i].set_bound_item(tmpl, total_qty)
+			var is_auto: bool = _player.is_hotbar_slot_auto(i)
+			_slots[i].set_bound_item(tmpl, total_qty, is_auto)
 			var rem: float = _player.get_item_cooldown_remaining(target_id)
 			var dur: float = _player.get_item_cooldown_duration(target_id)
 			_slots[i].update_cooldown(rem, dur)
@@ -173,6 +180,18 @@ func _get_or_cache_item_template(item_id: String) -> ItemData:
 
 func _on_slot_activated(slot_idx: int) -> void:
 	trigger_slot(slot_idx)
+
+func _on_slot_auto_toggle_requested(slot_idx: int) -> void:
+	if _player == null or not is_instance_valid(_player):
+		return
+	_player.toggle_hotbar_slot_auto(slot_idx)
+	AudioManager.play_sfx("ui_click")
+	if slot_idx >= 0 and slot_idx < _slots.size():
+		_slots[slot_idx].play_trigger_flash()
+
+func _on_hotbar_slot_auto_triggered(slot_idx: int) -> void:
+	if slot_idx >= 0 and slot_idx < _slots.size():
+		_slots[slot_idx].play_trigger_flash()
 
 func _on_slot_clear_requested(slot_idx: int) -> void:
 	if _player != null and is_instance_valid(_player):

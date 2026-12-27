@@ -10,6 +10,8 @@ signal inventory_updated
 signal inventory_full
 ## Оновилися прив'язки або кулдаун панелі швидкого доступу 1–6
 signal hotbar_updated
+## Спрацювало авто-зілля (Авто-ХП / Авто-МП) у слоті панелі швидкого доступу
+signal hotbar_slot_auto_triggered(slot_idx: int)
 ## Виклик або відкликання супутника-лутера (пета)
 signal pet_state_changed(is_summoned: bool, pet_id: String)
 signal equipment_changed
@@ -37,8 +39,11 @@ const TOTAL_DISPLAY_SLOTS: int = 80
 const INVENTORY_COLUMNS: int = 8
 ## Мінімальна пауза між повідомленнями «Сумка повна» (захист від спаму при утриманні E)
 const INVENTORY_FULL_NOTICE_COOLDOWN_MSEC: int = 700
-const HOTBAR_SLOT_COUNT: int = 6
+const HOTBAR_SLOT_COUNT: int = 10
 const POTION_COOLDOWN_SECONDS: float = 3.0
+const AUTO_HP_THRESHOLD: float = 0.80
+const AUTO_MP_THRESHOLD: float = 0.70
+const AUTO_POTION_CHECK_INTERVAL: float = 0.15
 
 # --- ІНВЕНТАР, ВАЛЮТА ТА ЕКІПІРУВАННЯ ---
 var inventory: Array[ItemData] = []
@@ -109,6 +114,7 @@ var _buffered_attack_timer: float = 0.0
 var _buffered_attack_face_dir: float = 0.0
 var _buffered_hotbar_slot: int = -1
 var _buffered_hotbar_timer: float = 0.0
+var _auto_potion_timer: float = 0.0
 var _active_gather_node: Node = null
 var _last_inventory_full_notice_msec: int = -100000
 var _footstep_dust_timer: float = 0.06
@@ -120,6 +126,10 @@ var _camera_look_offset_x: float = 0.0
 var _camera_look_vel: float = 0.0
 var _camera_look_dir: float = 1.0
 var _camera_turn_accum_px: float = 0.0
+var _camera_shake_intensity: float = 0.0
+var _camera_shake_timer: float = 0.0
+var _camera_shake_duration: float = 0.0
+var _camera_shake_phase: float = 0.0
 var _respawn_invuln_timer: float = 0.0
 var _hp_regen_emit_accum: float = 0.0
 var _mp_regen_emit_accum: float = 0.0
@@ -188,50 +198,80 @@ func snap_camera_immediately() -> void:
 	_camera_look_offset_x = 0.0
 	_camera_look_vel = 0.0
 	_camera_turn_accum_px = 0.0
+	_camera_shake_intensity = 0.0
+	_camera_shake_timer = 0.0
+	_camera_shake_duration = 0.0
 	_camera_look_dir = _get_facing_dir()
-	camera.offset.x = 0.0
+	camera.offset = Vector2.ZERO
 	camera.make_current()
 	camera.align()
 	camera.reset_smoothing()
 	camera.force_update_scroll()
 
-## Шовковий ААА look-ahead камери з мертвою зоною розвороту (110 px) і плавним розгоном/гальмуванням
+## Запускає делікатне ААА-тремтіння камери (працює лише коли увімкнено «Тряска камери» в Налаштуваннях)
+func add_camera_shake(intensity_px: float, duration_sec: float = 0.16) -> void:
+	if intensity_px <= 0.0 or duration_sec <= 0.0:
+		return
+	var settings: GameSettings = GameSettings.get_instance()
+	if settings != null and not settings.screen_shake_enabled:
+		return
+	if _camera_shake_timer <= 0.0:
+		_camera_shake_phase = randf() * TAU
+	_camera_shake_intensity = maxf(_camera_shake_intensity, intensity_px)
+	_camera_shake_duration = maxf(_camera_shake_timer, duration_sec)
+	_camera_shake_timer = _camera_shake_duration
+
+## Шовковий ААА look-ahead камери з мертвою зоною розвороту (110 px) + адитивне тремтіння камери
 func _update_camera_look_ahead(delta: float) -> void:
 	if camera == null or not is_instance_valid(camera):
 		return
+
 	if camera_look_ahead_px <= 0.5:
-		if not is_zero_approx(_camera_look_offset_x):
-			_camera_look_offset_x = 0.0
-			_camera_look_vel = 0.0
-			camera.offset.x = 0.0
-		return
-
-	# Перемикаємо напрямок камери лише після реального пробігу в новий бік (ігноруємо тупцювання A↔D на місці)
-	if absf(velocity.x) > 35.0:
-		var move_dir: float = signf(velocity.x)
-		if move_dir == _camera_look_dir:
-			_camera_turn_accum_px = 0.0
-		else:
-			_camera_turn_accum_px += absf(velocity.x) * delta
-			if _camera_turn_accum_px >= CAMERA_TURN_DEADZONE_PX:
-				_camera_look_dir = move_dir
-				_camera_turn_accum_px = 0.0
-	else:
-		_camera_turn_accum_px = maxf(0.0, _camera_turn_accum_px - 220.0 * delta)
-
-	var target_x: float = _camera_look_dir * camera_look_ahead_px
-	var diff: float = target_x - _camera_look_offset_x
-	if absf(diff) < 0.25 and absf(_camera_look_vel) < 1.0:
-		_camera_look_offset_x = target_x
+		_camera_look_offset_x = 0.0
 		_camera_look_vel = 0.0
-		camera.offset.x = _camera_look_offset_x
-		return
+	else:
+		# Перемикаємо напрямок камери лише після реального пробігу в новий бік (ігноруємо тупцювання A↔D на місці)
+		if absf(velocity.x) > 35.0:
+			var move_dir: float = signf(velocity.x)
+			if move_dir == _camera_look_dir:
+				_camera_turn_accum_px = 0.0
+			else:
+				_camera_turn_accum_px += absf(velocity.x) * delta
+				if _camera_turn_accum_px >= CAMERA_TURN_DEADZONE_PX:
+					_camera_look_dir = move_dir
+					_camera_turn_accum_px = 0.0
+		else:
+			_camera_turn_accum_px = maxf(0.0, _camera_turn_accum_px - 220.0 * delta)
 
-	# Плавний S-curve розгін і гальмування з м'якою стелею швидкості (без різких ривків для очей)
-	var desired_vel: float = clampf(diff * 2.0, -CAMERA_LOOK_MAX_SPEED, CAMERA_LOOK_MAX_SPEED)
-	_camera_look_vel = lerpf(_camera_look_vel, desired_vel, 1.0 - exp(-4.8 * delta))
-	_camera_look_offset_x += _camera_look_vel * delta
-	camera.offset.x = _camera_look_offset_x
+		var target_x: float = _camera_look_dir * camera_look_ahead_px
+		var diff: float = target_x - _camera_look_offset_x
+		if absf(diff) < 0.25 and absf(_camera_look_vel) < 1.0:
+			_camera_look_offset_x = target_x
+			_camera_look_vel = 0.0
+		else:
+			# Плавний S-curve розгін і гальмування з м'якою стелею швидкості (без різких ривків для очей)
+			var desired_vel: float = clampf(diff * 2.0, -CAMERA_LOOK_MAX_SPEED, CAMERA_LOOK_MAX_SPEED)
+			_camera_look_vel = lerpf(_camera_look_vel, desired_vel, 1.0 - exp(-4.8 * delta))
+			_camera_look_offset_x += _camera_look_vel * delta
+
+	var shake_offset: Vector2 = Vector2.ZERO
+	var settings: GameSettings = GameSettings.get_instance()
+	if settings != null and not settings.screen_shake_enabled:
+		_camera_shake_timer = 0.0
+		_camera_shake_intensity = 0.0
+	elif _camera_shake_timer > 0.0:
+		_camera_shake_timer = maxf(0.0, _camera_shake_timer - delta)
+		var ratio: float = _camera_shake_timer / maxf(0.001, _camera_shake_duration)
+		var amp: float = _camera_shake_intensity * ratio * ratio
+		_camera_shake_phase += delta * 62.0
+		shake_offset = Vector2(
+			sin(_camera_shake_phase * 1.13) * amp,
+			cos(_camera_shake_phase * 1.47) * amp * 0.72
+		)
+		if _camera_shake_timer <= 0.0:
+			_camera_shake_intensity = 0.0
+
+	camera.offset = Vector2(_camera_look_offset_x + shake_offset.x, shake_offset.y)
 
 ## Підключення або автоматичне створення компонента досвіду та рівнів
 func _setup_experience_component() -> void:
@@ -1017,6 +1057,12 @@ func clear_hotbar_slot(slot_idx: int) -> void:
 	if inventory_comp != null:
 		inventory_comp.clear_hotbar_slot(slot_idx)
 
+func is_hotbar_slot_auto(slot_idx: int) -> bool:
+	return inventory_comp.is_hotbar_slot_auto(slot_idx) if inventory_comp != null else false
+
+func toggle_hotbar_slot_auto(slot_idx: int) -> bool:
+	return inventory_comp.toggle_hotbar_slot_auto(slot_idx) if inventory_comp != null else false
+
 func use_hotbar_slot(slot_idx: int, allow_buffer: bool = true) -> bool:
 	_ensure_hotbar_initialized()
 	if slot_idx < 0 or slot_idx >= HOTBAR_SLOT_COUNT or is_dead:
@@ -1132,6 +1178,7 @@ func _deal_skill_damage_to_enemy(enemy: Enemy, skill: SkillData, rank: int) -> v
 	var data: DamageData = DamageData.new(final_dmg, self, GameEnums.DamageType.PHYSICAL)
 	data.is_critical = is_crit
 	enemy.take_damage(data)
+	add_camera_shake(6.0 if is_crit else 3.8, 0.16)
 	if life_steal > 0.0 and health != null:
 		health.heal(final_dmg * life_steal)
 	if skills != null:
@@ -1267,6 +1314,47 @@ func has_active_hotbar_cooldowns() -> bool:
 func _tick_item_cooldowns(delta: float) -> void:
 	if inventory_comp != null:
 		inventory_comp.tick_item_cooldowns(delta)
+
+## Автоматично п'є зілля ХП / МП із панелі, коли увімкнено Авто-режим (ПКМ по банці)
+func _tick_auto_potions(delta: float) -> void:
+	if is_dead or inventory_comp == null or health == null or stats == null:
+		return
+	_auto_potion_timer += delta
+	if _auto_potion_timer < AUTO_POTION_CHECK_INTERVAL:
+		return
+	_auto_potion_timer = 0.0
+
+	var max_hp: float = maxf(1.0, stats.get_stat("max_health"))
+	var max_mp: float = maxf(1.0, stats.get_stat("max_mana"))
+	var hp_ratio: float = health.current_health / max_hp
+	var mp_ratio: float = current_mana / max_mp
+
+	var hp_threshold: float = AUTO_HP_THRESHOLD
+	var mp_threshold: float = AUTO_MP_THRESHOLD
+	var settings: GameSettings = GameSettings.get_instance()
+	if settings != null:
+		hp_threshold = clampf(float(settings.auto_hp_threshold_percent) * 0.01, 0.10, 0.95)
+		mp_threshold = clampf(float(settings.auto_mp_threshold_percent) * 0.01, 0.10, 0.95)
+
+	for i: int in range(HOTBAR_SLOT_COUNT):
+		if not inventory_comp.is_hotbar_slot_auto(i):
+			continue
+		var entry: Dictionary = inventory_comp.get_hotbar_slot(i)
+		var item_id: String = str(entry.get("id", ""))
+		if item_id.is_empty() or get_item_cooldown_remaining(item_id) > 0.0:
+			continue
+		if count_item_by_id(item_id) <= 0:
+			continue
+
+		var auto_kind: InventoryComponent.AutoPotionKind = InventoryComponent.get_auto_potion_kind(item_id)
+		var should_drink: bool = false
+		if auto_kind == InventoryComponent.AutoPotionKind.HP:
+			should_drink = health.current_health > 0.0 and hp_ratio < hp_threshold
+		elif auto_kind == InventoryComponent.AutoPotionKind.MP:
+			should_drink = mp_ratio < mp_threshold
+
+		if should_drink and use_hotbar_slot(i, false):
+			hotbar_slot_auto_triggered.emit(i)
 
 # ==============================================================================
 # СУПУТНИК-ЛУТЕР (ПЕТ: ВИКЛИК / ВІДКЛИКАННЯ ТА АВТОЗБІР ДРОПУ)
@@ -1482,6 +1570,7 @@ func _physics_process(delta: float) -> void:
 
 	# Пасивна регенерація ХП/МП та відлік кулдаунів зілля, навичок і бафів
 	_tick_item_cooldowns(delta)
+	_tick_auto_potions(delta)
 	if skills != null:
 		skills.tick(delta)
 	if buffs != null:
@@ -1706,6 +1795,11 @@ func take_damage(data: DamageData) -> void:
 		return
 	cancel_gathering()
 	health.take_damage(data)
+	var is_boss_hit: bool = data.attacker is Enemy and (data.attacker as Enemy).is_boss
+	if data.is_critical or is_boss_hit:
+		add_camera_shake(7.5, 0.22)
+	else:
+		add_camera_shake(3.2, 0.12)
 	if is_inside_tree() and visuals != null:
 		var base_alpha: float = 0.45 if is_invisible else 1.0
 		visuals.modulate = Color(1.0, 0.25, 0.25, base_alpha)
@@ -1813,11 +1907,14 @@ func perform_attack() -> void:
 					health.heal(final_dmg * life_steal)
 				if skills != null:
 					skills.add_mastery_xp(SkillComponent.DEFAULT_BRANCH, 6)
-		if hit_any and settings != null:
+		if hit_any:
 			if crit_any:
-				settings.rumble_gamepad(0.55, 0.45, 0.14)
-			else:
-				settings.rumble_gamepad(0.22, 0.12, 0.08)
+				add_camera_shake(4.5, 0.14)
+			if settings != null:
+				if crit_any:
+					settings.rumble_gamepad(0.55, 0.45, 0.14)
+				else:
+					settings.rumble_gamepad(0.22, 0.12, 0.08)
 
 	if sword_collision != null:
 		sword_collision.disabled = true

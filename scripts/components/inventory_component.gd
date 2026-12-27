@@ -10,8 +10,26 @@ signal hotbar_updated
 
 const BASE_INVENTORY_SLOTS: int = 32
 const TOTAL_DISPLAY_SLOTS: int = 80
-const HOTBAR_SLOT_COUNT: int = 6
+const HOTBAR_SLOT_COUNT: int = 10
 const POTION_COOLDOWN_SECONDS: float = 3.0
+
+enum AutoPotionKind { NONE, HP, MP }
+
+## Визначає, чи підтримує предмет автовикористання (зілля ХП або зілля МП)
+static func get_auto_potion_kind(item_id: String) -> AutoPotionKind:
+	if item_id.is_empty():
+		return AutoPotionKind.NONE
+	if BuffComponent.is_buff_consumable(item_id):
+		return AutoPotionKind.NONE
+	var item_db: ItemDB = GameDB.items
+	if item_db != null:
+		var probe: ItemData = item_db.create_item(item_id, 1)
+		if probe == null or probe.type != ItemData.ItemType.CONSUMABLE:
+			return AutoPotionKind.NONE
+	var lower: String = item_id.to_lower()
+	if item_id == "con_0004" or lower.contains("mana") or lower.contains("_mp"):
+		return AutoPotionKind.MP
+	return AutoPotionKind.HP
 
 ## Масив предметів у сумці (посилання також виставлене як Player.inventory для зворотної сумісності)
 var items: Array[ItemData] = []
@@ -292,11 +310,16 @@ func set_hotbar_item(slot_idx: int, item_id: String) -> bool:
 		if probe == null or probe.type != ItemData.ItemType.CONSUMABLE:
 			return false
 
+	var preserved_auto: bool = false
 	for i: int in range(HOTBAR_SLOT_COUNT):
 		if i != slot_idx and str(hotbar_slots[i].get("kind", "")) == "item" and str(hotbar_slots[i].get("id", "")) == item_id:
+			preserved_auto = preserved_auto or bool(hotbar_slots[i].get("auto", false))
 			hotbar_slots[i] = {}
 
-	hotbar_slots[slot_idx] = {"kind": "item", "id": item_id}
+	var entry: Dictionary = {"kind": "item", "id": item_id}
+	if preserved_auto and get_auto_potion_kind(item_id) != AutoPotionKind.NONE:
+		entry["auto"] = true
+	hotbar_slots[slot_idx] = entry
 	hotbar_updated.emit()
 	var save_mgr: SaveManager = SaveManager.get_instance()
 	if save_mgr != null:
@@ -376,6 +399,48 @@ func clear_hotbar_slot(slot_idx: int) -> void:
 	var save_mgr: SaveManager = SaveManager.get_instance()
 	if save_mgr != null:
 		save_mgr.request_autosave()
+
+## Перевіряє, чи увімкнено авто-використання (Авто-ХП / Авто-МП) на вказаному слоті панелі
+func is_hotbar_slot_auto(slot_idx: int) -> bool:
+	ensure_hotbar_initialized()
+	if slot_idx < 0 or slot_idx >= HOTBAR_SLOT_COUNT:
+		return false
+	var slot_d: Dictionary = hotbar_slots[slot_idx]
+	if str(slot_d.get("kind", "")) != "item":
+		return false
+	return bool(slot_d.get("auto", false))
+
+## Перемикає Авто-ХП / Авто-МП на слоті панелі (водночас активний лише один слот одного типу)
+func toggle_hotbar_slot_auto(slot_idx: int) -> bool:
+	ensure_hotbar_initialized()
+	if slot_idx < 0 or slot_idx >= HOTBAR_SLOT_COUNT:
+		return false
+	var slot_d: Dictionary = hotbar_slots[slot_idx]
+	if str(slot_d.get("kind", "")) != "item":
+		return false
+	var item_id: String = str(slot_d.get("id", ""))
+	var auto_kind: AutoPotionKind = get_auto_potion_kind(item_id)
+	if auto_kind == AutoPotionKind.NONE:
+		return false
+
+	var next_state: bool = not bool(slot_d.get("auto", false))
+	if next_state:
+		for i: int in range(HOTBAR_SLOT_COUNT):
+			if i == slot_idx:
+				continue
+			var other: Dictionary = hotbar_slots[i]
+			if str(other.get("kind", "")) == "item" and bool(other.get("auto", false)):
+				if get_auto_potion_kind(str(other.get("id", ""))) == auto_kind:
+					other.erase("auto")
+		slot_d["auto"] = true
+	else:
+		slot_d.erase("auto")
+
+	hotbar_updated.emit()
+	var save_mgr: SaveManager = SaveManager.get_instance()
+	if save_mgr != null:
+		save_mgr.request_autosave()
+	return next_state
 
 func bind_default_starter_skill_if_empty(skills_comp: SkillComponent) -> void:
 	ensure_hotbar_initialized()
@@ -465,7 +530,10 @@ func deserialize_hotbar(raw_hotbar: Variant) -> void:
 				var k: String = str(slot_d.get("kind", ""))
 				var target_id: String = str(slot_d.get("id", ""))
 				if (k == "item" or k == "skill") and not target_id.is_empty():
-					hotbar_slots[i] = {"kind": k, "id": target_id}
+					var restored: Dictionary = {"kind": k, "id": target_id}
+					if k == "item" and bool(slot_d.get("auto", false)) and get_auto_potion_kind(target_id) != AutoPotionKind.NONE:
+						restored["auto"] = true
+					hotbar_slots[i] = restored
 				else:
 					hotbar_slots[i] = {}
 			else:

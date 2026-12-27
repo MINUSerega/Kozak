@@ -59,6 +59,13 @@ var _opt_language: OptionButton = null
 var _chk_adaptive_hud: CheckButton = null
 var _chk_tutorial_hints: CheckButton = null
 var _chk_screen_shake: CheckButton = null
+var _lbl_auto_potion_header: Label = null
+var _lbl_auto_hp_title: Label = null
+var _sld_auto_hp: HSlider = null
+var _lbl_auto_hp: Label = null
+var _lbl_auto_mp_title: Label = null
+var _sld_auto_mp: HSlider = null
+var _lbl_auto_mp: Label = null
 var _lbl_promo_header: Label = null
 var _input_promo: LineEdit = null
 var _btn_promo_redeem: Button = null
@@ -519,6 +526,27 @@ func _build_game_tab() -> Control:
 
 	vbox.add_child(HSeparator.new())
 
+	# Секція налаштувань Авто-ХП / Авто-МП (пороги спрацювання у відсотках)
+	_lbl_auto_potion_header = Label.new()
+	UIPalette.style_section_title(_lbl_auto_potion_header)
+	vbox.add_child(_lbl_auto_potion_header)
+
+	var auto_hp_pair: Dictionary = _add_slider_row(vbox, "", 10.0, 95.0, 5.0, "SET_DESC_AUTO_HP")
+	_lbl_auto_hp_title = auto_hp_pair["title"] as Label
+	_sld_auto_hp = auto_hp_pair["slider"] as HSlider
+	_lbl_auto_hp = auto_hp_pair["label"] as Label
+	_lbl_auto_hp.add_theme_color_override("font_color", Color(1.0, 0.46, 0.42))
+	_sld_auto_hp.value_changed.connect(func(_val: float) -> void: _on_auto_potion_thresholds_changed())
+
+	var auto_mp_pair: Dictionary = _add_slider_row(vbox, "", 10.0, 95.0, 5.0, "SET_DESC_AUTO_MP")
+	_lbl_auto_mp_title = auto_mp_pair["title"] as Label
+	_sld_auto_mp = auto_mp_pair["slider"] as HSlider
+	_lbl_auto_mp = auto_mp_pair["label"] as Label
+	_lbl_auto_mp.add_theme_color_override("font_color", Color(0.46, 0.80, 1.0))
+	_sld_auto_mp.value_changed.connect(func(_val: float) -> void: _on_auto_potion_thresholds_changed())
+
+	vbox.add_child(HSeparator.new())
+
 	# Секція активації промокоду
 	_lbl_promo_header = Label.new()
 	UIPalette.style_section_title(_lbl_promo_header)
@@ -818,6 +846,12 @@ func _apply_localization() -> void:
 		_chk_tutorial_hints.text = LocalizationManager.t("SET_TUTORIAL_HINTS")
 	if _chk_screen_shake != null:
 		_chk_screen_shake.text = LocalizationManager.t("SET_SCREEN_SHAKE")
+	if _lbl_auto_potion_header != null:
+		_lbl_auto_potion_header.text = LocalizationManager.t("SET_AUTO_POTION_HEADER", "Авто-зілля (Панель 1–0)")
+	if _lbl_auto_hp_title != null:
+		_lbl_auto_hp_title.text = LocalizationManager.t("SET_AUTO_HP_THRESHOLD", "Поріг Авто-ХП (Здоров'я)")
+	if _lbl_auto_mp_title != null:
+		_lbl_auto_mp_title.text = LocalizationManager.t("SET_AUTO_MP_THRESHOLD", "Поріг Авто-МП (Мана)")
 	if _lbl_promo_header != null:
 		_lbl_promo_header.text = LocalizationManager.t("SET_PROMO_HEADER")
 	if _input_promo != null:
@@ -964,6 +998,12 @@ func _sync_controls_from_settings() -> void:
 	_chk_adaptive_hud.button_pressed = _settings.adaptive_hud
 	_chk_tutorial_hints.button_pressed = _settings.show_tutorial_hints
 	_chk_screen_shake.button_pressed = _settings.screen_shake_enabled
+	if _sld_auto_hp != null and _lbl_auto_hp != null:
+		_sld_auto_hp.value = float(_settings.auto_hp_threshold_percent)
+		_lbl_auto_hp.text = "< %d%%" % _settings.auto_hp_threshold_percent
+	if _sld_auto_mp != null and _lbl_auto_mp != null:
+		_sld_auto_mp.value = float(_settings.auto_mp_threshold_percent)
+		_lbl_auto_mp.text = "< %d%%" % _settings.auto_mp_threshold_percent
 
 	_opt_window_mode.selected = clampi(_settings.window_mode, 0, 2)
 	_refresh_resolution_option()
@@ -1081,6 +1121,18 @@ func _on_game_options_changed(_val: bool) -> void:
 	_settings.adaptive_hud = _chk_adaptive_hud.button_pressed
 	_settings.show_tutorial_hints = _chk_tutorial_hints.button_pressed
 	_settings.screen_shake_enabled = _chk_screen_shake.button_pressed
+	_settings.settings_changed.emit()
+	_mark_dirty()
+
+func _on_auto_potion_thresholds_changed() -> void:
+	if _is_syncing_ui or _settings == null:
+		return
+	if _sld_auto_hp != null and _lbl_auto_hp != null:
+		_settings.auto_hp_threshold_percent = clampi(int(roundf(_sld_auto_hp.value)), 10, 95)
+		_lbl_auto_hp.text = "< %d%%" % _settings.auto_hp_threshold_percent
+	if _sld_auto_mp != null and _lbl_auto_mp != null:
+		_settings.auto_mp_threshold_percent = clampi(int(roundf(_sld_auto_mp.value)), 10, 95)
+		_lbl_auto_mp.text = "< %d%%" % _settings.auto_mp_threshold_percent
 	_settings.settings_changed.emit()
 	_mark_dirty()
 
