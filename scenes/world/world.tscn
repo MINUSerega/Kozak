@@ -16,6 +16,7 @@
 [ext_resource type="PackedScene" uid="uid://cyxph3tcixejj" path="res://scenes/entities/enemy.tscn" id="13_2o6r5"]
 [ext_resource type="PackedScene" path="res://scenes/world/npc_molfar.tscn" id="14_molfar"]
 [ext_resource type="PackedScene" path="res://scenes/world/npc_innkeeper.tscn" id="15_innkeeper"]
+[ext_resource type="Texture2D" uid="uid://bcwnlubaigwyo" path="res://assets/characters/hero/Test_char.png" id="17_71ii3"]
 
 [sub_resource type="WorldBoundaryShape2D" id="WorldBoundaryShape2D_bc84e"]
 
@@ -182,3 +183,7 @@ position = Vector2(960, 0)
 
 [node name="Lantern3" parent="Lights" unique_id=115561457 instance=ExtResource("11_2o6r5")]
 position = Vector2(1720, 0)
+
+[node name="TestChar" type="Sprite2D" parent="." unique_id=1562458826]
+position = Vector2(496, -75)
+texture = ExtResource("17_71ii3")

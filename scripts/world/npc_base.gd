@@ -34,6 +34,17 @@ const TEX_QUEST_TURNIN_PATH: String = "res://ui/sprites/icons/icon_quest_turnin.
 
 static var _cached_quest_tex: Dictionary = {}
 static var _cached_quest_glow_tex: GradientTexture2D = null
+# Глобальний анти-спам координатор живих реплік села (одночасно говорить щонайбільше 1 NPC)
+static var _global_next_bark_msec: int = 0
+static var _active_bark_npc: NpcBase = null
+
+const BARK_MAX_TEXT_WIDTH: float = 248.0
+const BARK_MIN_TEXT_WIDTH: float = 84.0
+const BARK_LOOK_DEADZONE_PX: float = 28.0
+const BARK_FACE_DEBOUNCE_SEC: float = 0.35
+const BARK_BG_TEX_PATH: String = "res://ui/sprites/subpanel_ink.png"
+
+static var _cached_bark_bg_tex: Texture2D = null
 
 @export_category("Ідентифікація NPC")
 ## Унікальний строковий ID із res://data/source/npcs.csv (напр. npc_0001)
@@ -51,6 +62,18 @@ static var _cached_quest_glow_tex: GradientTexture2D = null
 @export var home_offset_x: float = -160.0
 ## Радіус зони взаємодії з гравцем
 @export var interaction_radius: float = 140.0
+## Радіус, у якому NPC помічає гравця поруч і ввічливо повертається до нього обличчям
+@export var look_at_player_radius: float = 240.0
+
+@export_category("Живе село (Репліки над головою)")
+## Показувати атмосферні короткі репліки над головою NPC, коли гравець поруч
+@export var enable_ambient_barks: bool = true
+## Дистанція до гравця, на якій NPC може кинути живу репліку (у межах кадру)
+@export var bark_trigger_radius: float = 460.0
+## Мінімальний інтервал (сек) між репліками цього конкретного NPC
+@export var bark_cooldown_min: float = 16.0
+## Максимальний інтервал (сек) між репліками цього конкретного NPC
+@export var bark_cooldown_max: float = 28.0
 
 @export_category("Охорона периметра (для Вартових)")
 ## Периметр навколо поста, у межах якого вартовий виходить назустріч ворогу
@@ -83,8 +106,24 @@ var gravity: float = 980.0
 var is_in_dialogue: bool = false
 
 var _player_in_range: Player = null
+var _cached_player: Player = null
 var _state_timer: float = 2.0
 var _target_x: float = 0.0
+var _face_player_debounce: float = 0.0
+var _was_player_near: bool = false
+
+var _bark_root: Node2D = null
+var _bark_bg: NinePatchRect = null
+var _bark_label: Label = null
+var _bark_tween: Tween = null
+var _bark_timer: float = 3.0
+var _bark_visible_remaining: float = 0.0
+var _bark_current_base_y: float = -226.0
+var _bark_slide_offset: float = 0.0
+var _last_bark_key: String = ""
+var _current_bark_key: String = ""
+var _current_bark_fallback: String = ""
+var _evening_bark_done: bool = false
 
 var _visual_root: Node2D = null
 var _anim_player: AnimationPlayer = null
@@ -119,9 +158,12 @@ func _ready() -> void:
 	_apply_test_quest_marker_preview()
 	_bind_managers()
 	_apply_schedule_for_current_time(true)
+	_bark_timer = randf_range(2.2, 6.5)
 	call_deferred("_sync_quest_marker_with_player")
 
 func _exit_tree() -> void:
+	if _active_bark_npc == self:
+		_active_bark_npc = null
 	var tm: TimeManager = TimeManager.get_instance()
 	if tm != null:
 		if tm.day_started.is_connected(_on_day_started):
@@ -226,6 +268,9 @@ func _ensure_structure() -> void:
 
 	# Квестовий маркер над головою (! / ?) із м'яким золотим сяйвом позаду
 	_ensure_quest_marker_nodes()
+
+	# Жива тушева хмарка реплік над головою NPC (Ambient Bark Bubble)
+	_ensure_bark_nodes()
 
 	# Зона виявлення гравця для взаємодії
 	_interaction_area = get_node_or_null("InteractionArea") as Area2D
@@ -384,6 +429,9 @@ func _on_language_changed(_locale: String) -> void:
 		_name_label.text = _format_overhead_name()
 	if _prompt_label != null:
 		_prompt_label.text = LocalizationManager.t("NPC_PROMPT_TALK")
+	if is_bark_visible() and not _current_bark_key.is_empty() and _bark_label != null:
+		_bark_label.text = LocalizationManager.t(_current_bark_key, _current_bark_fallback)
+		_layout_bark_bubble()
 
 func _format_overhead_name() -> String:
 	var loc_name: String = get_localized_name()
@@ -443,25 +491,38 @@ func _physics_process(delta: float) -> void:
 		move_and_slide()
 		_update_skeleton_animation()
 		_update_quest_marker_animation(delta)
+		_update_bark_system(delta)
 		return
+
+	# Ввічлива реакція на гравця поруч: поворот обличчям і зупинка прогулянки біля героя
+	_update_player_look_at(delta)
 
 	match current_state:
 		NpcState.IDLE:
 			velocity.x = 0.0
-			_state_timer -= delta
-			if _state_timer <= 0.0:
-				_pick_stroll_target()
-				current_state = NpcState.STROLL
+			if _player_in_range != null and is_instance_valid(_player_in_range) and not _player_in_range.is_dead:
+				_state_timer = maxf(_state_timer, 1.4)
+			else:
+				_state_timer -= delta
+				if _state_timer <= 0.0:
+					_pick_stroll_target()
+					current_state = NpcState.STROLL
 
 		NpcState.STROLL:
-			var dist_to_target: float = _target_x - global_position.x
-			if absf(dist_to_target) <= 8.0:
+			# Якщо гравець підійшов у зону взаємодії — ввічливо зупиняємося й дивимося на нього
+			if _player_in_range != null and is_instance_valid(_player_in_range) and not _player_in_range.is_dead:
 				velocity.x = 0.0
 				current_state = NpcState.IDLE
-				_state_timer = randf_range(2.5, 5.5)
+				_state_timer = randf_range(2.2, 4.0)
 			else:
-				velocity.x = signf(dist_to_target) * (move_speed * 0.65)
-				_face_toward(_target_x)
+				var dist_to_target: float = _target_x - global_position.x
+				if absf(dist_to_target) <= 8.0:
+					velocity.x = 0.0
+					current_state = NpcState.IDLE
+					_state_timer = randf_range(2.5, 5.5)
+				else:
+					velocity.x = signf(dist_to_target) * (move_speed * 0.65)
+					_face_toward(_target_x)
 
 		NpcState.GOING_HOME:
 			var dist_home: float = home_position_x - global_position.x
@@ -507,6 +568,7 @@ func _physics_process(delta: float) -> void:
 	move_and_slide()
 	_update_skeleton_animation()
 	_update_quest_marker_animation(delta)
+	_update_bark_system(delta)
 
 ## Керування скелетною анімацією (idle / walk), якщо в сцені NPC налаштований AnimationPlayer + Skeleton2D
 func _update_skeleton_animation() -> void:
@@ -595,6 +657,9 @@ func _perform_guard_oneshot(enemy: Enemy) -> void:
 		tween.tween_property(_visual_root, "position:x", lunge_dir * 16.0, 0.08)
 		tween.tween_property(_visual_root, "position:x", 0.0, 0.14)
 
+	# Миттєва бойова репліка вартового після захисту околиці
+	_try_trigger_bark("combat", true)
+
 func _unhandled_input(event: InputEvent) -> void:
 	if current_state == NpcState.SLEEPING or is_in_dialogue:
 		return
@@ -611,6 +676,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _start_interaction() -> void:
 	is_in_dialogue = true
+	_hide_bark_bubble(true)
 	if _prompt_label != null:
 		_prompt_label.hide()
 	npc_interacted.emit(self)
@@ -714,7 +780,11 @@ func _apply_schedule_for_current_time(instant: bool) -> void:
 			_enter_sleep_state()
 		elif current_state != NpcState.SLEEPING:
 			current_state = NpcState.GOING_HOME
+			if not _evening_bark_done:
+				_evening_bark_done = true
+				_try_trigger_bark("night", false)
 	else:
+		_evening_bark_done = false
 		if current_state == NpcState.SLEEPING or current_state == NpcState.GOING_HOME:
 			visible = true
 			if instant:
@@ -737,6 +807,7 @@ func _enter_sleep_state() -> void:
 		_prompt_label.hide()
 	if _quest_marker_root != null:
 		_quest_marker_root.hide()
+	_hide_bark_bubble(true)
 
 func _pick_stroll_target() -> void:
 	var tm: TimeManager = TimeManager.get_instance()
@@ -761,6 +832,8 @@ func _apply_ui_visibility() -> void:
 	var hide_all: bool = settings != null and settings.hud_hidden
 	if _name_label != null:
 		_name_label.visible = not hide_all
+	if hide_all:
+		_hide_bark_bubble(true)
 	_refresh_prompt_visibility()
 	_refresh_quest_marker_visual()
 
@@ -938,3 +1011,278 @@ static func _get_quest_glow_texture() -> GradientTexture2D:
 	tex.height = 128
 	_cached_quest_glow_tex = tex
 	return _cached_quest_glow_tex
+
+# --- ЖИВЕ СЕЛО: ПОВОРОТ ДО ГРАВЦЯ ТА РЕПЛІКИ НАД ГОЛОВОЮ (AMBIENT BARKS) ---
+func _resolve_cached_player() -> Player:
+	if _player_in_range != null and is_instance_valid(_player_in_range):
+		_cached_player = _player_in_range
+		return _cached_player
+	if _cached_player != null and is_instance_valid(_cached_player):
+		return _cached_player
+	if get_tree() == null:
+		return null
+	var node: Node = get_tree().get_first_node_in_group("Player")
+	if node is Player:
+		_cached_player = node as Player
+	return _cached_player
+
+## Природний поворот обличчям до гравця, коли той проходить поруч (із мертвою зоною, щоб не смикатися)
+func _update_player_look_at(delta: float) -> void:
+	if _face_player_debounce > 0.0:
+		_face_player_debounce -= delta
+	if current_state != NpcState.IDLE:
+		return
+	var p: Player = _resolve_cached_player()
+	if p == null or p.is_dead:
+		return
+	var dx: float = p.global_position.x - global_position.x
+	var abs_dx: float = absf(dx)
+	if abs_dx <= look_at_player_radius and abs_dx >= BARK_LOOK_DEADZONE_PX and _face_player_debounce <= 0.0:
+		var want_right: bool = dx >= 0.0
+		var facing_right: bool = _visual_root == null or _visual_root.scale.x >= 0.0
+		if want_right != facing_right:
+			_face_toward(p.global_position.x)
+			_face_player_debounce = BARK_FACE_DEBOUNCE_SEC
+
+func is_bark_visible() -> bool:
+	return _bark_root != null and _bark_root.visible and _bark_visible_remaining > 0.0
+
+func _ensure_bark_nodes() -> void:
+	var sx: float = maxf(0.05, absf(scale.x))
+	var sy: float = maxf(0.05, absf(scale.y))
+
+	_bark_root = get_node_or_null("BarkBubbleRoot") as Node2D
+	if _bark_root == null:
+		_bark_root = Node2D.new()
+		_bark_root.name = "BarkBubbleRoot"
+		_bark_root.z_index = 8
+		_bark_root.scale = Vector2(1.0 / sx, 1.0 / sy)
+		_bark_root.visible = false
+		add_child(_bark_root)
+
+	# Мальована рвана Ink-Wash підкладка і текст — сусідні вузли в _bark_root (фон ніколи не затемнює й не перекриває текст)
+	_bark_bg = _bark_root.get_node_or_null("BarkBg") as NinePatchRect
+	if _bark_bg == null:
+		_bark_bg = NinePatchRect.new()
+		_bark_bg.name = "BarkBg"
+		_bark_bg.z_index = 0
+		_bark_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_bark_bg.texture = _get_bark_bg_texture()
+		_bark_bg.patch_margin_left = 14
+		_bark_bg.patch_margin_right = 14
+		_bark_bg.patch_margin_top = 10
+		_bark_bg.patch_margin_bottom = 10
+		_bark_bg.modulate = Color(0.20, 0.18, 0.16, 0.84)
+		var bg_mat: CanvasItemMaterial = CanvasItemMaterial.new()
+		bg_mat.light_mode = CanvasItemMaterial.LIGHT_MODE_UNSHADED
+		_bark_bg.material = bg_mat
+		_bark_root.add_child(_bark_bg)
+
+	_bark_label = _bark_root.get_node_or_null("BarkLabel") as Label
+	if _bark_label == null:
+		_bark_label = Label.new()
+		_bark_label.name = "BarkLabel"
+		_bark_label.z_index = 1
+		UIPalette.style_world_label(_bark_label, Color(0.98, 0.95, 0.88, 1.0), Vector2.ONE, 14)
+		_bark_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		_bark_label.add_theme_constant_override("outline_size", 3)
+		_bark_label.set_meta("ignore_text_scale", true)
+		_bark_root.add_child(_bark_label)
+
+func _get_target_bark_y() -> float:
+	if _quest_marker_root != null and _quest_marker_root.visible:
+		return _quest_current_base_y - 36.0
+	if _prompt_label != null and _prompt_label.visible:
+		return -264.0
+	return -232.0
+
+## Точний розрахунок компактної 1-2 рядкової Ink-Wash хмарки (сусідні NinePatchRect + Label без Container)
+func _layout_bark_bubble() -> void:
+	if _bark_bg == null or _bark_label == null:
+		return
+	var text_str: String = _bark_label.text
+	var font: Font = _bark_label.get_theme_font("font")
+	var font_sz: int = 14
+
+	var text_w: float = BARK_MAX_TEXT_WIDTH
+	var text_h: float = 24.0
+	if font != null:
+		var single_w: float = font.get_string_size(text_str, HORIZONTAL_ALIGNMENT_LEFT, -1.0, font_sz).x
+		if single_w <= BARK_MAX_TEXT_WIDTH:
+			text_w = clampf(ceilf(single_w) + 12.0, BARK_MIN_TEXT_WIDTH, BARK_MAX_TEXT_WIDTH)
+			_bark_label.autowrap_mode = TextServer.AUTOWRAP_OFF
+			text_h = ceilf(font.get_height(font_sz)) + 4.0
+		else:
+			_bark_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			var ml_sz: Vector2 = font.get_multiline_string_size(text_str, HORIZONTAL_ALIGNMENT_CENTER, BARK_MAX_TEXT_WIDTH, font_sz)
+			text_w = clampf(ceilf(ml_sz.x) + 22.0, BARK_MIN_TEXT_WIDTH, BARK_MAX_TEXT_WIDTH + 10.0)
+			text_h = clampf(ceilf(ml_sz.y) + 8.0, 40.0, 84.0)
+
+	var pad_x: float = 16.0
+	var pad_y: float = 10.0
+	var box_w: float = text_w + pad_x * 2.0
+	var box_h: float = text_h + pad_y * 2.0
+
+	_bark_bg.position = Vector2(-box_w * 0.5, -box_h - 4.0)
+	_bark_bg.size = Vector2(box_w, box_h)
+
+	_bark_label.offset_left = -text_w * 0.5
+	_bark_label.offset_right = text_w * 0.5
+	_bark_label.offset_top = -box_h - 4.0 + pad_y
+	_bark_label.offset_bottom = -4.0 - pad_y
+
+static func _get_bark_bg_texture() -> Texture2D:
+	if _cached_bark_bg_tex != null:
+		return _cached_bark_bg_tex
+	if ResourceLoader.exists(BARK_BG_TEX_PATH):
+		_cached_bark_bg_tex = load(BARK_BG_TEX_PATH) as Texture2D
+	return _cached_bark_bg_tex
+
+func _update_bark_system(delta: float) -> void:
+	if _bark_root == null:
+		return
+
+	var sy: float = maxf(0.05, absf(scale.y))
+	var target_y: float = _get_target_bark_y()
+	_bark_current_base_y = lerpf(_bark_current_base_y, target_y, clampf(delta * 10.0, 0.0, 1.0))
+
+	if _bark_visible_remaining > 0.0:
+		_bark_visible_remaining -= delta
+		_bark_slide_offset = lerpf(_bark_slide_offset, 0.0, clampf(delta * 14.0, 0.0, 1.0))
+		_bark_root.position.y = (_bark_current_base_y + _bark_slide_offset) / sy
+		if _bark_visible_remaining <= 0.0:
+			_hide_bark_bubble(false)
+		return
+
+	if not enable_ambient_barks or is_in_dialogue or current_state == NpcState.SLEEPING or current_state == NpcState.PURSUING_ENEMY:
+		return
+
+	var settings: GameSettings = GameSettings.get_instance()
+	if settings != null and settings.hud_hidden:
+		return
+
+	var p: Player = _resolve_cached_player()
+	if p == null or p.is_dead:
+		_was_player_near = false
+		return
+
+	var dist_x: float = absf(p.global_position.x - global_position.x)
+	var is_near: bool = dist_x <= bark_trigger_radius
+	if not is_near:
+		_was_player_near = false
+		return
+
+	# Коли гравець щойно наблизився до NPC, скорочуємо очікування, щоб хутір одразу «оживав»
+	if not _was_player_near:
+		_was_player_near = true
+		_bark_timer = minf(_bark_timer, randf_range(1.4, 4.2))
+
+	_bark_timer -= delta
+	if _bark_timer <= 0.0:
+		var tm: TimeManager = TimeManager.get_instance()
+		var cat: String = "night" if (tm != null and tm.is_night()) else "day"
+		if _try_trigger_bark(cat, false):
+			_bark_timer = randf_range(bark_cooldown_min, bark_cooldown_max)
+		else:
+			# Якщо інший NPC щойно говорив — спробуємо трохи пізніше
+			_bark_timer = randf_range(3.5, 7.0)
+
+func _try_trigger_bark(category: String, force_priority: bool) -> bool:
+	if not enable_ambient_barks or _bark_root == null or current_state == NpcState.SLEEPING:
+		return false
+	var settings: GameSettings = GameSettings.get_instance()
+	if settings != null and settings.hud_hidden:
+		return false
+	if is_in_dialogue and not force_priority:
+		return false
+
+	var p: Player = _resolve_cached_player()
+	if p == null or p.is_dead:
+		return false
+	var max_dist: float = bark_trigger_radius * (1.35 if force_priority else 1.0)
+	if absf(p.global_position.x - global_position.x) > max_dist:
+		return false
+
+	var now_msec: int = Time.get_ticks_msec()
+	if not force_priority:
+		if now_msec < _global_next_bark_msec:
+			return false
+		if _active_bark_npc != null and is_instance_valid(_active_bark_npc) and _active_bark_npc != self and _active_bark_npc.is_bark_visible():
+			return false
+	elif _active_bark_npc != null and is_instance_valid(_active_bark_npc) and _active_bark_npc != self:
+		_active_bark_npc._hide_bark_bubble(true)
+
+	var keys: Array[String] = LocalizationManager.npc_bark_keys(npc_id, category)
+	if keys.is_empty() and category == "night":
+		keys = LocalizationManager.npc_bark_keys(npc_id, "day")
+	if keys.is_empty():
+		return false
+
+	var chosen_key: String = keys[randi() % keys.size()]
+	if keys.size() > 1 and chosen_key == _last_bark_key:
+		var alt_idx: int = (keys.find(chosen_key) + 1 + (randi() % (keys.size() - 1))) % keys.size()
+		chosen_key = keys[alt_idx]
+
+	var text_val: String = LocalizationManager.t(chosen_key, "")
+	if text_val.is_empty():
+		return false
+
+	_last_bark_key = chosen_key
+	_current_bark_key = chosen_key
+	_current_bark_fallback = text_val
+	_show_bark_bubble(text_val, force_priority)
+	return true
+
+func _show_bark_bubble(text_val: String, is_priority: bool = false) -> void:
+	if _bark_root == null or _bark_label == null or _bark_bg == null:
+		return
+	if _bark_tween != null and _bark_tween.is_valid():
+		_bark_tween.kill()
+
+	_bark_label.text = text_val
+	_layout_bark_bubble()
+
+	var sx: float = maxf(0.05, absf(scale.x))
+	var sy: float = maxf(0.05, absf(scale.y))
+	var base_scale: Vector2 = Vector2(1.0 / sx, 1.0 / sy)
+	_bark_current_base_y = _get_target_bark_y()
+	_bark_slide_offset = 7.0
+
+	_bark_root.position = Vector2(0.0, (_bark_current_base_y + _bark_slide_offset) / sy)
+	_bark_root.scale = base_scale * 0.94
+	_bark_root.modulate.a = 0.0
+	_bark_root.visible = true
+
+	var hold_sec: float = clampf(2.6 + float(text_val.length()) * 0.042, 3.2, 5.0)
+	if is_priority:
+		hold_sec = clampf(hold_sec, 2.8, 3.8)
+	_bark_visible_remaining = hold_sec
+	_active_bark_npc = self
+	_global_next_bark_msec = Time.get_ticks_msec() + int((hold_sec + randf_range(5.0, 8.5)) * 1000.0)
+
+	_bark_tween = create_tween()
+	_bark_tween.set_parallel(true)
+	_bark_tween.tween_property(_bark_root, "modulate:a", 1.0, 0.20).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	_bark_tween.tween_property(_bark_root, "scale", base_scale, 0.20).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+
+func _hide_bark_bubble(instant: bool) -> void:
+	_bark_visible_remaining = 0.0
+	if _active_bark_npc == self:
+		_active_bark_npc = null
+	if _bark_root == null:
+		return
+	if _bark_tween != null and _bark_tween.is_valid():
+		_bark_tween.kill()
+		_bark_tween = null
+	if instant or not _bark_root.visible:
+		_bark_root.visible = false
+		_bark_root.modulate.a = 0.0
+		_current_bark_key = ""
+		return
+	_bark_tween = create_tween()
+	_bark_tween.tween_property(_bark_root, "modulate:a", 0.0, 0.42).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+	_bark_tween.tween_callback(func() -> void:
+		if is_instance_valid(_bark_root):
+			_bark_root.visible = false
+			_current_bark_key = ""
+	)

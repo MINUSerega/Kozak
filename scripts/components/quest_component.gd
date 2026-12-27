@@ -178,6 +178,15 @@ func turn_in_quest(quest_id: String, player: Player) -> Dictionary:
 		save_mgr.request_autosave(true)
 	return {"ok": true, "error": ""}
 
+## Повне скидання всіх активних і завершених квестів (для тестування через Адмін-панель)
+func reset_all_quests() -> void:
+	_active.clear()
+	_completed.clear()
+	quests_updated.emit()
+	var save_mgr: SaveManager = SaveManager.get_instance()
+	if save_mgr != null:
+		save_mgr.request_autosave(true)
+
 ## Повертає групування актуальних квестів для діалогу з конкретним NPC
 func get_quests_for_npc(npc_id: String, player: Player) -> Dictionary:
 	var turnin_list: Array[QuestData] = []

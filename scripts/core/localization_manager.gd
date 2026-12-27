@@ -222,6 +222,26 @@ static func npc_greeting(npc_id: String, is_night: bool, fallback: String = "") 
 	var suffix: String = "greeting_night" if is_night else "greeting_day"
 	return t("npc_%s_%s" % [npc_id, suffix], fallback)
 
+## Перевіряє, чи існує ключ перекладу в завантажених таблицях локалізації
+static func has_key(key: String) -> bool:
+	if key.is_empty() or _instance == null:
+		return false
+	var cur_map: Dictionary = _instance._tables.get(_instance._current_locale, {}) as Dictionary
+	return cur_map.has(key) or _instance._fallback_uk.has(key)
+
+## Повертає список ключів живих реплік NPC для заданої категорії ("day", "night", "combat")
+static func npc_bark_keys(npc_id: String, category: String) -> Array[String]:
+	var result: Array[String] = []
+	if npc_id.is_empty() or category.is_empty():
+		return result
+	for idx: int in range(16):
+		var key: String = "npc_%s_bark_%s_%d" % [npc_id, category, idx]
+		if has_key(key):
+			result.append(key)
+		else:
+			break
+	return result
+
 static func npc_talk_line(npc_id: String, line_idx: int, fallback: String = "") -> String:
 	if npc_id.is_empty():
 		return fallback

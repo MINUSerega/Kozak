@@ -413,10 +413,10 @@ CREDITS_ROLE_FONT,Типографіка,Typography,Typografia,Tipografie,Typogr
 CREDITS_NAME_FONT,Alegreya Font Family — Huerta Tipográfica (SIL OFL),Alegreya Font Family — Huerta Tipográfica (SIL OFL),Alegreya Font Family — Huerta Tipográfica (SIL OFL),Alegreya Font Family — Huerta Tipográfica (SIL OFL),Alegreya Font Family — Huerta Tipográfica (SIL OFL),Police Alegreya — Huerta Tipográfica (SIL OFL)
 CREDITS_FOOTER_NOTE,Дякуємо за тестування та підтримку розробки!,Thank you for playing and supporting development!,Dziękujemy za grę i wsparcie rozwoju!,Mulțumim pentru joc și susținerea dezvoltării!,Vielen Dank fürs Spielen und deine Unterstützung!,Merci d'avoir joué et soutenu le développement !
 
-# --- НОВІ ІКОНКИ HUD ТА РОЗДІЛИ-ЗАГЛУШКИ (КВЕСТИ, СКІЛИ, ЩОДЕННІ НАГОРОДИ) ---
-HUD_TIP_QUESTS,Квести (незабаром),Quests (coming soon),Zadania (wkrótce),Misiuni (în curând),Quests (demnächst),Quêtes (bientôt)
-HUD_TIP_SKILLS,Навички (незабаром),Skills (coming soon),Umiejętności (wkrótce),Abilități (în curând),Fähigkeiten (demnächst),Compétences (bientôt)
-HUD_TIP_DAILY,Щоденні нагороди (незабаром),Daily Rewards (coming soon),Nagrody dzienne (wkrótce),Recompense zilnice (în curând),Tägliche Belohnungen (demnächst),Récompenses quotidiennes (bientôt)
+# --- НОВІ ІКОНКИ HUD (КВЕСТИ, СКІЛИ, ЩОДЕННІ НАГОРОДИ) ---
+HUD_TIP_QUESTS,Журнал квестів [J],Quest Journal [J],Dziennik zadań [J],Jurnal de misiuni [J],Quest-Tagebuch [J],Journal des quêtes [J]
+HUD_TIP_SKILLS,Навички та володіння [U],Skills & Mastery [U],Umiejętności [U],Abilități [U],Fähigkeiten [U],Compétences [U]
+HUD_TIP_DAILY,Щоденні нагороди,Daily Rewards,Nagrody dzienne,Recompense zilnice,Tägliche Belohnungen,Récompenses quotidiennes
 SM_QUESTS_TITLE,Квести,Quests,Zadania,Misiuni,Quests,Quêtes
 SM_SKILLS_TITLE,Навички,Skills,Umiejętności,Abilități,Fähigkeiten,Compétences
 SM_DAILY_TITLE,Нагороди,Daily Gifts,Nagrody,Recompense,Belohnungen,Récompenses
@@ -472,6 +472,11 @@ QST_REW_GOLD_FMT,+%d золота,+%d gold,+%d złota,+%d aur,+%d Gold,+%d or
 QST_REW_XP_FMT,+%d досвіду,+%d XP,+%d PD,+%d XP,+%d EP,+%d EXP
 QST_ACCEPTED_MSG,Квест «%s» додано до журналу [J]!,Quest «%s» added to journal [J]!,Zadanie «%s» dodane do dziennika [J]!,Misiunea «%s» a fost adăugată în jurnal [J]!,Quest «%s» im Tagebuch [J] aufgenommen!,Quête « %s » ajoutée au journal [J] !
 QST_COMPLETED_MSG,Квест «%s» виконано!,Quest «%s» completed!,Zadanie «%s» ukończone!,Misiunea «%s» a fost finalizată!,Quest «%s» abgeschlossen!,Quête « %s » terminée !
+QST_TRACKER_TITLE,ЗАВДАННЯ,QUESTS,ZADANIA,MISIUNI,QUESTS,QUÊTES
+QST_TRACKER_MORE_FMT,+ ще %d у журналі [J],+ %d more in journal [J],+ jeszcze %d w dzienniku [J],+ încă %d în jurnal [J],+ %d weitere im Tagebuch [J],+ %d autres dans le journal [J]
+QST_TRACKER_COLLAPSE_TIP,Згорнути / розгорнути трекер,Collapse / expand tracker,Zwiń / rozwiń tracker,Restrânge / extinde panoul,Tracker ein-/ausklappen,Réduire / développer le suivi
+QST_TRACKER_OPEN_TIP,Відкрити журнал квестів [J],Open Quest Journal [J],Otwórz dziennik zadań [J],Deschide jurnalul [J],Quest-Tagebuch öffnen [J],Ouvrir le journal des quêtes [J]
+QST_TRACKER_NEAR_FMT,Поруч: %s,Nearby: %s,W pobliżu: %s,Aproape: %s,In der Nähe: %s,À proximité : %s
 
 # --- СУПУТНИК (ПЕТ-ЛУТЕР) ---
 SM_QUESTS_SUB,Активні та виконані,Active & completed,Aktywne i ukończone,Active și finalizate,Aktiv & abgeschlossen,Actives et terminées

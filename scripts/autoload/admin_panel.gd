@@ -263,15 +263,14 @@ func _build_ui() -> void:
 	btn_wipe.pressed.connect(_on_wipe_button_pressed)
 	quick_grid.add_child(btn_wipe)
 
-	# 4Б. Швидкий тест квест-маркерів над головами NPC (! / срібний ? / золотий ? + сяйво)
+	# 4Б. Швидкий тест квестів (скидання прогресу, маркери над NPC) та щоденних нагород
 	var quest_row: HBoxContainer = HBoxContainer.new()
 	quest_row.add_theme_constant_override("separation", 6)
 	vbox.add_child(quest_row)
-	_add_quick_button(quest_row, "Квест: Демо (3)", "quest_markers demo")
-	_add_quick_button(quest_row, "Усі: ! Взяти", "quest_markers available")
-	_add_quick_button(quest_row, "Усі: ? Процес", "quest_markers progress")
-	_add_quick_button(quest_row, "Усі: ? Здати", "quest_markers turnin")
-	_add_quick_button(quest_row, "Сховати", "quest_markers off")
+	_add_quick_button(quest_row, "Скинути квести", "quest_reset", true)
+	_add_quick_button(quest_row, "Квест: Демо", "quest_markers demo")
+	_add_quick_button(quest_row, "Усі: !", "quest_markers available")
+	_add_quick_button(quest_row, "Усі: ?", "quest_markers turnin")
 	_add_quick_button(quest_row, "+1 день (Нагороди)", "daily_next")
 
 	# 5. Журнал виводу у рваній заглибленій підкладці фіксованого розміру
@@ -490,6 +489,8 @@ func execute_command(raw_command: String) -> void:
 			_cmd_wipe()
 		"quest_markers":
 			_cmd_quest_markers(args)
+		"quest_reset", "reset_quests":
+			_cmd_quest_reset()
 		"daily_next":
 			_cmd_daily_next()
 		"skill_xp":
@@ -518,6 +519,7 @@ func _cmd_help() -> void:
 	_append_log("  [b]spawn_npc <npc_id> [offset_x][/b] — заспавнити NPC біля гравця")
 	_append_log("  [b]spawn_res <tree|ore|herb> [offset_x][/b] — заспавнити точку збору ресурсів")
 	_append_log("  [b]reload[/b] — перезавантажити всі CSV-бази через GameDB та перевірити цілісність")
+	_append_log("  [b]quest_reset[/b] — скинути всі активні й виконані квести для повторного тесту")
 	_append_log("  [b]validate[/b] — перевірити зв'язки ID, дублікати та текстури в усіх базах даних")
 	_append_log("  [b]time <0-24>[/b] — встановити годину доби (напр. time 6, time 22)")
 	_append_log("  [b]timescale <mult>[/b] — прискорити/сповільнити час (напр. timescale 20)")
@@ -960,6 +962,14 @@ func _find_player() -> Player:
 	if found is Player and is_instance_valid(found):
 		return found as Player
 	return null
+
+func _cmd_quest_reset() -> void:
+	var player: Player = _find_player()
+	if player == null or player.quests == null:
+		_append_log("[color=#ff6b6b]Гравець або QuestComponent не знайдені.[/color]")
+		return
+	player.quests.reset_all_quests()
+	_append_log("[color=#ffd269]Усі активні та виконані квести скинуто! Можна брати заново в NPC.[/color]")
 
 func _cmd_quest_markers(args: PackedStringArray) -> void:
 	var mode: String = args[1].to_lower() if args.size() >= 2 else "demo"

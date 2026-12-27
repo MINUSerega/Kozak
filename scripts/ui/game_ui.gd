@@ -100,6 +100,7 @@ var _buff_chips: Dictionary = {}
 var _ach_banner: AchievementToastBanner = null
 var _level_up_banner: LevelUpBanner = null
 var _region_banner: RegionBanner = null
+var _quest_tracker: QuestTrackerHUD = null
 var _death_subtitle_label: Label = null
 var _death_fade_tween: Tween = null
 var _respawn_fade_rect: ColorRect = null
@@ -279,6 +280,8 @@ func bind_player(target_player: Player) -> void:
 
 	if hud_hotbar != null:
 		hud_hotbar.bind_player(player_node)
+	if _quest_tracker != null:
+		_quest_tracker.bind_player(player_node)
 
 	_refresh_all_npc_quest_markers()
 	_refresh_all_ui()
@@ -743,6 +746,8 @@ func _setup_dynamic_ui_panels() -> void:
 	if _settings_window == null:
 		_settings_window = SettingsWindow.instantiate_scene()
 		add_child(_settings_window)
+	if not _settings_window.visibility_changed.is_connected(_sync_touch_controls_state):
+		_settings_window.visibility_changed.connect(_sync_touch_controls_state)
 
 	_confirm_dialog = get_node_or_null("ConfirmDialog") as ConfirmDialog
 	if _confirm_dialog == null:
@@ -754,6 +759,13 @@ func _setup_dynamic_ui_panels() -> void:
 		if _region_banner == null:
 			_region_banner = RegionBanner.new()
 			gameplay_hud.add_child(_region_banner)
+
+		_quest_tracker = gameplay_hud.get_node_or_null("HUDQuestTracker") as QuestTrackerHUD
+		if _quest_tracker == null:
+			_quest_tracker = QuestTrackerHUD.new()
+			gameplay_hud.add_child(_quest_tracker)
+		if not _quest_tracker.open_journal_requested.is_connected(toggle_quests):
+			_quest_tracker.open_journal_requested.connect(toggle_quests)
 
 	_setup_death_screen_polish()
 	_delete_confirm_modal = DeleteConfirmModal.new()
@@ -923,6 +935,8 @@ func _apply_ui_localization() -> void:
 		btn_exit_game.text = LocalizationManager.t("MENU_EXIT_GAME")
 	if _delete_confirm_modal != null:
 		_delete_confirm_modal.apply_localization()
+	if _quest_tracker != null:
+		_quest_tracker.apply_localization()
 	if btn_target_close != null:
 		btn_target_close.tooltip_text = LocalizationManager.t("UI_CLOSE", "Закрити")
 	if btn_target_drop_info != null:
@@ -1229,21 +1243,36 @@ func _on_touch_attack_pressed() -> void:
 		player_node.perform_attack()
 
 func _sync_touch_controls_state() -> void:
-	if _touch_controls == null:
-		return
 	var settings: GameSettings = GameSettings.get_instance()
 	var hide_all: bool = settings != null and settings.hud_hidden
 	var inv_open: bool = windows != null and windows.visible
 	var dead_open: bool = death_screen != null and death_screen.visible
 	var settings_open: bool = _settings_window != null and _settings_window.visible
 	var npc_ui_open: bool = _is_any_npc_window_open()
+	var npc_fullscreen_open: bool = (
+		(_shop_window != null and _shop_window.visible)
+		or (_blacksmith_window != null and _blacksmith_window.visible)
+	)
 	var codex_open: bool = _codex_window != null and _codex_window.visible
 	var quests_open: bool = _quest_window != null and _quest_window.visible
 	var ach_open: bool = _achievement_window != null and _achievement_window.visible
 	var daily_open: bool = _daily_rewards_window != null and _daily_rewards_window.visible
 	var skills_open: bool = _skills_window != null and _skills_window.visible
 	var side_menu_open: bool = _side_menu_drawer != null and _side_menu_drawer.is_menu_open()
-	_touch_controls.set_gameplay_active(not hide_all and not inv_open and not game_paused and not dead_open and not settings_open and not npc_ui_open and not codex_open and not quests_open and not ach_open and not daily_open and not skills_open and not side_menu_open)
+	var any_blocking_ui: bool = (
+		hide_all or inv_open or game_paused or dead_open or settings_open
+		or npc_ui_open or codex_open or quests_open or ach_open
+		or daily_open or skills_open or side_menu_open
+	)
+	var suppress_quest_tracker: bool = (
+		hide_all or inv_open or game_paused or dead_open or settings_open
+		or npc_fullscreen_open or codex_open or quests_open or ach_open
+		or daily_open or skills_open or side_menu_open
+	)
+	if _touch_controls != null:
+		_touch_controls.set_gameplay_active(not any_blocking_ui)
+	if _quest_tracker != null:
+		_quest_tracker.set_suppressed(suppress_quest_tracker)
 
 func _is_any_npc_window_open() -> bool:
 	return (
@@ -1600,8 +1629,7 @@ func _on_achievement_unlocked(ach: AchievementData) -> void:
 
 func _on_quests_updated() -> void:
 	_refresh_all_npc_quest_markers()
-	if _quest_window != null and _quest_window.visible:
-		_quest_window.refresh_quests()
+	_wake_adaptive_hud()
 	_refresh_all_ui()
 
 func _refresh_all_npc_quest_markers() -> void:
@@ -1775,6 +1803,8 @@ func _refresh_all_ui() -> void:
 		hud_hotbar.refresh_slots()
 	if _quest_window != null and _quest_window.visible:
 		_quest_window.refresh_quests()
+	if _quest_tracker != null:
+		_quest_tracker.refresh_tracker(true)
 	if _character_window != null and player_node != null:
 		if selected_equip_slot >= 0 and not (player_node.equipped_items.get(selected_equip_slot) is EquipmentData):
 			selected_equip_slot = -1
