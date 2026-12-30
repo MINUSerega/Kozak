@@ -129,8 +129,11 @@ func _physics_process(delta: float) -> void:
 		State.FOLLOW:
 			var target_x: float = _get_follow_anchor_x()
 			var diff_x: float = target_x - global_position.x
-			var move_spd: float = sprint_speed if absf(diff_x) > 220.0 else follow_speed
-			velocity.x = move_toward(velocity.x, signf(diff_x) * move_spd, 1400.0 * delta)
+			var owner_mounted: bool = owner_player.is_mounted()
+			var base_follow: float = follow_speed * (1.65 if owner_mounted else 1.0)
+			var base_sprint: float = sprint_speed * (1.45 if owner_mounted else 1.0)
+			var move_spd: float = base_sprint if absf(diff_x) > 200.0 else base_follow
+			velocity.x = move_toward(velocity.x, signf(diff_x) * move_spd, 1800.0 * delta)
 		State.FETCH_LOOT:
 			var loot_x: float = _target_loot.global_position.x
 			var diff_x: float = loot_x - global_position.x

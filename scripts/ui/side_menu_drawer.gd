@@ -6,6 +6,7 @@ signal inventory_requested
 signal character_requested
 signal codex_requested
 signal pet_requested
+signal mount_requested
 signal achievements_requested
 signal daily_requested
 signal skills_requested
@@ -36,6 +37,7 @@ const ICON_CHARACTER: String = "res://ui/sprites/icons/icon_helmet_gold.png"
 const ICON_CODEX: String = "res://ui/sprites/icons/icon_codex_gold.png"
 const ICON_QUEST: String = "res://ui/sprites/icons/icon_quest_gold.png"
 const ICON_PET: String = "res://ui/sprites/icons/icon_pet_gold.png"
+const ICON_MOUNT: String = "res://ui/sprites/icons/icon_mount_gold.png"
 const ICON_ACHIEVEMENTS: String = "res://ui/sprites/icons/icon_achievements_gold.png"
 const ICON_SKILLS: String = "res://ui/sprites/icons/icon_skills_gold.png"
 const ICON_DAILY: String = "res://ui/sprites/icons/icon_daily_gold.png"
@@ -124,6 +126,7 @@ func _bind_scene_nodes() -> bool:
 		sections_grid.add_child(_create_compact_tile("SM_CODEX", "SM_CODEX_SUB", "K", ICON_CODEX, false, func() -> void: codex_requested.emit())["button"] as Button)
 		sections_grid.add_child(_create_compact_tile("SM_QUESTS_TITLE", "SM_QUESTS_SUB", "J", ICON_QUEST, false, func() -> void: coming_soon_requested.emit("SM_QUESTS_TITLE"))["button"] as Button)
 		sections_grid.add_child(_create_compact_tile("SM_PET_TITLE", "SM_PET_SUB", "P", ICON_PET, false, func() -> void: pet_requested.emit())["button"] as Button)
+		sections_grid.add_child(_create_compact_tile("SM_MOUNT_TITLE", "SM_MOUNT_SUB", "M", ICON_MOUNT, false, func() -> void: mount_requested.emit())["button"] as Button)
 		sections_grid.add_child(_create_compact_tile("SM_ACH_TITLE", "SM_ACH_SUB", "Y", ICON_ACHIEVEMENTS, false, func() -> void: achievements_requested.emit())["button"] as Button)
 		sections_grid.add_child(_create_compact_tile("SM_SKILLS_TITLE", "SM_SKILLS_SUB", "U", ICON_SKILLS, false, func() -> void: skills_requested.emit())["button"] as Button)
 		sections_grid.add_child(_create_compact_tile("SM_DAILY_TITLE", "SM_DAILY_SUB", "", ICON_DAILY, false, func() -> void: daily_requested.emit())["button"] as Button)
@@ -402,6 +405,8 @@ func _build_ui() -> void:
 	sections_grid.add_child(quests_row_tile["button"] as Button)
 	var pet_row_tile: Dictionary = _create_compact_tile("SM_PET_TITLE", "SM_PET_SUB", "P", ICON_PET, false, func() -> void: pet_requested.emit())
 	sections_grid.add_child(pet_row_tile["button"] as Button)
+	var mount_row_tile: Dictionary = _create_compact_tile("SM_MOUNT_TITLE", "SM_MOUNT_SUB", "M", ICON_MOUNT, false, func() -> void: mount_requested.emit())
+	sections_grid.add_child(mount_row_tile["button"] as Button)
 
 	var ach_row_tile: Dictionary = _create_compact_tile("SM_ACH_TITLE", "SM_ACH_SUB", "Y", ICON_ACHIEVEMENTS, false, func() -> void: achievements_requested.emit())
 	sections_grid.add_child(ach_row_tile["button"] as Button)

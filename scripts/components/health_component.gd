@@ -15,10 +15,13 @@ signal died
 @export var stats_component: StatsComponent
 
 var current_health: float = 100.0
+var _initialized: bool = false
 
 func _ready() -> void:
 	await get_tree().process_frame
 
+	if _initialized:
+		return
 	if stats_component != null:
 		initialize_health()
 	else:
@@ -29,8 +32,18 @@ func initialize_health() -> void:
 	if stats_component == null:
 		return
 
+	_initialized = true
 	var max_hp: float = maxf(1.0, stats_component.get_stat("max_health"))
 	current_health = max_hp
+	health_changed.emit(current_health, max_hp)
+
+## Точне встановлення поточного ХП (використовується при завантаженні збереження)
+func set_current_health(value: float) -> void:
+	if stats_component == null:
+		return
+	_initialized = true
+	var max_hp: float = maxf(1.0, stats_component.get_stat("max_health"))
+	current_health = clampf(value, 0.0, max_hp)
 	health_changed.emit(current_health, max_hp)
 
 ## Синхронізація поточного здоров'я з новим максимумом (без безкоштовного лікування при зміні Витривалості)

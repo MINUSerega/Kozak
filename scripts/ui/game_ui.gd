@@ -732,6 +732,7 @@ func _setup_dynamic_ui_panels() -> void:
 	_side_menu_drawer.character_requested.connect(_on_side_menu_character_requested)
 	_side_menu_drawer.codex_requested.connect(_on_side_menu_codex_requested)
 	_side_menu_drawer.pet_requested.connect(_on_side_menu_pet_requested)
+	_side_menu_drawer.mount_requested.connect(_on_side_menu_mount_requested)
 	_side_menu_drawer.achievements_requested.connect(_on_side_menu_achievements_requested)
 	_side_menu_drawer.daily_requested.connect(_on_side_menu_daily_requested)
 	_side_menu_drawer.skills_requested.connect(_on_side_menu_skills_requested)
@@ -2027,6 +2028,11 @@ func _input(event: InputEvent) -> void:
 					toggle_pet()
 					get_viewport().set_input_as_handled()
 					return
+			if kev.physical_keycode == KEY_M:
+				if not game_paused and (_settings_window == null or not _settings_window.visible) and not _is_any_npc_window_open():
+					toggle_mount()
+					get_viewport().set_input_as_handled()
+					return
 			if kev.physical_keycode == KEY_Y:
 				if not game_paused and (_settings_window == null or not _settings_window.visible):
 					toggle_achievements()
@@ -2284,6 +2290,11 @@ func _on_side_menu_pet_requested() -> void:
 		_side_menu_drawer.close_menu(true)
 	toggle_pet()
 
+func _on_side_menu_mount_requested() -> void:
+	if _side_menu_drawer != null:
+		_side_menu_drawer.close_menu(true)
+	toggle_mount()
+
 func _on_side_menu_achievements_requested() -> void:
 	if _side_menu_drawer != null:
 		_side_menu_drawer.close_menu(true)
@@ -2306,6 +2317,19 @@ func toggle_pet() -> void:
 	var summoned: bool = player_node.toggle_pet()
 	var msg: String = LocalizationManager.t("PET_SUMMONED_MSG") if summoned else LocalizationManager.t("PET_DISMISSED_MSG")
 	show_feed_notice(msg, UIPalette.GOLD_BRIGHT if summoned else UIPalette.TEXT_SECONDARY)
+
+## Посадка верхи або спішування з їздового маунта (клавіша M або плитка в Боковому меню)
+func toggle_mount() -> void:
+	if player_node == null or not is_instance_valid(player_node) or player_node.is_dead:
+		return
+	var mounted_now: bool = player_node.toggle_mount()
+	var mount_name: String = "Гнідий Кінь"
+	if player_node.mount_comp != null:
+		var md: MountData = player_node.mount_comp.get_active_mount_data()
+		if md != null:
+			mount_name = md.get_localized_name()
+	var msg: String = LocalizationManager.tf("MOUNT_SUMMONED_FMT", [mount_name], "Верхи: %s") if mounted_now else LocalizationManager.t("MOUNT_DISMOUNTED_MSG", "Ви спішились")
+	show_feed_notice(msg, UIPalette.GOLD_BRIGHT if mounted_now else UIPalette.TEXT_SECONDARY)
 
 ## Коротке безрамкове повідомлення у нижньому лівому фіді (3 сек)
 func show_feed_notice(text_msg: String, text_color: Color = UIPalette.GOLD_BRIGHT) -> void:

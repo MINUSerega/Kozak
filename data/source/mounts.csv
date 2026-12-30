@@ -1,0 +1,2 @@
+id,name,description,speed_bonus,armor_bonus,saddle_offset_y,visual_height_px,sprite_path,icon_path,can_attack_mounted,price
+mnt_0001,Гнідий Кінь,"Витривалий степовий скакун, що значно прискорює подорожі світом. Натисніть [M], щоб сісти верхи або спішитись.",155,0,-64,195,res://assets/mounts/mnt_0001.png,res://ui/sprites/icons/icon_mount_gold.png,false,0

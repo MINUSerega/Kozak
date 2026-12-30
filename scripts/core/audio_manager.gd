@@ -33,7 +33,10 @@ const SFX_PROFILES: Dictionary = {
 	"quest_accept":      {"pitch": 0.00, "cooldown": 0.25, "db": -1.0},
 	"quest_complete":    {"pitch": 0.00, "cooldown": 0.25, "db": 0.0},
 	"achievement_unlock":{"pitch": 0.00, "cooldown": 0.30, "db": 0.5},
-	"gather_hit":        {"pitch": 0.08, "cooldown": 0.10, "db": -2.5}
+	"gather_hit":        {"pitch": 0.08, "cooldown": 0.10, "db": -2.5},
+	"mount_summon":      {"pitch": 0.04, "cooldown": 0.25, "db": -1.0},
+	"mount_dismount":    {"pitch": 0.04, "cooldown": 0.25, "db": -2.0},
+	"hoofstep":          {"pitch": 0.10, "cooldown": 0.14, "db": -5.5}
 }
 
 static var _instance: AudioManager = null

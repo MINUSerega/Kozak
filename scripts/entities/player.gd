@@ -14,6 +14,8 @@ signal hotbar_updated
 signal hotbar_slot_auto_triggered(slot_idx: int)
 ## Виклик або відкликання супутника-лутера (пета)
 signal pet_state_changed(is_summoned: bool, pet_id: String)
+## Посадка верхи або спішування з маунта
+signal mount_state_changed(is_mounted: bool, mount_id: String)
 signal equipment_changed
 signal gold_changed(new_gold: int)
 signal premium_currency_changed(new_amount: int)
@@ -73,6 +75,7 @@ var achievements: AchievementComponent = null
 var daily_rewards: DailyRewardComponent = null
 var skills: SkillComponent = null
 var buffs: BuffComponent = null
+var mount_comp: MountComponent = null
 
 # --- ВУЗЛИ ГРАВЦЯ (Збережено структуру player.tscn) ---
 @onready var visuals: Node2D = $Visuals as Node2D
@@ -184,6 +187,8 @@ func _ready() -> void:
 		overhead_health_bar.max_value = stats.get_stat("max_health")
 		overhead_health_bar.value = health.current_health
 		_overhead_hp_trail = TrailingBarOverlay.attach(overhead_health_bar, Vector4(1.0, 1.0, 1.0, 1.0), Color(0.98, 0.84, 0.48, 0.92))
+
+	_setup_mount_component()
 
 	if stats != null:
 		current_mana = maxf(1.0, stats.get_stat("max_mana"))
@@ -380,6 +385,32 @@ func _setup_buff_component() -> void:
 		if buffs.health_component == null:
 			buffs.health_component = health
 
+func _setup_mount_component() -> void:
+	mount_comp = get_node_or_null("MountComponent") as MountComponent
+	if mount_comp == null:
+		mount_comp = MountComponent.new()
+		mount_comp.name = "MountComponent"
+		add_child(mount_comp)
+	mount_comp.bind_player(self)
+	if not mount_comp.mount_state_changed.is_connected(_forward_mount_state_changed):
+		mount_comp.mount_state_changed.connect(_forward_mount_state_changed)
+
+func _forward_mount_state_changed(mounted: bool, m_id: String) -> void:
+	mount_state_changed.emit(mounted, m_id)
+
+func is_mounted() -> bool:
+	return mount_comp != null and mount_comp.is_mounted
+
+func toggle_mount() -> bool:
+	return mount_comp.toggle_mount() if mount_comp != null else false
+
+func mount_by_id(mount_id: String = "") -> bool:
+	return mount_comp.mount(mount_id) if mount_comp != null else false
+
+func dismount(silent: bool = false) -> void:
+	if mount_comp != null:
+		mount_comp.dismount(silent)
+
 func _on_skills_updated() -> void:
 	hotbar_updated.emit()
 
@@ -538,6 +569,8 @@ func to_dict() -> Dictionary:
 	return {
 		"position_x": global_position.x,
 		"position_y": global_position.y,
+		"current_health": health.current_health if health != null else 100.0,
+		"current_mana": current_mana,
 		"gold": gold,
 		"premium_currency": premium_currency,
 		"experience": experience.to_dict() if experience != null else {},
@@ -551,7 +584,8 @@ func to_dict() -> Dictionary:
 		"equipped_items": equip_dict,
 		"hotbar_slots": inventory_comp.serialize_hotbar() if inventory_comp != null else [],
 		"pet_id": active_pet_id,
-		"pet_summoned": is_pet_summoned
+		"pet_summoned": is_pet_summoned,
+		"mounts": mount_comp.to_dict() if mount_comp != null else {}
 	}
 
 ## Відновлення стану гравця зі збереження
@@ -596,6 +630,10 @@ func from_dict(data: Dictionary) -> void:
 	if buffs != null and buffs_data is Dictionary:
 		buffs.from_dict(buffs_data as Dictionary)
 
+	var mounts_data: Variant = data.get("mounts", {})
+	if mount_comp != null and mounts_data is Dictionary:
+		mount_comp.from_dict(mounts_data as Dictionary)
+
 	var item_db: ItemDB = GameDB.items
 	if inventory_comp != null:
 		inventory_comp.deserialize_items(data.get("inventory", []))
@@ -631,6 +669,20 @@ func from_dict(data: Dictionary) -> void:
 	is_pet_summoned = bool(data.get("pet_summoned", true))
 	call_deferred("_sync_pet_companion")
 
+	# Відновлюємо точні ХП та МП ПІСЛЯ застосування рівня, Кодексу, бафів і спорядження,
+	# щоб шкали не падали до стартових значень 1-го рівня (і не мигала регенерація при вході)
+	if stats != null:
+		var final_max_hp: float = maxf(1.0, stats.get_stat("max_health"))
+		if health != null:
+			var saved_hp: float = float(data.get("current_health", final_max_hp)) if data.has("current_health") else final_max_hp
+			health.set_current_health(clampf(saved_hp, 1.0, final_max_hp))
+			if _overhead_hp_trail != null:
+				_overhead_hp_trail.snap_to(health.current_health, final_max_hp)
+		var final_max_mp: float = maxf(1.0, stats.get_stat("max_mana"))
+		var saved_mp: float = float(data.get("current_mana", final_max_mp)) if data.has("current_mana") else final_max_mp
+		current_mana = clampf(saved_mp, 0.0, final_max_mp)
+		mana_changed.emit(current_mana, final_max_mp)
+
 ## Програмна прив'язка клавіш A та D до стандартних дій руху вліво/вправо
 func _ensure_movement_inputs() -> void:
 	var key_a: InputEventKey = InputEventKey.new()
@@ -658,6 +710,8 @@ func is_busy_with_action() -> bool:
 func begin_gathering(resource_node: Node) -> bool:
 	if resource_node == null or is_busy_with_action():
 		return false
+	if is_mounted():
+		dismount(false)
 	is_gathering = true
 	_active_gather_node = resource_node
 	velocity.x = 0.0
@@ -1111,6 +1165,9 @@ func cast_skill(skill_id: String) -> bool:
 	if skills.get_cooldown_remaining(skill_id) > 0.0:
 		return false
 
+	if is_mounted() and skill.skill_type != SkillData.SkillType.BUFF:
+		dismount(false)
+
 	if current_mana < skill.mana_cost:
 		AudioManager.play_sfx("bag_full")
 		if get_tree() != null and get_tree().current_scene != null:
@@ -1515,10 +1572,14 @@ func _physics_process(delta: float) -> void:
 	if direction != 0.0:
 		var is_reversing: bool = not is_zero_approx(velocity.x) and signf(direction) != signf(velocity.x)
 		accel = base_accel * TURNAROUND_ACCEL_MULTIPLIER if is_reversing else base_accel
+	if mount_comp != null:
+		accel *= mount_comp.get_acceleration_multiplier()
 	velocity.x = move_toward(velocity.x, target_speed, accel * delta)
 
 	move_and_slide()
 	_update_animation_state()
+	if mount_comp != null:
+		mount_comp.tick_visuals(delta, velocity.x, _get_facing_dir(), is_on_floor())
 	_update_camera_look_ahead(delta)
 
 	# Input Buffering: обробка буферизованих скілів та ударів у перший доступний кадр
@@ -1556,8 +1617,8 @@ func _physics_process(delta: float) -> void:
 		_pending_walk_px = 0.0
 		_stat_flush_timer = 0.0
 
-	# М'який пил з-під ніг на лінії землі Y = 0 під час бігу
-	if is_on_floor() and absf(velocity.x) > 45.0:
+	# М'який пил з-під ніг на лінії землі Y = 0 під час бігу (верхи пил і стукіт копит генерує MountComponent)
+	if not is_mounted() and is_on_floor() and absf(velocity.x) > 45.0:
 		_footstep_dust_timer -= delta
 		if _footstep_dust_timer <= 0.0:
 			var speed_ratio: float = clampf(absf(velocity.x) / ANIMATION_BASE_SPEED, 0.7, 1.8)
@@ -1762,6 +1823,11 @@ func update_ik_flip(should_flip: bool) -> void:
 func _update_animation_state() -> void:
 	if is_attacking or animation_player == null:
 		return
+	if is_mounted():
+		if animation_player.has_animation("idle"):
+			animation_player.play("idle")
+			animation_player.speed_scale = 0.65
+		return
 	
 	if is_on_floor():
 		if absf(velocity.x) > 1.0:
@@ -1795,7 +1861,7 @@ func take_damage(data: DamageData) -> void:
 		return
 	cancel_gathering()
 	health.take_damage(data)
-	var is_boss_hit: bool = data.attacker is Enemy and (data.attacker as Enemy).is_boss
+	var is_boss_hit: bool = data.source is Enemy and (data.source as Enemy).is_boss
 	if data.is_critical or is_boss_hit:
 		add_camera_shake(7.5, 0.22)
 	else:
@@ -1811,6 +1877,7 @@ func _on_death() -> void:
 	if is_dead:
 		return
 	cancel_gathering()
+	dismount(true)
 	_clear_input_buffers()
 	is_dead = true
 	collision_layer = 0
@@ -1862,6 +1929,8 @@ func _on_health_updated(current: float, max_hp: float) -> void:
 func perform_attack() -> void:
 	if is_busy_with_action():
 		return
+	if is_mounted():
+		dismount(false)
 	is_attacking = true
 	AudioManager.play_sfx("sword_swing")
 

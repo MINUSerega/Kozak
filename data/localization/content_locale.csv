@@ -142,3 +142,7 @@ codex_cdx_0006_title,Захист Воїна,Defender's Kit,Zbroja Obrońcy,Scut
 codex_cdx_0006_bonus,+15 Швидкість руху,+15 Move Speed,+15 Szybk. ruchu,+15 Viteză mișcare,+15 Lauftempo,+15 Vitesse
 codex_cdx_0007_title,Таємниця Кристалів,Secret of Crystals,Tajemnica Kryształów,Taina Cristalelor,Geheimnis der Kristalle,Secret des cristaux
 codex_cdx_0007_bonus,+2% Шанс криту,+2% Crit Chance,+2% Szansa kryta,+2% Șansă critică,+2% Krit-Chance,+2% Chance crit.
+
+# --- МАУНТИ (mounts.csv) ---
+mnt_mnt_0001_name,"Гнідий Кінь",,,,,
+mnt_mnt_0001_desc,"Витривалий степовий скакун, що значно прискорює подорожі світом. Натисніть [M], щоб сісти верхи або спішитись.",,,,,

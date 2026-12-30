@@ -1,0 +1,19 @@
+[remap]
+
+importer="csv_translation"
+type="Translation"
+uid="uid://mdpafm2gcdee"
+
+[deps]
+
+files=["res://data/source/mounts.name.translation", "res://data/source/mounts.description.translation", "res://data/source/mounts.speed.translation", "res://data/source/mounts.armor.translation", "res://data/source/mounts.saddle.translation", "res://data/source/mounts.visual.translation", "res://data/source/mounts.sprite.translation", "res://data/source/mounts.icon.translation", "res://data/source/mounts.can.translation", "res://data/source/mounts.price.translation"]
+
+source_file="res://data/source/mounts.csv"
+dest_files=["res://data/source/mounts.name.translation", "res://data/source/mounts.description.translation", "res://data/source/mounts.speed.translation", "res://data/source/mounts.armor.translation", "res://data/source/mounts.saddle.translation", "res://data/source/mounts.visual.translation", "res://data/source/mounts.sprite.translation", "res://data/source/mounts.icon.translation", "res://data/source/mounts.can.translation", "res://data/source/mounts.price.translation"]
+
+[params]
+
+compress=1
+delimiter=0
+unescape_keys=false
+unescape_translations=true

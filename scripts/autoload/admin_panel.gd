@@ -268,6 +268,7 @@ func _build_ui() -> void:
 	quest_row.add_theme_constant_override("separation", 6)
 	vbox.add_child(quest_row)
 	_add_quick_button(quest_row, "Скинути квести", "quest_reset", true)
+	_add_quick_button(quest_row, "Кінь [M]", "mount")
 	_add_quick_button(quest_row, "Квест: Демо", "quest_markers demo")
 	_add_quick_button(quest_row, "Усі: !", "quest_markers available")
 	_add_quick_button(quest_row, "Усі: ?", "quest_markers turnin")
@@ -491,6 +492,8 @@ func execute_command(raw_command: String) -> void:
 			_cmd_quest_markers(args)
 		"quest_reset", "reset_quests":
 			_cmd_quest_reset()
+		"mount":
+			_cmd_mount(args)
 		"daily_next":
 			_cmd_daily_next()
 		"skill_xp":
@@ -520,6 +523,7 @@ func _cmd_help() -> void:
 	_append_log("  [b]spawn_res <tree|ore|herb> [offset_x][/b] — заспавнити точку збору ресурсів")
 	_append_log("  [b]reload[/b] — перезавантажити всі CSV-бази через GameDB та перевірити цілісність")
 	_append_log("  [b]quest_reset[/b] — скинути всі активні й виконані квести для повторного тесту")
+	_append_log("  [b]mount [id][/b] — сісти верхи або спішитись (напр. mount або mount mnt_0001)")
 	_append_log("  [b]validate[/b] — перевірити зв'язки ID, дублікати та текстури в усіх базах даних")
 	_append_log("  [b]time <0-24>[/b] — встановити годину доби (напр. time 6, time 22)")
 	_append_log("  [b]timescale <mult>[/b] — прискорити/сповільнити час (напр. timescale 20)")
@@ -970,6 +974,20 @@ func _cmd_quest_reset() -> void:
 		return
 	player.quests.reset_all_quests()
 	_append_log("[color=#ffd269]Усі активні та виконані квести скинуто! Можна брати заново в NPC.[/color]")
+
+func _cmd_mount(args: PackedStringArray) -> void:
+	var player: Player = _find_player()
+	if player == null or player.mount_comp == null:
+		_append_log("[color=#ff6b6b]Гравець або MountComponent не знайдені.[/color]")
+		return
+	if args.size() >= 2:
+		var target_id: String = args[1].strip_edges()
+		player.mount_comp.unlock_mount(target_id)
+		var ok: bool = player.mount_by_id(target_id)
+		_append_log("[color=#7CFC00]Посадка на маунта %s: %s[/color]" % [target_id, "Успішно" if ok else "Помилка"])
+		return
+	var mounted_now: bool = player.toggle_mount()
+	_append_log("[color=#7CFC00]Маунт: %s[/color]" % ("Верхи" if mounted_now else "Спішився"))
 
 func _cmd_quest_markers(args: PackedStringArray) -> void:
 	var mode: String = args[1].to_lower() if args.size() >= 2 else "demo"
